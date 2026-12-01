@@ -23,7 +23,7 @@ export function ProjectCards({ projects, detailBase, emptyTitle, emptyCopy }: {
   return <div className="divide-y divide-white/[.055]">
     {projects.map(project => {
       const milestones = project.project_milestones ?? [];
-      const completedCount = milestones.filter(item => item.status === "completed").length;
+      const completedCount = milestones.filter(item => item.status === "approved").length;
       const progress = milestones.length ? Math.round(completedCount / milestones.length * 100) : null;
       return <article key={project.id} className="p-4 transition hover:bg-white/[.025] sm:px-5">
         <div className="flex flex-wrap items-start gap-3">
@@ -42,7 +42,7 @@ export function ProjectCards({ projects, detailBase, emptyTitle, emptyCopy }: {
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[9px] text-slate-500">
           <span className="inline-flex items-center gap-1.5"><CalendarDays aria-hidden="true" size={11} /> Deadline {formatProjectDate(project.deadline)}</span>
-          <span>{milestones.length} milestone{milestones.length === 1 ? "" : "s"}{progress === null ? " · no milestone progress yet" : ` · ${completedCount} complete`}</span>
+          <span>{milestones.length} milestone{milestones.length === 1 ? "" : "s"}{progress === null ? " · no milestone progress yet" : ` · ${completedCount} approved`}</span>
           <Link href={`${detailBase}/${project.id}`} className="inline-flex items-center gap-1 text-violet-200 transition hover:text-white">Details <ArrowUpRight aria-hidden="true" size={11} /></Link>
         </div>
         {progress !== null && <div className="mt-3 flex items-center gap-2.5"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[.07]"><div className="h-full rounded-full bg-gradient-to-r from-violet-500 via-violet-400 to-blue-400 transition-all" style={{ width: `${progress}%` }} /></div><span className="w-8 text-right text-[9px] text-slate-500">{progress}%</span></div>}

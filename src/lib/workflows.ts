@@ -44,6 +44,55 @@ export type FreelancerMembership = {
   created_at: string; project: ProjectRecord;
 };
 
+export type MilestoneFile = { id: string; object_path: string; file_name: string; content_type: string; file_size: number };
+export type MilestoneSubmission = {
+  id: string; milestone_id: string; project_id: string; freelancer_id: string; note: string;
+  external_url: string | null; version_number: number; status: "submitted" | "revision_requested" | "approved";
+  review_feedback: string | null; reviewed_at: string | null; submitted_at: string; files: MilestoneFile[];
+};
+export type MilestoneWork = {
+  id: string; project_id: string; title: string; description: string; amount: number | string;
+  due_date: string; sequence_number: number; status: "pending" | "in_progress" | "submitted" | "revision_requested" | "approved";
+  started_at: string | null; project_title: string; submissions: MilestoneSubmission[];
+};
+export type ClientMilestoneReview = MilestoneSubmission & {
+  milestone: { id: string; title: string; due_date: string; amount: number | string; sequence_number: number; status: string };
+  project: { id: string; title: string };
+  history?: MilestoneSubmission[];
+};
+
+export async function loadMyMilestoneWork() {
+  const supabase = await createClient();
+  if (!supabase) return { data: null as MilestoneWork[] | null, error: "Supabase is not configured." };
+  const { data, error } = await supabase.from("project_memberships")
+    .select("project_id,project:projects!inner(id,title,project_milestones(id,project_id,title,description,amount,due_date,sequence_number,status,started_at,milestone_submissions(id,milestone_id,project_id,freelancer_id,note,external_url,version_number,status,review_feedback,reviewed_at,submitted_at,files:milestone_submission_files(id,object_path,file_name,content_type,file_size))))")
+    .eq("status", "active").order("created_at", { ascending: false }).limit(200);
+  if (error) return { data: null, error: `Milestone work could not be loaded (${error.code}): ${error.message}` };
+  const work: MilestoneWork[] = [];
+  for (const row of (data ?? []) as unknown as Array<{ project: { id: string; title: string; project_milestones: Array<Omit<MilestoneWork, "project_title">> } }>) {
+    for (const milestone of row.project.project_milestones ?? []) work.push({ ...milestone, project_title: row.project.title, submissions: milestone.submissions ?? [] });
+  }
+  return { data: work, error: null };
+}
+
+export async function loadClientMilestoneReviews() {
+  const supabase = await createClient();
+  if (!supabase) return { data: null as ClientMilestoneReview[] | null, error: "Supabase is not configured." };
+  const { data, error } = await supabase.from("milestone_submissions")
+    .select("id,milestone_id,project_id,freelancer_id,note,external_url,version_number,status,review_feedback,reviewed_at,submitted_at,files:milestone_submission_files(id,object_path,file_name,content_type,file_size),milestone:project_milestones!inner(id,title,due_date,amount,sequence_number,status),project:projects!inner(id,title)")
+    .eq("status", "submitted").order("submitted_at", { ascending: false }).limit(200);
+  if (error) return { data: null, error: `Milestone reviews could not be loaded (${error.code}): ${error.message}` };
+  const reviews = (data ?? []) as unknown as ClientMilestoneReview[];
+  if (!reviews.length) return { data: reviews, error: null };
+  const milestoneIds = [...new Set(reviews.map(review => review.milestone_id))];
+  const historyResult = await supabase.from("milestone_submissions")
+    .select("id,milestone_id,project_id,freelancer_id,note,external_url,version_number,status,review_feedback,reviewed_at,submitted_at,files:milestone_submission_files(id,object_path,file_name,content_type,file_size)")
+    .in("milestone_id", milestoneIds).order("version_number", { ascending: false }).limit(1000);
+  if (historyResult.error) return { data: null, error: `Submission history could not be loaded (${historyResult.error.code}): ${historyResult.error.message}` };
+  const history = (historyResult.data ?? []) as unknown as MilestoneSubmission[];
+  return { data: reviews.map(review => ({ ...review, history: history.filter(version => version.milestone_id === review.milestone_id) })), error: null };
+}
+
 async function runRpc<T>(name: string) {
   const supabase = await createClient();
   if (!supabase) return { data: null as T | null, error: "Supabase is not configured." };

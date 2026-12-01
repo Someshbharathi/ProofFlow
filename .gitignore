@@ -1,33 +1,72 @@
-# dependencies
+
+# ==========================================
+# Dependencies
+# ==========================================
 /node_modules
+/programs/proofflow_escrow/node_modules/
 /.pnp
 .pnp.*
 
-# testing / coverage
+# ==========================================
+# Testing / Coverage
+# ==========================================
 /coverage
 
-# next.js
+# ==========================================
+# Next.js
+# ==========================================
 /.next/
 /out/
 
-# production
+# ==========================================
+# Production builds
+# ==========================================
 /build
 /dist
 
-# local env files (never commit credentials)
-.env.local
+# ==========================================
+# Rust / Anchor
+# ==========================================
+/programs/proofflow_escrow/target/
+/programs/proofflow_escrow/.anchor/
+/programs/proofflow_escrow/test-ledger/
+/target/
+/.anchor/
+/test-ledger/
 
-# logs
+# Rust compiled artifacts
+*.rs.bk
+
+# ==========================================
+# Environment files (never commit credentials)
+# ==========================================
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Keep example environment templates
+!.env.example
+
+# ==========================================
+# Logs
+# ==========================================
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
+*.log
 
-# operating system / editor
+# ==========================================
+# Operating system / Editor
+# ==========================================
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
 
-# typescript
+# ==========================================
+# TypeScript
+# ==========================================
 *.tsbuildinfo
 next-env.d.ts
