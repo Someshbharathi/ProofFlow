@@ -197,4 +197,8 @@ Implementation branch: `development/proofflow-mvp`. Commit `ed58cc2` was pushed 
 
 At recovery, existing code edits were the three API routes, escrow chain decoder/tests, 140001 migration, pgTAP file and new 140002 migration. This milestone additionally modifies the escrow action component, package script, tracked E2E harness and the status/roadmap/blockers/handoff/decisions/demo/migration/decision documents. The ignored test wallet and runtime scripts under `supabase/.temp/` must not be staged.
 
-Before commit: rerun app validation after the UX/harness edits, run `git diff --check`, scan reviewed changes for credentials, and inspect staged paths. Then create conventional commits and push normally to `development/proofflow-mvp`; verify the remote tip and record hashes here. Never force-push or merge `main`.
+### Git result
+
+- Commit `27051b5bae0b3940fff1ef7f6ff9cc8762074bb2` (`feat(escrow): finalize local settlement MVP`) contains the 19 reviewed files listed above.
+- Normal push to `origin/development/proofflow-mvp` succeeded. Remote verification returned the same commit hash; `origin/main` remains `feaace6718c2d45131f9909b033ce89a38e302bf`.
+- Post-push `git status --short --branch` is clean and tracks `origin/development/proofflow-mvp`. No force push or merge occurred.
