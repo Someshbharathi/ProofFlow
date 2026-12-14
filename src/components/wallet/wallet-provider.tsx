@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Connection, PublicKey, Transaction } from "@solana/web3.js";
 import { getDevnetBalance, verifyDevnetRpc } from "@/lib/solana-rpc";
 
 type PhantomPublicKey = { toString: () => string };
@@ -12,6 +13,11 @@ type PhantomSolanaProvider = {
   publicKey: PhantomPublicKey | null;
   connect: () => Promise<{ publicKey: PhantomPublicKey }>;
   disconnect: () => Promise<void>;
+  signTransaction?: (transaction: Transaction) => Promise<Transaction>;
+  signMessage?: (
+    message: Uint8Array,
+    display?: "utf8" | "hex",
+  ) => Promise<{ signature: Uint8Array; publicKey: PhantomPublicKey }>;
   on: (event: PhantomEvent, listener: (publicKey?: PhantomPublicKey | null) => void) => void;
   removeListener?: (event: PhantomEvent, listener: (publicKey?: PhantomPublicKey | null) => void) => void;
 };
@@ -37,6 +43,8 @@ type WalletContextValue = {
   devnetRpcStatus: DevnetRpcStatus;
   connect: () => Promise<boolean>;
   disconnect: () => Promise<boolean>;
+  signMessage: (message: Uint8Array) => Promise<Uint8Array>;
+  signAndSubmitLocalTransaction: (serializedTransaction: string, lastValidBlockHeight: number) => Promise<string>;
   refreshBalance: () => Promise<void>;
   clearError: () => void;
 };
@@ -203,6 +211,48 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, [provider]);
 
+  const signMessage = useCallback(async (message: Uint8Array) => {
+    const wallet = provider ?? getPhantomProvider();
+
+    if (!wallet || !wallet.signMessage) {
+      throw new Error("Phantom message signing is unavailable. Please use an updated Phantom wallet.");
+    }
+
+    if (!publicKey) {
+      throw new Error("Connect your Phantom wallet before signing a verification message.");
+    }
+
+    const response = await wallet.signMessage(message, "utf8");
+
+    if (response.publicKey.toString() !== publicKey) {
+      throw new Error("The signing wallet does not match the currently connected wallet.");
+    }
+
+    return response.signature;
+  }, [provider, publicKey]);
+
+  const signAndSubmitLocalTransaction = useCallback(async (serializedTransaction: string, lastValidBlockHeight: number) => {
+    if (process.env.NODE_ENV === "production") throw new Error("Local validator transactions are disabled in production.");
+    const rpcUrl = process.env.NEXT_PUBLIC_PROOFFLOW_ESCROW_RPC_URL;
+    let parsedRpc: URL;
+    if (!rpcUrl) throw new Error("The configured validator RPC is not loopback-only.");
+    try { parsedRpc = new URL(rpcUrl); } catch { throw new Error("The configured validator RPC is not loopback-only."); }
+    if (parsedRpc.protocol !== "http:" || !["127.0.0.1", "localhost", "::1"].includes(parsedRpc.hostname)) throw new Error("The configured validator RPC is not loopback-only.");
+    if (!publicKey || !Number.isSafeInteger(lastValidBlockHeight) || lastValidBlockHeight < 1) throw new Error("Connect the verified Client wallet before submitting this local transaction.");
+    const wallet = provider ?? getPhantomProvider();
+    if (!wallet?.signTransaction) throw new Error("This Phantom version does not support transaction signing.");
+    const raw = Uint8Array.from(atob(serializedTransaction), character => character.charCodeAt(0));
+    const transaction = Transaction.from(raw);
+    if (!transaction.feePayer?.equals(new PublicKey(publicKey)) || !transaction.recentBlockhash) throw new Error("Unsigned transaction does not match the connected wallet.");
+    const signed = await wallet.signTransaction(transaction);
+    if (!signed.feePayer?.equals(new PublicKey(publicKey)) || !signed.recentBlockhash) throw new Error("The signed transaction wallet or blockhash is invalid.");
+    const connection = new Connection(rpcUrl, "confirmed");
+    const signature = await connection.sendRawTransaction(signed.serialize(), { maxRetries: 3, preflightCommitment: "confirmed" });
+    const result = await connection.confirmTransaction({ signature, blockhash: signed.recentBlockhash, lastValidBlockHeight }, "confirmed");
+    if (result.value.err) throw new Error("The local validator rejected the transaction. Check the signature before retrying.");
+    return signature;
+  }, [provider, publicKey]);
+
   const disconnect = useCallback(async () => {
     const wallet = provider ?? getPhantomProvider();
     if (!wallet) {
@@ -224,7 +274,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [provider]);
 
   const clearError = useCallback(() => setError(null), []);
-  const value = useMemo(() => ({ isPhantomAvailable, publicKey, status, error, balanceLamports, balanceStatus, balanceError, devnetRpcStatus, connect, disconnect, refreshBalance, clearError }), [isPhantomAvailable, publicKey, status, error, balanceLamports, balanceStatus, balanceError, devnetRpcStatus, connect, disconnect, refreshBalance, clearError]);
+  const value = useMemo(() => ({ isPhantomAvailable, publicKey, status, error, balanceLamports, balanceStatus, balanceError, devnetRpcStatus, connect, disconnect, signMessage, signAndSubmitLocalTransaction, refreshBalance, clearError }), [isPhantomAvailable, publicKey, status, error, balanceLamports, balanceStatus, balanceError, devnetRpcStatus, connect, disconnect, signMessage, signAndSubmitLocalTransaction, refreshBalance, clearError]);
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

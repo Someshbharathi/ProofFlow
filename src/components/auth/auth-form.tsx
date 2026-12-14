@@ -31,7 +31,34 @@ export function AuthForm({ mode, configured }: { mode: "login" | "signup"; confi
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   useEffect(() => { getSupabaseConfig(); }, []);
-  const setupError = searchParams.get("error") === "auth_not_configured" && !configured ? "Authentication is not configured yet. Add Supabase environment values to enable sign-in." : searchParams.get("error") === "profile_unavailable" ? "Your account profile could not be loaded. Contact the workspace administrator." : searchParams.get("error") === "oauth_failed" ? "Google sign-in was canceled or could not be completed. Check the provider configuration and try again." : "";
+  const oauthError = searchParams.get("error");
+  const oauthReason = searchParams.get("reason");
+  const oauthType = searchParams.get("type");
+  const oauthStatus = searchParams.get("status");
+  const verifierStatus = searchParams.get("verifier");
+  const exchangeAttempted = searchParams.get("attempted");
+  const fetchCauseName = searchParams.get("cause_name");
+  const fetchCauseMessage = searchParams.get("cause_message");
+  const exchangeDiagnostics = [
+    oauthReason,
+    oauthType && oauthType !== oauthReason ? oauthType : "",
+    oauthStatus ? `HTTP ${oauthStatus}` : "",
+    verifierStatus === "missing" ? "PKCE verifier cookie missing" : verifierStatus === "present" ? "PKCE verifier cookie present" : "",
+    exchangeAttempted === "yes" ? "token request attempted" : exchangeAttempted === "no" ? "token request not attempted" : "",
+    fetchCauseName,
+    fetchCauseMessage,
+  ].filter(Boolean).join(" · ");
+  const setupError = oauthError === "auth_not_configured" && !configured
+    ? "Authentication is not configured yet. Add Supabase environment values to enable sign-in."
+    : oauthError === "profile_unavailable"
+      ? "Your account profile could not be loaded. Contact the workspace administrator."
+      : oauthError === "oauth_provider_error"
+        ? `Google returned an OAuth error${oauthReason ? ` (${oauthReason})` : ""}. Try again, or use email sign-in.`
+        : oauthError === "oauth_missing_code"
+          ? "Google did not return a sign-in code. Try again."
+          : oauthError === "oauth_exchange_failed"
+            ? `The Google callback reached ProofFlow, but Supabase could not exchange its authorization code${exchangeDiagnostics ? ` (${exchangeDiagnostics})` : ""}. Try again; if this continues, share these diagnostic details with support.`
+            : "";
 
   async function finishLogin(supabase: ReturnType<typeof createClient>, userId: string) {
     const { data: profile, error: profileError } = await supabase.from("profiles").select("role, role_confirmed").eq("id", userId).maybeSingle();
@@ -107,7 +134,7 @@ export function AuthForm({ mode, configured }: { mode: "login" | "signup"; confi
           {isSignup && <label className="block text-xs font-medium text-slate-300">Full name<input autoComplete="name" value={fullName} onChange={event => setFullName(event.target.value)} className="auth-input mt-2" placeholder="Your name" maxLength={100} /></label>}
           <label className="block text-xs font-medium text-slate-300">Email address<input autoComplete="email" type="email" value={email} onChange={event => setEmail(event.target.value)} className="auth-input mt-2" placeholder="you@example.com" maxLength={254} /></label>
           {isSignup && <fieldset><legend className="text-xs font-medium text-slate-300">I’m joining as</legend><div className="mt-2 grid grid-cols-2 gap-2">{(["client", "freelancer"] as const).map(value => <button type="button" key={value} aria-pressed={role === value} onClick={() => setRole(value)} className={`h-10 rounded-xl border text-xs font-medium capitalize transition ${role === value ? "border-violet-300/35 bg-violet-400/[.12] text-violet-100" : "border-white/[.09] bg-white/[.02] text-slate-400 hover:border-white/[.16]"}`}>{value}</button>)}</div></fieldset>}
-          <div><label htmlFor="password" className="block text-xs font-medium text-slate-300">Password</label><div className="relative mt-2"><input id="password" autoComplete={isSignup ? "new-password" : "current-password"} type={showPassword ? "text" : "password"} value={password} onChange={event => setPassword(event.target.value)} className="auth-input pr-11" placeholder={isSignup ? "At least 8 characters" : "Your password"} minLength={8} /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(value => !value)} className="absolute inset-y-0 right-0 grid w-11 place-items-center text-slate-500 transition hover:text-violet-200">{showPassword ? <EyeOff size={15} /> : <Eye size={15} />}</button></div></div>
+          <div><label htmlFor="password" className="block text-xs font-medium text-slate-300">Password</label><div className="relative mt-2"><input id="password" autoComplete={isSignup ? "new-password" : "current-password"} type={showPassword ? "text" : "password"} value={password} onChange={event => setPassword(event.target.value)} className="auth-input pr-11" placeholder={isSignup ? "At least 8 characters" : "Your password"} minLength={8} /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(value => !value)} className="absolute inset-y-0 right-0 grid w-11 place-items-center text-slate-500 transition hover:text-violet-200">{showPassword ? <EyeOff size={15} /> : <Eye size={15} />}</button></div>{!isSignup && <Link href="/forgot-password" className="mt-2 inline-block text-[11px] font-medium text-violet-300 hover:text-violet-200">Forgot password?</Link>}</div>
           {isSignup && <label className="block text-xs font-medium text-slate-300">Confirm password<input autoComplete="new-password" type={showPassword ? "text" : "password"} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} className="auth-input mt-2" placeholder="Repeat your password" /></label>}
           <button type="submit" disabled={!configured || loading} className="metro-button-primary mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-[#140c20] transition disabled:cursor-not-allowed disabled:opacity-50">{loading && <LoaderCircle size={15} className="animate-spin" />}{isSignup ? "Create account" : "Sign in"}</button>
         </form>

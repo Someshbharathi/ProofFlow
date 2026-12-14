@@ -1,0 +1,238 @@
+begin;
+
+select plan(36);
+
+select is(
+  (select count(*)::integer from supabase_migrations.schema_migrations),
+  8,
+  'all eight repository migrations are applied to the local database'
+);
+
+select ok(
+  exists (select 1 from supabase_migrations.schema_migrations where version = '202612040001'),
+  'the escrow foundation migration is recorded locally'
+);
+
+select ok(
+  exists (select 1 from supabase_migrations.schema_migrations where version = '202612140001'),
+  'the finalized reconciliation migration is recorded locally'
+);
+
+select has_table('public', 'projects', 'projects table exists');
+select has_table('public', 'project_milestones', 'project milestones table exists');
+select has_table('public', 'project_memberships', 'project memberships table exists');
+select has_table('public', 'user_wallets', 'wallet registrations table exists');
+select has_table('public', 'wallet_verification_challenges', 'wallet challenges table exists');
+select has_table('public', 'project_escrows', 'escrows table exists');
+select has_table('public', 'project_escrow_milestones', 'escrow milestones table exists');
+select has_table('public', 'project_escrow_transactions', 'escrow transactions table exists');
+select has_table('public', 'project_escrow_transaction_allocations', 'escrow allocation table exists');
+
+select ok(
+  (
+    select count(*) = 10 and bool_and(c.relrowsecurity)
+      from pg_catalog.pg_class c
+      join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public'
+       and c.relname in (
+         'profiles', 'projects', 'project_milestones', 'project_memberships',
+         'user_wallets', 'wallet_verification_challenges', 'project_escrows',
+         'project_escrow_milestones', 'project_escrow_transactions',
+         'project_escrow_transaction_allocations'
+       )
+  ),
+  'RLS remains enabled on all inspected core and escrow tables'
+);
+
+select is(
+  (select count(*)::integer from pg_catalog.pg_policies
+    where schemaname = 'public'
+      and tablename in ('profiles', 'projects', 'project_milestones', 'project_memberships', 'user_wallets')),
+  12,
+  'the existing user-facing core policies remain present'
+);
+
+select is(
+  (select count(*)::integer from pg_catalog.pg_policies
+    where schemaname = 'public'
+      and tablename in (
+        'project_escrows', 'project_escrow_milestones',
+        'project_escrow_transactions', 'project_escrow_transaction_allocations'
+      )),
+  4,
+  'escrow tables have participant read policies only'
+);
+
+select is(
+  (select count(*)::integer from pg_catalog.pg_policies
+    where schemaname = 'public' and tablename = 'wallet_verification_challenges'),
+  0,
+  'wallet challenge rows have no authenticated RLS policy'
+);
+
+select ok(
+  not has_table_privilege('authenticated', 'public.wallet_verification_challenges', 'SELECT'),
+  'authenticated cannot read wallet challenges'
+);
+
+select ok(
+  has_table_privilege('service_role', 'public.wallet_verification_challenges', 'SELECT'),
+  'service_role retains wallet challenge access'
+);
+
+select ok(
+  (select r.rolname = 'postgres'
+     from pg_catalog.pg_proc p
+     join pg_catalog.pg_roles r on r.oid = p.proowner
+    where p.oid = pg_catalog.to_regprocedure(
+      'public.create_project_with_milestones(text,text,numeric,date,text[],text,jsonb)')),
+  'project creation RPC remains owned by postgres'
+);
+
+select ok(
+  (select p.prosecdef
+     from pg_catalog.pg_proc p
+    where p.oid = pg_catalog.to_regprocedure(
+      'public.create_project_with_milestones(text,text,numeric,date,text[],text,jsonb)')),
+  'project creation RPC remains SECURITY DEFINER'
+);
+
+select is(
+  (select array_to_string(p.proconfig, ',')
+     from pg_catalog.pg_proc p
+    where p.oid = pg_catalog.to_regprocedure(
+      'public.create_project_with_milestones(text,text,numeric,date,text[],text,jsonb)')),
+  'search_path=""',
+  'project creation RPC retains its empty search_path'
+);
+
+select ok(
+  has_function_privilege('authenticated',
+    'public.create_project_with_milestones(text,text,numeric,date,text[],text,jsonb)', 'EXECUTE'),
+  'authenticated retains project RPC execute permission'
+);
+
+select ok(
+  has_function_privilege('service_role',
+    'public.create_project_with_milestones(text,text,numeric,date,text[],text,jsonb)', 'EXECUTE'),
+  'service_role retains project RPC execute permission'
+);
+
+select ok(
+  not has_function_privilege('anon',
+    'public.create_project_with_milestones(text,text,numeric,date,text[],text,jsonb)', 'EXECUTE'),
+  'anon does not receive project RPC execute permission'
+);
+
+select ok(
+  exists (
+    select 1 from pg_catalog.pg_trigger t
+     where t.tgrelid = 'public.projects'::regclass
+       and t.tgname = 'projects_validate_budget_deadline'
+       and t.tgenabled = 'O' and not t.tgisinternal
+  ),
+  'project budget and deadline validation trigger remains enabled'
+);
+
+select ok(
+  exists (
+    select 1 from pg_catalog.pg_trigger t
+     where t.tgrelid = 'public.project_milestones'::regclass
+       and t.tgname = 'project_milestones_validate'
+       and t.tgenabled = 'O' and not t.tgisinternal
+  ),
+  'project milestone validation trigger remains enabled'
+);
+
+select ok(
+  exists (
+    select 1 from pg_catalog.pg_trigger t
+     where t.tgrelid = 'public.project_milestones'::regclass
+       and t.tgname = 'project_milestones_enforce_32'
+       and t.tgenabled = 'O' and not t.tgisinternal
+  ),
+  'new milestone cap trigger remains enabled'
+);
+
+select ok(
+  exists (
+    select 1 from pg_catalog.pg_trigger t
+     where t.tgrelid = 'public.project_milestones'::regclass
+       and t.tgname = 'project_milestones_guard_escrow'
+       and t.tgenabled = 'O' and not t.tgisinternal
+  ),
+  'escrowed milestone guard remains enabled'
+);
+
+select ok(
+  exists (
+    select 1 from pg_catalog.pg_constraint c
+     where c.conrelid = 'public.project_milestones'::regclass
+       and c.conname = 'project_milestones_id_project_unique'
+       and c.contype = 'u' and c.convalidated
+  ),
+  'milestone composite identity constraint is unique and validated'
+);
+
+select ok(
+  exists (
+    select 1 from pg_catalog.pg_constraint c
+     where c.conrelid = 'public.project_escrow_transactions'::regclass
+       and c.conname = 'project_escrow_transactions_signature_unique'
+       and c.contype = 'u' and c.convalidated
+  ),
+  'escrow transaction signatures remain unique and validated'
+);
+
+select ok(
+  exists (
+    select 1 from pg_catalog.pg_constraint c
+     where c.conrelid = 'public.project_escrow_transactions'::regclass
+       and c.conname = 'project_escrow_transactions_idempotency_unique'
+       and c.contype = 'u' and c.convalidated
+  ),
+  'escrow idempotency keys remain unique and validated'
+);
+
+select ok(
+  exists (
+    select 1
+      from pg_catalog.pg_index i
+      join pg_catalog.pg_class index_class on index_class.oid = i.indexrelid
+     where i.indrelid = 'public.project_escrow_transactions'::regclass
+       and index_class.relname = 'project_escrow_transactions_one_initialization_idx'
+       and i.indisunique
+       and position('initialization' in pg_catalog.pg_get_expr(i.indpred, i.indrelid)) > 0
+  ),
+  'only one non-failed initialization transaction is allowed per escrow'
+);
+
+select has_function(
+  'public', 'reconcile_finalized_project_escrow_transaction',
+  array['uuid', 'text', 'text', 'numeric', 'smallint', 'text'],
+  'atomic finalized-transaction reconciliation function exists'
+);
+
+select ok(
+  (select p.prosecdef and p.proconfig @> array['search_path=""']
+     from pg_catalog.pg_proc p
+     join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'reconcile_finalized_project_escrow_transaction'),
+  'reconciliation function is SECURITY DEFINER with an empty search path'
+);
+
+select ok(
+  has_function_privilege('service_role', 'public.reconcile_finalized_project_escrow_transaction(uuid,text,text,numeric,smallint,text)', 'EXECUTE'),
+  'service_role can execute the reconciliation function'
+);
+
+select ok(
+  not has_function_privilege('anon', 'public.reconcile_finalized_project_escrow_transaction(uuid,text,text,numeric,smallint,text)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.reconcile_finalized_project_escrow_transaction(uuid,text,text,numeric,smallint,text)', 'EXECUTE'),
+  'public users and authenticated users cannot execute the reconciliation function'
+);
+
+select * from finish();
+
+rollback;

@@ -1,0 +1,166 @@
+# Engineering handoff
+
+Updated: 2026-12-13 (Asia/Kolkata), after resuming Autonomous Engineering Task 003
+
+## Baseline
+
+- Branch `main`, HEAD `feaace6`, tracking `origin/main`; working tree already contained user modifications before this documentation task. No user changes were discarded, staged, committed, or overwritten.
+- Tracked file count: 79. Existing local modifications include package manifests, OAuth callback, auth form, wallet UI/provider; untracked additions include wallet API, password recovery, escrow code, Supabase admin client, wallet and escrow migrations, and preflight artifacts. See `git status` for the complete list.
+- Original package scripts were `dev`, `build`, `start`, and `lint`, with no test or typecheck script. Task 002 added `typecheck`, `test`, and `validate`; added `src/lib/http/bounded-json.ts` and focused tests; capped wallet challenge JSON at 1024 bytes; verification shares the reader at 4096 bytes; and added a narrow ignore rule for the existing `.bak` file.
+- Tool versions: Node v22.14.0 and npm 10.9.2 on Windows. Escalated WSL diagnostics found Ubuntu 24.04, Rust/Cargo 1.100.0, Anchor CLI 0.31.1 and Solana CLI 2.1.0. No `psql`, `pg_isready`, or Supabase CLI found.
+- Migration order by filename: `202611070001_profiles_auth.sql`, `202611080001_projects_and_milestones.sql`, `202611080002_applications_invitations.sql`, `202611080003_milestone_execution.sql`, then untracked `202612020001_wallet_registration.sql`, `202612020002_wallet_verification_functions.sql`, and `202612040001_escrow_database_foundation.sql`. Filename order is not proof of application history.
+
+## Validation commands and results
+
+- `npx.cmd tsc --noEmit` — passed (exit 0).
+- `node --experimental-strip-types --test src/lib/escrow/amounts.test.mjs` — passed, 15/15. Node emitted experimental type-stripping and module-type warnings.
+- `node --test src/lib/escrow/amounts.test.mjs` — failed because Node does not load imported `.ts` by default; use the passing command above in this Node version.
+- `npm.cmd run lint` — passed (exit 0, no findings).
+- `npm.cmd run build` — passed (exit 0; Next.js 15.5.29 compiled and generated routes). Build is local only; no deployment or database mutation.
+- `npm.cmd run validate` — passed typecheck, lint, 19/19 tests, and production build after Task 002. Node emitted experimental type-stripping and module-type warnings; these remain visible by design.
+- `npm.cmd run validate` — rerun for Task 003; passed typecheck, lint, all 19 tests, and production build (Next.js 15.5.29). Experimental type-stripping/module warnings remain visible.
+- `git diff --check` — passed after Task 003 changes.
+- In WSL at the Anchor workspace: `cargo fmt --all -- --check` passed; `cargo check --workspace --tests --locked` passed with Anchor `unexpected_cfgs` macro warnings; `cargo test --workspace --locked` passed all 4 unit/program-test cases; `anchor build` passed and generated `.so`/IDL under ignored `target/`. No deployment or transaction occurred. Anchor TypeScript mocha suite was not run: WSL lacks Node, though Windows Node and existing `programs/proofflow_escrow/node_modules` are present.
+- Follow-up local Anchor TypeScript mocha attempt used Windows Node and an isolated WSL validator. It failed at the `before all` unauthorized config assertion because the returned simulation error lacked the expected error name; initial non-upgradeable loading and subsequent upgradeable loading both failed to satisfy this assertion. Validator was stopped after the attempt. This is an unresolved harness/setup result, not a passing suite.
+
+## Connectivity and database
+
+- DNS for the configured HTTPS host resolved to IPv4. Bounded TCP probes to 443, 5432, and 6543 did not connect; unauthenticated HTTPS health probe could not connect. Direct DB hostname DNS lookup failed in this environment.
+- The ordinary sandbox HTTPS probe failed. A narrowly escalated unauthenticated HTTPS health request completed TLS and returned HTTP 401, proving project HTTPS reachability after permission escalation. This says nothing conclusive about Postgres availability. No credentials were printed; no DB connection was attempted.
+- PRE6 remains incomplete. No live PRE query was run; migration application was not attempted.
+- The escalated unauthenticated HTTPS endpoint check returned 401 after TLS. Direct DB DNS resolved to IPv6 only; escalated IPv6 TCP to port 5432 succeeded. `.env.local` has no DB password/endpoint; no `psql` or Supabase CLI. No DB login/query occurred; PRE6 still needs authenticated access. A user request for browser sign-in and read-only preflight authorization is pending.
+- WSL access was sandbox-restricted; outside the sandbox Ubuntu 24.04 was available. No system changes or tool installations were required.
+
+## Backup artifact
+
+The untracked `src/components/wallet/wallet-provider.tsx.bak` is not byte-identical to the current provider. A heuristic scan found no credential-like assignment. It is safe to exclude from commits as a backup artifact; it was not deleted or modified.
+
+## Security review summary
+
+- Fixed unbounded wallet challenge request parsing by reading at most 1024 bytes before JSON parsing; malformed/oversized bodies receive 400/413, non-JSON gets 415, and extra fields are rejected. Added regression tests for declared and streamed over-limit bodies.
+- Wallet verification statically validates strict body fields, canonical base64 signature, signed stored challenge, caller ownership, expiry, and profile role. SQL source serializes challenge issue per user, invalidates previous unused challenges, and performs consume/register atomically under a challenge row lock and uniqueness constraints. These database guarantees are static source findings only; PRE6/live function privileges and deployed schema remain unverified.
+- Authentication review found no confirmed open redirect in the inspected OAuth/password recovery paths: redirects resolve to fixed local paths, and the recovery callback requires a valid exchanged session before showing password update. Live provider/session behavior remains untested.
+- Escrow SQL and Anchor static review findings are in the final task report; migration and on-chain behavior were not executed.
+
+## Static escrow and Anchor review
+
+- Escrow SQL defines four relations, bounded integer-lamport accounting, restrictive cross-table FKs, unique transaction signatures/idempotency keys, RLS participant reads, column-scoped service-role writes, and `SECURITY DEFINER` trigger helpers with empty `search_path`. It adds milestone limit/escrow guards and replaces the project-creation RPC with a 32-milestone limit. Expected trigger alphabetic ordering and preservation of deployed trigger/function ACLs require live catalog comparison.
+- Migration source uses plain `CREATE` for most objects and is not self-wrapped in `BEGIN`/`COMMIT`; partial non-transactional application is not safely repeatable. The runbook's transaction guarantee for SQL Editor is explicitly unverified. No migration was changed or applied.
+- Anchor 0.31.1 / Solana 2.1.0 program defines config governance, initialization, Client deposits, and Client-plus-Ed25519-backend-attested milestone release. It uses config/escrow PDAs, signer and `has_one` checks, checked arithmetic, bounded milestone counts, replay nonces, short slot expiry, and rent-reserve checks. No refund, cancellation, dispute, or close instruction exists; some funds/rent may remain locked. Program deployment/build is not verified here; README documents localnet tests and notes prior SBF toolchain fetch limitations.
+
+## Task 003 design documents
+
+Created `ANCHOR_SETUP.md`, `ESCROW_LIFECYCLE.md`, `WEB_CHAIN_INTEGRATION.md`, and `SUPERVISOR_DECISIONS.md`. These are proposals/setup guidance only; they do not implement fund-moving instructions or change the migration. Database access and WSL are the remaining execution blockers.
+
+## Next action
+
+From a network-approved environment with the intended project access, run only the read-only PRE6 RLS policy and grants inventory, securely retain results, then reconcile against the approved baseline. Do not apply the escrow migration until all runbook gates pass and the supervisor separately approves the live mutation.
+
+## Current update - 2026-12-14
+
+This update supersedes earlier notes in this handoff that PRE6, all live preflight, or the Anchor TypeScript suite remained unverified.
+
+### Read-only live database findings
+
+Using the authenticated Supabase SQL Editor for the intended ProofFlow production project, the read-only PRE1-PRE9 catalog/baseline checks completed. PRE1 returned database `postgres`, role `postgres`, PostgreSQL 17.11, and no `supabase_migrations.schema_migrations` relation. The absence is a migration-state gate; it was not repaired or altered.
+
+PRE2/PRE3 verified the project-creation RPC owner, `SECURITY DEFINER`, empty search path, and ACL (`postgres`, `authenticated`, `service_role`, EXECUTE; no PUBLIC execute). PRE4 cataloged existing constraints/indexes. PRE5 found six enabled user triggers, including the active project budget/deadline and milestone validation triggers. PRE6 found RLS enabled on all six inspected tables and 12 policies across profiles, projects, milestones, memberships, and wallets. `wallet_verification_challenges` has no authenticated policy or grant and is available to `service_role` and `postgres`. PRE7 returned one project, four milestones, and zero projects above 32 milestones. PRE8 found expected escrow relations/functions absent. PRE9 found all 15 named collisions false.
+
+No migration or data mutation was performed. The escrow migration remains NO-GO until the missing history convention and a transaction-capable runner are resolved and the supervisor separately authorizes application.
+
+### Anchor integration test diagnosis
+
+A disposable local validator and Windows `npm run test:anchor` run passed all 29 integration tests. No assertions or contract logic were changed. The earlier simulation failure was caused by manual validator setup: the program keypair was mistakenly reused as the upgrade authority, so signer and executable-program accounts aliased. After separating those keys, the local provider wallet also had to be funded to pay fees. A new throwaway local authority/mint fixed the setup. Temporary test files and that keypair were removed; the local validator was stopped. No public cluster was contacted for deployment or transactions.
+
+### Current task queue
+
+1. Resolve why the live project lacks `supabase_migrations.schema_migrations`; verify the authoritative history convention without changing production.
+2. Select/document a transaction-capable runner, then request separate approval before any migration application.
+3. Continue review of unverified wallet/password recovery and escrow integration code. Do not implement unapproved fund-moving recovery instructions.
+4. Obtain the product authority decisions listed in `SUPERVISOR_DECISIONS.md` before adding refunds, cancellation, disputes, or close behavior.
+
+## Current update - 2026-12-14: Supabase CLI migration management
+
+The supervisor approved the official Supabase CLI as ProofFlow's authoritative migration system going forward. Installed the official `supabase@3.6.0` npm package as an exact project dev dependency and initialized `supabase/config.jsonc`; PostgreSQL major version 17 matches the verified live server 17.11. The generated config has migrations enabled and seeding disabled because there is no repository seed file. No application code or migration SQL was edited.
+
+Repository migration order is `202611070001_profiles_auth.sql`, `202611080001_projects_and_milestones.sql`, `202611080002_applications_invitations.sql`, `202611080003_milestone_execution.sql`, `202612020001_wallet_registration.sql`, `202612020002_wallet_verification_functions.sql`, `202612040001_escrow_database_foundation.sql`. Filename order is intended order only. There are no `BEGIN`, `COMMIT`, or `ROLLBACK` statements in these files. Supabase documents one transaction per ordinary migration file and a `-- pg-delta: transaction=false` exception; repository-specific commit/rollback behavior remains untested because no local database runtime is available.
+
+Fresh PRE6 read-only SQL Editor evidence again showed RLS enabled on `profiles`, `projects`, `project_milestones`, `project_memberships`, `user_wallets`, and `wallet_verification_challenges`. Policies are on the first five tables; authenticated grants are SELECT only on profiles, projects, milestones, memberships, and wallets. The challenge table has no RLS policy or authenticated grant and has only owner `postgres` and `service_role` table privileges. This preserves the prior 12-policy inventory. Prior PRE1-PRE9 evidence reports no `supabase_migrations.schema_migrations`, verified project/milestone validation triggers and RPC ACL, no expected escrow objects, and no named collisions.
+
+The relation's absence prevents using CLI migration history to classify each file as applied. Observed base and wallet relations establish some expected schema is present; absent escrow objects establish the expected escrow foundation is not present as a whole. These facts do not prove whether preceding SQL was run manually, by another runner, or partially. Do not use CLI `db push` or `migration repair` on production. No link, migration, repair, reset, push, or data mutation was run.
+
+The local CLI cannot start an isolated Supabase stack yet: Windows has no Docker/Podman/Postgres CLI, and Ubuntu 24.04 in WSL has no Docker/Podman, PostgreSQL server/client, or Supabase-compatible local runtime. Ordinary WSL access is sandbox-denied (`WSL_E_ACCESSDENIED`), while escalated read-only WSL commands succeed and report WSL 2. CLI installation and local config succeeded under scoped execution permission. Installing Docker Desktop or a comparable local container runtime requires administrator/system-level action; see `MIGRATION_READINESS.md` for the exact validation sequence and boundary.
+
+`npm install` initially reported 13 dependency advisories (11 moderate, 1 high, 1 critical). Standard `npm audit fix` without `--force` resolved the critical Windows `cross-spawn` issue and compatible transitive findings; the final audit reports six remaining (five moderate, one high), through Next 15's PostCSS and Solana web3.js 1.x's `jayson`/`stream-json`/`uuid` dependencies. npm says the available fixes require major Next 16 and web3.js 3 upgrades, which remain unapproved. `npm run validate` passed again after the compatible updates. The CLI install completed with `npm.cmd install --save-dev supabase`; its manifest dependency is exact-pinned to 3.6.0.
+
+## Recovery check - 2026-12-14
+
+After a reported Wi-Fi interruption, inspected the repository state, migration files/config, recent npm logs, installed CLI files, and Windows process/tool availability. The working tree still has the pre-existing tracked modifications and untracked additions listed by `git status`; no files were discarded or reset. `supabase@3.6.0`, its Windows binary (`node_modules/@supabase/cli-windows-x64/bin/supabase.exe`), `supabase/config.jsonc`, and `.temp/cli-latest` are present. The direct local binary reports version `3.6.0` when run with permission to write its user-level telemetry file. Config still uses PostgreSQL major version 17, migrations enabled, and seed loading disabled. No active migration command/process was found in the Windows process inventory.
+
+No global `supabase`, Docker, Podman, PostgreSQL client/server, or `pg_isready` command is available on Windows. A fresh WSL check returned `WSL_E_ACCESSDENIED`; the approved retry timed out without output, so current WSL package/process state could not be re-verified. Previous recorded WSL diagnostics still report no compatible runtime installed. No local migration application, migration-history repair, Supabase link, or live database mutation was performed.
+
+Recent npm logs show `npm audit fix` and `npm audit fix --dry-run --json` exited 1 while reporting advisories; this is consistent with the recorded remaining dependency audit findings and does not indicate an interrupted Supabase package install. The package and platform executable are present, and a direct version check passed. During this recovery, an `npm ls`/`npx` diagnostic stopped making progress and was interrupted; it performed no install or migration. A first direct CLI version check was blocked when telemetry tried to write outside the workspace, then succeeded under scoped escalation. No resumable mutation was found. Local migration testing remains blocked on a compatible runtime and the pending supervisor decision; production history reconciliation remains blocked by the absent history relation and requires an approved baseline plan.
+
+## Recovery and execution update - 2026-12-14
+
+This section supersedes the recovery paragraph above where it says local testing remains blocked. The Wi-Fi interruption did not leave an active npm install or migration command. The pending local pgTAP command completed successfully after resumption.
+
+### Verified completed work
+
+- System compatibility checks established Windows 10 Pro 22H2 and WSL2 Ubuntu 24.04. Docker Desktop was not used. Rootless Podman 4.9.3 and its required Ubuntu dependencies were installed in the distro; the rootless Podman API responds. Supabase CLI 3.6.0 is installed locally for Windows and WSL, and `supabase/config.jsonc` validates with no configured remotes.
+- Local Supabase database PostgreSQL 17.12 is healthy at port 54322. A blank `db reset --no-seed` reconstructed the seven migrations in order. The local migration ledger has all seven; this says nothing about the live database.
+- `supabase test db` completed with `Files=1, Tests=31, Result: PASS`. The test verifies key local schema/RLS/RPC/trigger/constraint facts.
+- A separate synthetic-failure migration test failed intentionally after DDL; the DDL rolled back and its version was not recorded. The probe stack and volume were removed. Only the healthy main local database container/volume remain.
+- Local database lint exited successfully with one warning: unused `milestone_title` variable in existing `public.start_project_milestone` source.
+- Compatible PostCSS 8.5.35 override removed the high PostCSS advisory. Latest registry report is 4 moderate and no high/critical, all from the Solana web3.js 1.x dependency chain. npm offers only a major 3.x path; no major/forced upgrade was applied.
+- Added `src/lib/escrow/chain.ts` with account-layout decoding, PDA derivation, unsigned initialize/deposit instruction construction, signature-status reads through a caller-selected RPC connection, and field-level database/chain snapshot comparison. Added `src/components/escrow/escrow-status-card.tsx`, which presents loading, pending, confirmed, finalized, failed, unavailable, and inconsistent states without submitting transactions or asserting settlement.
+- Added `docs/ai/AI_FEATURE_PLAN.md` and `docs/ai/DEMO_RUNBOOK.md`. These are plans; AI behavior and integrated escrow settlement remain unimplemented.
+
+### Still blocked or incomplete
+
+- The live `supabase_migrations.schema_migrations` relation is absent. Prior PRE1-PRE9 evidence is not a complete per-migration schema diff. The authenticated browser host and SQL connector are unavailable in the current environment, so read-only production reconciliation and an evidence-based baseline proposal remain open. No live command or mutation occurred.
+- The current local UI component is a reusable state presentation surface and has not been wired to live escrow reads. Instruction helpers are unsigned and tested; no wallet signing, transaction sending, live chain confirmation, or deployed program verification occurred.
+- AI feature implementation awaits product/data-processing/provider decisions. No model provider was configured.
+- npm unit test first exposed an incorrect expectation in the new decoder test; the fixture/assertion was corrected. Final `npm.cmd run validate` passed typecheck, lint, 26/26 tests, and production build. Node still emits the existing experimental TypeScript stripping/module-type warnings.
+
+### Current runtime and worktree
+
+- Windows process inventory showed no npm, Supabase CLI, Podman, or PostgreSQL process; WSL host processes are normal. Rootless Podman lists only `supabase_db_ProofFlow` healthy and its one volume. There is no interrupted installation or rollback probe.
+- Existing user changes remain intact. Current tracked edits include `.gitignore`, package manifests/lock, `tsconfig.json`, auth/wallet UI/API files; untracked work includes the escrow helpers/UI, Supabase migration/config/preflight/tests, AI/demo docs, and prior task docs. Consult `git status --short`; no reset, stash, commit, or push was performed.
+
+## Current MVP handoff — 2026-12-14
+
+Verified this turn: deterministic local advisory checklist wired into the Client review surface; authenticated same-origin API uses RLS-bound reads; local-only Ed25519 init/release attestation helpers; unsigned release instruction builder; local-only release authorization route checks Client identity, approved/funded milestone, database/chain allocations, account ownership, and trusted authority, then returns a client-signable transaction with a 100-slot expiry; protocol config decoder; escrow identity now requires `in_progress`; 35 unit/regression tests, typecheck, lint, and Next production build passed before adding the route, with typecheck and lint rerun and passing after it.
+
+Disposable environment: the separate experimental native Supabase stack `ProofFlowMvp` is running and local health/port probes pass. Existing local Postgres/Podman volume is preserved separately. The workspace `.env.local` points off-loopback and was not used. Do not use its settings for local app E2E; obtain local stack-generated values in process memory and never print or persist them before starting Next.
+
+Next ready tasks: load local-only runtime settings safely; create synthetic local Client/Freelancer accounts and verify Auth/RLS/project assignment; complete init/deposit APIs and signature registration; add finalized chain reconciliation; wire wallet consent/sign/send (including release authorization) and UI status to those APIs; run full local app + validator E2E with test funds. Extend Anchor tests only if program source changes.
+
+Blocks: production migration reconciliation still lacks authenticated read-only access and production migration history is absent. Keep live migrations NO-GO. Refund/dispute/cancellation/recovery/account-close and production signer governance remain supervisor decisions. No production or remote chain operation is authorized.
+
+Recovery inspection found no active migration or install process. A CLI help/status probe failed on a user-profile telemetry write restriction before returning its help text; no project state changed. A prior attempt to start the Podman database using the old CLI stack startup path was stopped, and the original healthy database container was restored without altering its volume. The isolated native stack subsequently started successfully.
+
+## Current handoff — escrow integration — 2026-12-14
+
+### Verified work completed
+
+- Supabase CLI 3.6.0 and the isolated native `ProofFlowMvp` stack are installed/running. Eight repository migrations are present in the local ledger. The finalized-transaction reconciliation migration was applied only to this disposable local stack; pgTAP passed 36/36. The prior synthetic rollback test remains passing.
+- Added local-only initialization, deposit authorization, release authorization, status and reconciliation routes; client-side wallet signing/submission; Client project-detail escrow actions; strict instruction verification; and an atomic service-role reconciliation RPC. The RPC never submits a chain transaction and validates participant, wallet, allocation, type and idempotency invariants.
+- `npm.cmd run validate` passed typecheck, lint, all 39 tests, and production build after these changes. No production schema/history or remote-chain state was touched.
+- Updated project status, blockers, roadmap, decisions, and demo guidance to distinguish implemented paths from the unverified end-to-end result.
+
+### Failed local experiment and cleanup
+
+- The application end-to-end attempt stopped at validator transaction funding. Faucet status stayed absent; attempts through a signed local transfer and Solana CLI also failed to appear in signature history. Sanitized validator metrics indicate packets were dropped before scheduling; the exact runtime cause is unresolved.
+- Four exact synthetic Auth users were deleted after confirming the interrupted attempts created no matching project. No application escrow transactions, database escrow records, or project rows were produced by those runs.
+- The local validator ledger `supabase/.temp/flow-mvp/validator-v3` and Supabase stack are preserved. Next dev server is running on `127.0.0.1:3100`; validator RPC/faucet use loopback ports `8899`/`9900`; Supabase API/DB use loopback ports `56321`/`56322`. Keep generated state and keys ignored and out of logs.
+
+### Remaining queue and blockers
+
+1. Diagnose validator transaction packet ingestion using the preserved ledger/log before rerunning E2E. Verify signature status and balances before any retry.
+2. Once local transaction processing works, run the synthetic authenticated flow: wallet registration, project assignment, initialize, deposit, submit/review milestone, release, reconciliation/idempotency and authorization-failure assertions.
+3. Production per-migration read-only schema reconciliation and an evidence-supported history baseline remain blocked by the absent production history relation and unavailable authenticated read-only connection. Do not modify live schema/history.
+4. Prepare the exact production migration execution/rollback plan after reconciliation and separate approval; do not execute it.
+5. Refund, cancellation, disputes, recovery, account close, production signer governance, and AI provider integration remain unapproved/out of scope.
+
+Implementation branch: `development/proofflow-mvp`. GitHub HTTPS was unreachable in the previous probe, so no push occurred. The validated implementation is eligible for a local milestone commit; keep the ignored backup, generated local keys, ledgers, and runtime artifacts out of Git.

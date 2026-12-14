@@ -3,6 +3,7 @@
 # Dependencies
 # ==========================================
 /node_modules
+/src/components/wallet/wallet-provider.tsx.bak
 /programs/proofflow_escrow/node_modules/
 /.pnp
 .pnp.*

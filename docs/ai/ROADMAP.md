@@ -1,0 +1,12 @@
+# Roadmap
+
+1. **Resolve the database migration baseline — blocked:** Local CLI 3.6.0 and isolated Supabase stack are operational. Eight repository migrations reconstruct locally; pgTAP passes 36/36 and synthetic rollback behavior passes. The production history relation is absent and authenticated read-only access is unavailable, so per-migration remote reconciliation and an evidence-based baseline remain open; keep live escrow NO-GO.
+2. **Anchor environment - complete:** WSL has the pinned Anchor 0.31.1 / Solana 2.1.0 tools, the SBF build and Rust tests pass, and `npm run test:anchor` passes all 29 tests on a disposable local validator with a separate funded local upgrade authority. See `ANCHOR_SETUP.md`.
+3. **Local app/escrow E2E — blocked on validator transaction ingestion:** authenticated APIs, the Phantom signer path, local status/reconciliation UI, and synthetic Auth setup are implemented. A local transaction signature was returned but was never recorded by the validator; diagnose the validator transaction pipeline before retrying the full journey. No app escrow transaction was confirmed.
+4. **Escrow application integration — implementation complete, chain E2E unverified:** initialization/deposit/release authorization, local wallet submission, finalized reconciliation, idempotency, and status reads are present. `npm run validate` passes; local pgTAP passes 36/36. Extend mocked/validator coverage after transaction ingestion works.
+5. **Local chain MVP — active:** use only the disposable validator and separate local test attestor/config. No deployed/remote program or live funds.
+6. **Production reconciliation — blocked:** read-only per-migration schema reconciliation and a proposed history baseline require authenticated production access. Preserve NO-GO; no link, repair, push, or live mutation.
+7. **Open authority decisions:** dispute, refund, cancellation, recovery, account-close, and production signer governance remain unapproved. Do not implement these paths.
+8. **AI and demo:** deterministic local advisory checklist is implemented in the client review UI; keep all provider-backed/external processing out of scope until explicitly approved. Update the demo runbook as integrated steps are verified.
+
+Do not start a blocked step by weakening RLS or skipping its preflight. Continue unrelated local review/documentation work while access or approval is pending.

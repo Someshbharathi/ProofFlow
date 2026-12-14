@@ -1,0 +1,82 @@
+﻿# Project status
+
+Last updated: 2026-12-14 (Asia/Kolkata)
+
+## Verified in repository
+
+- Next.js App Router application with TypeScript, React, Tailwind, Supabase SSR/Auth, and Solana web3 dependencies.
+- Role dashboards, project/milestone workflows, Phantom public-key connection, and read-only Devnet balance paths are present.
+- The Anchor escrow workspace is separate and is not connected to frontend/Supabase escrow flows.
+- A tested client helper now decodes the pinned escrow account layout, derives PDAs, builds unsigned initialize/deposit instructions, and classifies RPC signature status. A reusable escrow status card covers loading, pending, confirmed, finalized, failed, unavailable, and inconsistent presentations. These pieces are not wired to live project escrow reads or transaction submission; initialization also requires the program's separate backend Ed25519 attestation.
+- Wallet challenge and verification request bodies are bounded before JSON parsing; `typecheck`, `test`, and `validate` scripts are available.
+- Wallet registration/verification and escrow foundation migrations are local untracked files; migration filename order is not proof they were applied.
+- Official Supabase CLI 3.6.0 is installed locally for Windows and in WSL; `supabase/config.jsonc` validates under both binaries with PostgreSQL major version 17, migrations enabled, and seeding disabled. Rootless Podman 4.9.3 runs the isolated local Supabase database stack in WSL.
+- A blank local reset reconstructed all seven repository migrations, and the local migration ledger records all seven in order. `supabase test db` passed 31/31 pgTAP assertions; a synthetic failed migration rolled back both its DDL and its history row. Production migration history remains absent and must not be inferred from local history.
+- `supabase db lint --local --level warning` completed with one warning: `public.start_project_milestone` declares but never reads `milestone_title`. No error was reported.
+- Read-only PRE1-PRE9 checks completed in the authenticated ProofFlow Supabase SQL Editor. PRE6 found 12 policies across five core tables; all six inspected tables have RLS enabled. The challenge table has no authenticated policy or grant and grants access only to `service_role` and owner `postgres`.
+- The project creation RPC is owned by `postgres`, is security-definer with an empty search path, and grants EXECUTE to `authenticated` and `service_role`; the existing project/milestone validation triggers are enabled. PRE9 reports no expected-name collisions. The expected `supabase_migrations.schema_migrations` relation is absent.
+- Anchor 0.31.1 / Solana 2.1.0 format, locked checks, 4 Rust tests, and SBF build passed in WSL. Windows `npm run test:anchor` passed 29/29 on a disposable local validator with the test authorization configured correctly.
+
+## Unverified implementation
+
+- Wallet registration/verification, password recovery, OAuth diagnostics, admin Supabase client, and escrow identity/accounting code have local static/type/test evidence but have not been verified against their deployed Supabase RPC definitions or policies.
+- Production Solana program/provider configuration and live chain state are unverified; tests used only a disposable local validator.
+- The applied status of individual local migration files cannot be established because the expected Supabase migration history relation is absent. Live schema inspection shows expected base and wallet relations and no escrow relations/functions; this does not prove the old execution mechanism or that every statement in each migration completed.
+
+## Planned or incomplete
+
+- End-to-end escrow initialization, deposit, milestone release, refunds, and dispute flows across UI, server, database, and Solana are not integrated.
+- Refund, cancellation, dispute, recovery, and account-close instructions do not exist in Anchor; authority and lifecycle decisions remain open.
+- AI-backed functionality is not implemented. Some accounting/admin dashboard values remain illustrative.
+
+## Blocked
+
+- Escrow migration is NO-GO until the full live schema and existing migration baseline are reconciled, a proposed baseline is reviewed, and the supervisor separately approves the live operation. Local CLI reconstruction, catalog regression, and transaction rollback checks now pass. PRE6 is complete. Production migration-history access remains unresolved because the history relation is absent and no authenticated browser/Dashboard session is attached in the current environment.
+
+## Source of truth
+
+See `ARCHITECTURE.md`, `ROADMAP.md`, `DECISIONS.md`, `BLOCKERS.md`, and `HANDOFF.md`. `ANCHOR_SETUP.md` documents the resolved local test setup issue. The README remains the user-facing setup and feature guide.
+
+
+## MVP execution update — 2026-12-14
+
+### Verified in this execution
+
+- Added deterministic deliverable evaluation and a same-origin authenticated API that reads submissions through the caller's RLS client. It does not read uploaded file contents, call an external provider, approve work, or authorize payment. The client review card exposes this local checklist with advisory-only labeling.
+- Added server-only local Ed25519 attestation helpers for initialization and milestone release. The signer loader is disabled in production and requires loopback Supabase and Solana endpoints. No signer key is stored in source or emitted in logs.
+- Added unsigned milestone release instruction construction and ProtocolConfig decoding, including the explicit client signer and validated nonce/expiry fields. Identity validation rejects projects that are not `in_progress`.
+- Added a local-only release authorization route. It derives Client identity from the authenticated assignment, requires an approved and funded milestone, compares indexed accounting and allocations with owned on-chain accounts, verifies the configured trusted attestor, and returns a client-signable transaction with a 100-slot expiry. It does not broadcast or record settlement.
+- `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run test` (35 tests), and `npm.cmd run build` passed. Existing Node experimental type-stripping/module warnings remain.
+- The isolated native Supabase stack API health and database port probes passed. Earlier recorded local evidence: seven migrations reconstructed/applied to the local stack, 31/31 pgTAP assertions passed, and synthetic migration rollback left no DDL/history entry.
+
+### Incomplete / blocked queue
+
+1. Local browser E2E is ready but not run. `.env.local` targets a non-loopback project and was not used. The Next process needs disposable stack-generated credentials before creating synthetic users and testing Auth/RLS.
+2. App escrow integration remains incomplete: initialization/deposit authorization, wallet transaction submission, signature registration, escrow status reads, and finalized chain-to-database reconciliation are missing. The release authorization route is not yet connected to a wallet UI or confirmation workflow.
+3. Production migration-by-migration reconciliation and a proposed baseline remain blocked by missing production history and unavailable authenticated read-only access. No live mutation or remote chain action occurred.
+4. Dispute, refund, cancellation, recovery, account close, and production signer governance remain open supervisor decisions.
+
+## Recovery and evidence — 2026-12-14
+
+The previously interrupted work did not leave an active install or migration. The original local Podman database and its volume were preserved. A separate disposable native Supabase stack `ProofFlowMvp` is healthy on its dedicated local ports; its temporary project configuration is under ignored `supabase/.temp/flow-mvp/`. The checked-in `.env.local` is non-loopback, so it was deliberately not used for local MVP traffic.
+
+One CLI help probe and one status-help probe failed before printing useful output because the CLI attempted to write user-profile telemetry outside the workspace. These probes made no configuration or database changes. Next build completed successfully. No credentials, production data, or remote provider data were read into documentation.
+
+## Escrow integration and recovery update — 2026-12-14
+
+This update supersedes the earlier “integration incomplete” list above for initialization, deposit, release authorization, wallet submission, status reads, and database reconciliation.
+
+### Verified
+
+- Added loopback-only APIs for Client-authorized initialization and deposits, approved-milestone release authorization, authenticated escrow status, and finalized transaction reconciliation. Transaction builders return unsigned legacy transactions; only the connected Client wallet signs and submits through the explicitly configured loopback RPC. Production builds and non-loopback endpoints cannot use the local signing/submission flow.
+- Reconciliation requires a finalized successful legacy transaction, a matching Client fee payer/signature, exactly one ProofFlow escrow instruction, expected program accounts, the project’s assigned and verified wallets, source milestone allocations/approval, and current owned escrow account state. The service-role RPC writes a finalized transaction atomically and idempotently; the route then compares database totals and allocations against the decoded chain account.
+- Client project details now expose the local-only escrow controls for initialization, full remaining allocation deposits, approved milestone releases, finality/reconciliation feedback, and refreshed status.
+- Added the `202612140001_finalized_escrow_reconciliation.sql` migration and expanded local pgTAP checks. The isolated Supabase stack records eight reconstructed migrations; `supabase test db` passed 36/36 assertions, including the new RPC security/ACL checks.
+- `npm.cmd run validate` passed typecheck, lint, 39 tests, and optimized production build. Node’s experimental type-stripping/module warnings remain.
+- An attempted browser/API end-to-end run created four disposable Auth users before the validator transfer step. No test project was created. The four exact synthetic accounts were removed after verifying the missing project marker.
+
+### Still blocked or unverified
+
+- End-to-end validator transaction submission did not pass: the validator returned a signature, but it remained absent from signature history and the signer balance history; Solana CLI confirmation failed. A separate faucet request also timed out without a recorded transaction. No escrow initialization/deposit/release transaction was reconciled, so the browser-to-database-to-validator journey is not verified.
+- Production migration-by-migration schema reconciliation and a proposed baseline remain blocked by the missing production migration-history relation and unavailable authenticated read-only session. No production mutation occurred.
+- Refund, cancellation, dispute, recovery, account close, and production signer governance remain outside the approved implementation scope.
