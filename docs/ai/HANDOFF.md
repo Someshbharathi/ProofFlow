@@ -163,4 +163,4 @@ Recovery inspection found no active migration or install process. A CLI help/sta
 4. Prepare the exact production migration execution/rollback plan after reconciliation and separate approval; do not execute it.
 5. Refund, cancellation, disputes, recovery, account close, production signer governance, and AI provider integration remain unapproved/out of scope.
 
-Implementation branch: `development/proofflow-mvp`. GitHub HTTPS was unreachable in the previous probe, so no push occurred. The validated implementation is eligible for a local milestone commit; keep the ignored backup, generated local keys, ledgers, and runtime artifacts out of Git.
+Implementation branch: `development/proofflow-mvp`. Commit `ed58cc2` was pushed successfully after verifying remote `main` still pointed at base `feaace6` and the development branch did not yet exist. The branch tracks `origin/development/proofflow-mvp`; no force push or merge occurred. Keep the ignored backup, generated local keys, ledgers, and runtime artifacts out of Git.
