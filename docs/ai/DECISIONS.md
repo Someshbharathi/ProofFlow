@@ -11,3 +11,13 @@
 - Keep the untracked wallet-provider backup out of commits; do not delete it without separate authorization. It is not byte-identical to the current file, so do not treat it as a redundant exact copy.
 - Use a shared streamed JSON reader for wallet endpoints. Challenge input is capped at 1024 bytes and verification at 4096 bytes; do not parse these untrusted bodies with unbounded `request.json()`.
 - Keep Node's experimental type-stripping warning visible in test output rather than suppressing it. The project test script uses it because the test suite imports TypeScript directly and no test-runner dependency is configured.
+
+## Implementation decisions — escrow milestone finalization
+
+- Read Postgres `numeric` milestone amounts as text before converting to integer lamports. Converting a JSON number could round a large/exact amount; preserve decimal values through the conversion boundary.
+- Decode the Anchor `ProtocolConfig` account using its generated account discriminator. Anchor account allocations may contain zero-filled capacity beyond serialized fields; accept only zero padding and continue rejecting nonzero trailing data.
+- Keep wallet challenges below the database's five-minute maximum (4 minutes 30 seconds) to allow for host/database clock skew. The challenge remains single-use and bounded by database validation.
+- PostgreSQL `LEAST` is an expression and must not be referenced as `pg_catalog.least`. Migration `202612140002_fix_reconciliation_least.sql` applies a narrow function-definition correction for local or future databases where `202612140001` is already recorded. It does not mark or mutate production migration history.
+- The local escrow controls now require the connected key to equal the verified assigned Client wallet before initialization, deposit or release. The first status request is represented as loading, and wallet mismatch is explained to the user.
+- The local E2E harness is tracked and exposed as `npm run test:escrow:e2e:local`. It rejects non-loopback HTTP targets and reads test credentials only from the invoking process environment. Run it only against disposable local services; synthetic records remain in that disposable database.
+- Escrow finality is established at test time through finalized transaction confirmation, finalized transaction verification and database reconciliation. The current validator may later stop returning old transaction details; persist the captured evidence as historical local test evidence and do not imply that a missing historical lookup is fresh confirmation.

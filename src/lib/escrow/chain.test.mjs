@@ -50,6 +50,13 @@ test("account decoding fails closed on a wrong discriminator, truncation, and in
   assert.throws(() => decodeEscrowAccount(bad), /allocation total/);
 });
 
+test("accepts zero-filled Anchor account capacity and rejects nonzero trailing bytes", () => {
+  const padded = Buffer.concat([escrowFixture(), Buffer.alloc(128)]);
+  assert.equal(decodeEscrowAccount(padded).milestoneCount, 2);
+  padded[padded.length - 1] = 1;
+  assert.throws(() => decodeEscrowAccount(padded), /nonzero trailing bytes/);
+});
+
 test("derives deterministic escrow PDAs and builds an unsigned initialize instruction", () => {
   const client = Keypair.generate().publicKey;
   const freelancer = Keypair.generate().publicKey;
@@ -98,7 +105,7 @@ test("decodes the pinned protocol config authority fields", () => {
   const pending = Keypair.generate().publicKey;
   const initializedBy = Keypair.generate().publicKey;
   const data = Buffer.concat([
-    Buffer.from([208, 127, 21, 1, 194, 190, 196, 70]), authority.toBuffer(), pending.toBuffer(),
+    Buffer.from([207, 91, 250, 28, 152, 179, 215, 209]), authority.toBuffer(), pending.toBuffer(),
     u64(123), initializedBy.toBuffer(), u64(456), Buffer.from([254]),
   ]);
   const config = decodeEscrowConfigAccount(data);

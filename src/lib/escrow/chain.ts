@@ -10,7 +10,7 @@ const ESCROW_DISCRIMINATOR = Uint8Array.from([31, 213, 123, 187, 186, 22, 218, 1
 const INITIALIZE_ESCROW_DISCRIMINATOR = Uint8Array.from([243, 160, 77, 153, 11, 92, 48, 209]);
 const DEPOSIT_ESCROW_DISCRIMINATOR = Uint8Array.from([226, 112, 158, 176, 178, 118, 153, 128]);
 const RELEASE_MILESTONE_DISCRIMINATOR = Uint8Array.from([56, 2, 199, 164, 184, 108, 167, 222]);
-const CONFIG_DISCRIMINATOR = Uint8Array.from([208, 127, 21, 1, 194, 190, 196, 70]);
+const CONFIG_DISCRIMINATOR = Uint8Array.from([207, 91, 250, 28, 152, 179, 215, 209]);
 
 export type DecodedEscrowConfig = {
   trustedReleaseAuthority: PublicKey;
@@ -108,7 +108,7 @@ export function decodeEscrowAccount(data: Uint8Array): DecodedEscrowAccount {
   const createdAt = BigInt.asIntN(64, readUnsigned(data, cursor, 8));
   const rentReserve = readUnsigned(data, cursor, 8);
   const bump = Number(readUnsigned(data, cursor, 1));
-  if (cursor.offset !== data.length) throw new Error("Escrow account data has unexpected trailing bytes.");
+  if (data.subarray(cursor.offset).some(byte => byte !== 0)) throw new Error("Escrow account data has unexpected nonzero trailing bytes.");
   if (totalAmount <= BigInt(0) || depositedAmount > totalAmount || releasedAmount > depositedAmount) throw new Error("Escrow accounting values are inconsistent.");
   if (milestones.reduce((sum, milestone) => sum + milestone.amount, BigInt(0)) !== totalAmount) throw new Error("Escrow allocation total does not match its milestones.");
   return { projectId, client, freelancer, totalAmount, depositedAmount, releasedAmount, milestoneCount, milestones, usedNonces, status: statuses[statusValue], createdAt, rentReserve, bump };

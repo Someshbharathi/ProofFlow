@@ -53,14 +53,17 @@ export async function POST(request: NextRequest) {
   }
   const { projectId, signature } = body as { projectId: string; signature: string };
 
+  let failureStage = "identity";
   try {
     const identity = await resolveEscrowIdentity(projectId, "client");
+    failureStage = "signature status and finalized transaction lookup";
     if (identity.projectStatus !== "in_progress") return NextResponse.json({ error: "Project is not eligible for escrow reconciliation." }, { status: 409 });
     const connection = new Connection(process.env.PROOFFLOW_ESCROW_RPC_URL!, "finalized");
     const signatureState = classifySignatureStatus((await connection.getSignatureStatuses([signature], { searchTransactionHistory: true })).value[0] ?? null);
     if (signatureState === "failed") return NextResponse.json({ signature, state: "failed", reconciled: false, message: "The finalized chain observation reports transaction failure." });
     if (signatureState !== "finalized") return NextResponse.json({ signature, state: signatureState, reconciled: false }, { status: 202 });
     const transaction = await connection.getTransaction(signature, { commitment: "finalized", maxSupportedTransactionVersion: 0 });
+    failureStage = "transaction message verification";
     if (!transaction || !transaction.meta || transaction.meta.err !== null) return NextResponse.json({ error: "Finalized transaction details are not available for verification." }, { status: 503 });
     if (transaction.version !== "legacy") return NextResponse.json({ error: "Only the supported legacy transaction format can be reconciled." }, { status: 422 });
     const versionedMessage = transaction.transaction.message;
@@ -89,10 +92,11 @@ export async function POST(request: NextRequest) {
     if (!accountAt(keys, instruction.accounts, 1).equals(config)) return NextResponse.json({ error: "Escrow configuration account is invalid." }, { status: 409 });
 
     const admin = createAdminClient();
+    failureStage = "database allocation verification";
     let totalAllocated = BigInt(0);
     let milestoneAmounts: bigint[] = [];
     if (parsedInstruction.kind === "initialization") {
-      const { data, error } = await admin.from("project_milestones").select("id,amount,sequence_number,status")
+      const { data, error } = await admin.from("project_milestones").select("id,amount::text,sequence_number,status")
         .eq("project_id", projectId).order("sequence_number", { ascending: true });
       if (error || !data) return NextResponse.json({ error: "Project milestones could not be verified." }, { status: 503 });
       const allocation = deriveMilestoneAllocations(data);
@@ -142,6 +146,7 @@ export async function POST(request: NextRequest) {
     const amountLamports = parsedInstruction.kind === "initialization" ? BigInt(0) : parsedInstruction.amountLamports;
     const milestoneIndex = parsedInstruction.kind === "release" ? parsedInstruction.milestoneIndex : null;
 
+    failureStage = "finalized escrow account verification";
     const chainAccountInfo = await connection.getAccountInfo(transactionEscrow, "finalized");
     if (!chainAccountInfo || !chainAccountInfo.owner.equals(ESCROW_PROGRAM_ID)) return NextResponse.json({ error: "Finalized ProofFlow escrow account is unavailable." }, { status: 503 });
     const chainEscrow = decodeEscrowAccount(chainAccountInfo.data);
@@ -166,7 +171,10 @@ export async function POST(request: NextRequest) {
       p_amount_lamports: amountLamports.toString(), p_milestone_index: milestoneIndex,
       p_escrow_address: transactionEscrow.toBase58(),
     });
-    if (reconcileError || !transactionId) return NextResponse.json({ error: "The finalized transaction was verified but local database reconciliation needs a retry." }, { status: 503 });
+    if (reconcileError || !transactionId) {
+      console.error("[ProofFlow] Finalized reconciliation RPC failed:", { code: reconcileError?.code ?? "missing_result" });
+      return NextResponse.json({ error: "The finalized transaction was verified but local database reconciliation needs a retry." }, { status: 503 });
+    }
 
     const [escrowResult, escrowMilestonesResult] = await Promise.all([
       admin.from("project_escrows").select("client_wallet_address,freelancer_wallet_address,total_allocated_lamports,total_deposited_lamports,total_released_lamports").eq("project_id", projectId).single(),
@@ -184,7 +192,8 @@ export async function POST(request: NextRequest) {
     });
     if (snapshotMismatches.length) return NextResponse.json({ error: "Reconciled database snapshot does not match finalized chain state.", mismatches: snapshotMismatches }, { status: 409 });
     return NextResponse.json({ signature, transactionId, transactionType: expectedType, state: "finalized", reconciled: true, amountLamports: amountLamports.toString(), escrowAddress: transactionEscrow.toBase58() });
-  } catch {
+  } catch (error) {
+    console.error("[ProofFlow] Escrow reconciliation failed:", { stage: failureStage, errorName: error instanceof Error ? error.name : "UnknownError" });
     return NextResponse.json({ error: "Transaction could not be verified and reconciled for this local project." }, { status: 403 });
   }
 }

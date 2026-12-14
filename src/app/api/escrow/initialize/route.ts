@@ -38,28 +38,35 @@ export async function POST(request: NextRequest) {
   }
   const projectId = (body as { projectId: string }).projectId;
 
+  let failureStage = "identity";
   try {
     const identity = await resolveEscrowIdentity(projectId, "client");
+    failureStage = "project escrow data";
     if (identity.projectStatus !== "in_progress") return NextResponse.json({ error: "Project is not eligible for escrow." }, { status: 409 });
     const admin = createAdminClient();
     const [existingResult, milestonesResult] = await Promise.all([
       admin.from("project_escrows").select("id,escrow_address,lifecycle_status").eq("project_id", projectId).maybeSingle(),
-      admin.from("project_milestones").select("id,amount,sequence_number").eq("project_id", projectId).order("sequence_number", { ascending: true }),
+      admin.from("project_milestones").select("id,amount::text,sequence_number").eq("project_id", projectId).order("sequence_number", { ascending: true }),
     ]);
     if (existingResult.error || milestonesResult.error) return NextResponse.json({ error: "Project escrow data could not be verified." }, { status: 503 });
     if (existingResult.data) return NextResponse.json({ error: "An escrow is already recorded for this project.", escrowAddress: existingResult.data.escrow_address, state: existingResult.data.lifecycle_status }, { status: 409 });
+    failureStage = "milestone allocation and address derivation";
     const allocations = deriveMilestoneAllocations(milestonesResult.data ?? []);
 
     const projectDigest = projectUuidDigest(projectId);
     const [escrowAddress, configAddress] = [deriveProjectEscrowAddress(projectDigest)[0], deriveEscrowConfigAddress()[0]];
+    failureStage = "local validator RPC";
     const connection = new Connection(process.env.PROOFFLOW_ESCROW_RPC_URL!, "confirmed");
     const [existingChainEscrow, configAccount, slot, latestBlockhash] = await Promise.all([
       connection.getAccountInfo(escrowAddress, "confirmed"), connection.getAccountInfo(configAddress, "confirmed"),
       connection.getSlot("confirmed"), connection.getLatestBlockhash("confirmed"),
     ]);
+    failureStage = "validator account validation";
     if (existingChainEscrow) return NextResponse.json({ error: "The project escrow PDA is already initialized on the local chain." }, { status: 409 });
     if (!configAccount || !configAccount.owner.equals(ESCROW_PROGRAM_ID)) return NextResponse.json({ error: "The local escrow program is not configured." }, { status: 503 });
+    failureStage = "local program config decoding";
     const config = decodeEscrowConfigAccount(configAccount.data);
+    failureStage = "attestation and transaction construction";
     const attestor = loadLocalEscrowAttestor();
     const client = new PublicKey(identity.client.walletAddress);
     const freelancer = new PublicKey(identity.freelancer.walletAddress);
@@ -85,7 +92,8 @@ export async function POST(request: NextRequest) {
       serializedTransaction: transaction.serialize({ requireAllSignatures: false, verifySignatures: false }).toString("base64"),
       notice: "Local test initialization only. Review and sign with the recorded Client wallet; no transaction has been submitted.",
     });
-  } catch {
+  } catch (error) {
+    console.error("[ProofFlow] Escrow initialization failed:", { stage: failureStage, errorName: error instanceof Error ? error.name : "UnknownError" });
     return NextResponse.json({ error: "Escrow initialization could not be authorized for this local project." }, { status: 403 });
   }
 }

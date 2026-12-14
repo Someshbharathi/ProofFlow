@@ -14,6 +14,7 @@ export function LocalEscrowActions({ projectId, milestones }: { projectId: strin
   const { publicKey, signAndSubmitLocalTransaction } = useWallet();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadingStatus, setLoadingStatus] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [latestSignature, setLatestSignature] = useState<string | null>(null);
@@ -23,12 +24,14 @@ export function LocalEscrowActions({ projectId, milestones }: { projectId: strin
 
   const refresh = useCallback(async () => {
     setLoadError(null);
+    setLoadingStatus(true);
     try {
       const response = await fetch("/api/escrow/status", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ projectId }), cache: "no-store" });
       const body = await response.json();
       if (!response.ok) throw new Error(errorText(body));
       setSnapshot(body as Snapshot);
     } catch (error) { setLoadError(error instanceof Error ? error.message : "Escrow status could not be loaded."); }
+    finally { setLoadingStatus(false); }
   }, [projectId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
@@ -71,10 +74,13 @@ export function LocalEscrowActions({ projectId, milestones }: { projectId: strin
   if (!localRuntime) return null;
   return <section className="space-y-3 rounded-2xl border border-violet-300/15 bg-violet-300/[.025] p-4" aria-label="Local escrow controls">
     <div><h2 className="flex items-center gap-2 text-xs font-semibold text-white"><ShieldCheck size={14} className="text-violet-200" />Local escrow · validator testing</h2><p className="mt-1 text-[10px] leading-4 text-slate-400">Transactions use the isolated local validator. Confirm in Phantom before any transaction is submitted; this does not represent a live blockchain settlement.</p></div>
+    {!snapshot && loadingStatus && <EscrowStatusCard state="loading" />}
     {snapshot && <EscrowStatusCard state={snapshot.state === "inconsistent" ? "inconsistent" : snapshot.state === "not_created" ? "not_created" : "finalized"} signature={snapshot.transactions[0]?.signature} updatedAt={null} />}
     {loadError && <p role="alert" className="text-[10px] text-rose-200">{loadError}</p>}
+    {snapshot && !publicKey && <p className="text-[10px] text-slate-400">Connect the assigned Client wallet to authorize local escrow actions.</p>}
+    {snapshot && publicKey && !walletMatches && <p role="status" className="text-[10px] text-amber-100">The connected wallet does not match the assigned Client wallet. Switch wallets to continue.</p>}
     {snapshot?.escrow && <div className="grid gap-2 rounded-xl border border-white/[.07] bg-black/20 p-3 text-[10px] text-slate-300 sm:grid-cols-3"><p>Allocated: {snapshot.escrow.totalAllocatedLamports} lamports</p><p>Deposited: {snapshot.escrow.totalDepositedLamports} lamports</p><p>Released: {snapshot.escrow.totalReleasedLamports} lamports</p><p className="break-all sm:col-span-3">Escrow: {snapshot.escrow.address}</p></div>}
-    {snapshot?.state === "not_created" && <button disabled={busy || !publicKey} onClick={() => void execute("/api/escrow/initialize", {}, "Initialization")} className="rounded-lg bg-violet-400/15 px-3 py-2 text-[10px] text-violet-100 disabled:opacity-50">{busy ? "Waiting for wallet…" : "Initialize local escrow"}</button>}
+    {snapshot?.state === "not_created" && <button disabled={busy || !publicKey || !walletMatches} onClick={() => void execute("/api/escrow/initialize", {}, "Initialization")} className="rounded-lg bg-violet-400/15 px-3 py-2 text-[10px] text-violet-100 disabled:opacity-50">{busy ? "Waiting for wallet…" : "Initialize local escrow"}</button>}
     {snapshot?.escrow && remaining > BigInt(0) && <button disabled={busy || !publicKey || !walletMatches || snapshot.state === "inconsistent"} onClick={() => void execute("/api/escrow/deposit-authorization", { amountLamports: remaining.toString() }, "Deposit")} className="rounded-lg bg-violet-400/15 px-3 py-2 text-[10px] text-violet-100 disabled:opacity-50">{busy ? "Waiting for wallet…" : `Deposit remaining allocation (${remaining.toString()} lamports)`}</button>}
     {approvedReleasable.map(item => <button key={item.index} disabled={busy || !publicKey || !walletMatches || snapshot?.state === "inconsistent"} onClick={() => void execute("/api/escrow/release-authorization", { milestoneIndex: item.index }, `Milestone ${item.index + 1} release`)} className="mr-2 rounded-lg bg-emerald-400/10 px-3 py-2 text-[10px] text-emerald-100 disabled:opacity-50">Release approved milestone {item.index + 1}</button>)}
     {latestSignature && <button type="button" disabled={busy} onClick={() => void retryReconciliation()} className="inline-flex items-center gap-1.5 rounded-lg border border-white/[.08] px-3 py-2 text-[10px] text-slate-300 disabled:opacity-50"><RefreshCw size={12} />Retry reconciliation</button>}

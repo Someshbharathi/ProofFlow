@@ -7,7 +7,8 @@ import { readBoundedJson } from "@/lib/http/bounded-json";
 
 export const runtime = "nodejs";
 
-const CHALLENGE_LIFETIME_MS = 5 * 60 * 1000;
+// Keep headroom for host/database clock skew under the database's five-minute cap.
+const CHALLENGE_LIFETIME_MS = 4 * 60 * 1000 + 30 * 1000;
 const MAX_REQUEST_BODY_BYTES = 1024;
 
 export async function POST(request: NextRequest) {
@@ -108,7 +109,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Generate a unique, five-minute, single-use challenge.
+    // Generate a unique, single-use challenge within the database's five-minute limit.
 
     const nonce = randomBytes(32).toString("hex");
     const issuedAt = new Date();

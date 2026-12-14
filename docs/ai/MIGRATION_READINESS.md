@@ -115,3 +115,44 @@ This section supersedes earlier statements above that the local runtime was abse
 ### Dependency advisory status
 
 - A compatible exact root override pins `postcss@8.5.35`, within the existing Next 15 and Tailwind PostCSS ranges. Latest registry audit after the change reports four moderate, zero high/critical advisories, all through Solana web3.js 1.x -> jayson -> stream-json/uuid. npm offers only the major web3.js 3.x upgrade; no forced or major change was made.
+
+## Escrow finalization and conditional production plan — 2026-12-15
+
+This section supersedes prior references to an eight-migration local stack or incomplete local transaction testing. The current repository has nine migrations, in lexical order:
+
+1. `202611070001_profiles_auth.sql`
+2. `202611080001_projects_and_milestones.sql`
+3. `202611080002_applications_invitations.sql`
+4. `202611080003_milestone_execution.sql`
+5. `202612020001_wallet_registration.sql`
+6. `202612020002_wallet_verification_functions.sql`
+7. `202612040001_escrow_database_foundation.sql`
+8. `202612140001_finalized_escrow_reconciliation.sql`
+9. `202612140002_fix_reconciliation_least.sql`
+
+The isolated `ProofFlowMvp` PostgreSQL 17.12 stack has all nine versions. `supabase test db` passes 38/38 assertions. The synthetic failed-migration rollback test previously confirmed both the DDL and failed history row roll back. No production migration or history record has been written.
+
+### Verified corrective migration
+
+The reconciliation function originally qualified PostgreSQL's special `LEAST` expression as `pg_catalog.least`, which PostgreSQL does not expose as a callable catalog function. Migration `202612140001` now uses the unqualified expression. Migration `202612140002` narrowly inspects the existing function definition and replaces that old expression if present, supporting a database where the earlier timestamp has already been recorded. Local migration-by-migration reconstruction and pgTAP verify the corrected function. These migrations are not classified as applied on production.
+
+### Exact conditional production execution sequence
+
+**Current disposition: NO-GO.** The production history relation is absent and the PRE1-PRE9 evidence is not a complete migration-by-migration object comparison. Do not link the production project, run `db push`, run migration repair, or create its history relation now.
+
+After a complete authenticated read-only schema comparison and a separately approved baseline/migration operation:
+
+1. Freeze the candidate commit and verify its nine migration files, tests and reviewed diff. Obtain a recoverable production backup/snapshot and verify restore access before any schema write.
+2. Identify the exact production project reference through the authenticated supervisor-controlled session. Use a securely provisioned CLI authentication context; never put a token/password in the repository, shell history, command arguments or logs.
+3. Capture `supabase migration list --remote=<verified-project-ref>` and the object-level schema baseline. A missing history relation is expected to block/alter this step; stop if the CLI proposes to initialize history or cannot list it without writing.
+4. Present the proposed baseline and its object-by-object evidence for separate supervisor approval. If approved, perform only that separately approved history operation. Re-run migration list and verify the exact history set before previewing any SQL.
+5. Run `supabase db push --dry-run --remote=<verified-project-ref>`. Review every pending migration and any role/seed operations. The dry-run must show only the explicitly approved migration set; otherwise stop.
+6. With separate approval for those exact migrations, run `supabase db push --remote=<verified-project-ref>` once, with one operator. Capture the CLI result and post-migration read-only checks for relations, columns, constraints, indexes, policies/grants, function owner/security/search path/ACL, and triggers. Do not use `--yes` to bypass review.
+7. If any migration fails, stop the queue and preserve logs. The local test proves ordinary migration transaction rollback for a synthetic failure, but production recovery still follows the production CLI result and database state. Do not mark failed/applied versions by assumption. Reconcile the live schema and history read-only, then use a separately reviewed forward-fix or approved restore plan.
+8. If an applied migration has a defect, prefer a reviewed forward corrective migration after backup and explicit approval. `migration repair --status reverted` only changes history and does not undo SQL; never treat it as rollback. Restore a backup only under a separate approved incident/recovery plan, accounting for writes since the snapshot.
+
+Supabase documents `migration list` as comparing local filenames with `supabase_migrations.schema_migrations`, `db push --dry-run` as previewing without applying, and `migration repair` as history-only. These behaviors do not resolve this project's absent-history ambiguity: [migration list CLI reference](https://supabase.com/docs/reference/cli/supabase-migration-list), [local versus hosted targeting](https://supabase.com/docs/guides/local-development/local-and-hosted-projects), [database migration deployment](https://supabase.com/docs/guides/deployment/database-migrations).
+
+### Current remote classification
+
+The inspected production snapshot still shows expected core and wallet objects, no expected escrow relations/functions, and no `supabase_migrations.schema_migrations` relation. It does not establish which of the first six files ran completely. The escrow foundation and its follow-up functions are absent from the inspected scope; this is object evidence, not migration-history evidence. No baseline row should be created until the full object diff is reviewed.

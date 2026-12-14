@@ -1,6 +1,6 @@
 ﻿# Project status
 
-Last updated: 2026-12-14 (Asia/Kolkata)
+Last updated: 2026-12-15 (Asia/Kolkata)
 
 ## Verified in repository
 
@@ -80,3 +80,24 @@ This update supersedes the earlier “integration incomplete” list above for i
 - End-to-end validator transaction submission did not pass: the validator returned a signature, but it remained absent from signature history and the signer balance history; Solana CLI confirmation failed. A separate faucet request also timed out without a recorded transaction. No escrow initialization/deposit/release transaction was reconciled, so the browser-to-database-to-validator journey is not verified.
 - Production migration-by-migration schema reconciliation and a proposed baseline remain blocked by the missing production migration-history relation and unavailable authenticated read-only session. No production mutation occurred.
 - Refund, cancellation, dispute, recovery, account close, and production signer governance remain outside the approved implementation scope.
+
+## Finalization update — 2026-12-15
+
+This section supersedes earlier statements in this file that the application escrow journey was not integrated or that local transaction ingestion was blocked.
+
+### Verified in this milestone
+
+- The local application service E2E completed with synthetic Client/Freelancer users and test-only wallets on the isolated Supabase stack and loopback Solana validator. It covered wallet challenge verification, project assignment, initialization, deposit, milestone submission and advisory evaluation, Client approval, release, finalized reconciliation, idempotent reconciliation, and negative authorization/replay cases. This was service-level acceptance, not browser acceptance.
+- Historical local evidence recorded an escrow allocation, deposit and release of 10,000,000 lamports each. The escrow program account and database reported completed/released state; the Freelancer received the 10,000,000-lamport milestone amount. Transaction signatures and balance details are in `DEMO_RUNBOOK.md`. A later read-only RPC lookup no longer returned transaction-detail records for those signatures, so those signatures are documented as evidence captured during the run.
+- The protocol config discriminator, Anchor zero-filled account capacity, exact numeric conversion and database `LEAST` function expression were corrected. Migration `202612140002_fix_reconciliation_least.sql` repairs the function where `202612140001` was already applied. Local regression assertions increased to 38.
+- The isolated Supabase stack records nine repository migrations and pgTAP passes 38/38. A synthetic failed migration was previously verified to roll back both DDL and its history row.
+- Latest validation passed: `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run test` (40 tests), `npm.cmd run build`, `cargo test --workspace` (4 tests), and `npm.cmd run test:anchor` (29 tests). The Rust suite emits 16 existing Anchor configuration warnings. A clean transaction-detail report could not be re-captured after local RPC history stopped returning the signatures.
+- The escrow UI's initial status now shows loading, and the initialization action requires the connected wallet to match the assigned Client identity. The UI explains missing or mismatched Client wallet state.
+
+### Still unverified or blocked
+
+- Browser sign-in, Phantom connection and the escrow UI transaction journey have not been tested. Do not resume interactive Computer Use without renewed authorization; Playwright/Puppeteer are not installed. The exact manual acceptance steps are in `DEMO_RUNBOOK.md`.
+- Production remains read-only and unreconciled per migration. The production migration-history relation is absent; prior object snapshots are incomplete. Do not infer migration status or seed/repair history. Live migration execution remains NO-GO.
+- The financial lifecycle policies in `SUPERVISOR_DECISIONS.md` remain proposals. No refund, cancellation, dispute, recovery or close instruction was implemented.
+- Advisory npm findings remain four moderate and zero high/critical in the latest reported registry audit, all in the Solana web3.js 1.x dependency chain. No forced or major upgrade was applied.
+- A fresh `npm audit --json` check during finalization could not reach the registry audit endpoint; npm also could not write its user-cache log. The previously successful audit counts remain the last verified registry report, not a new current result.

@@ -164,3 +164,37 @@ Recovery inspection found no active migration or install process. A CLI help/sta
 5. Refund, cancellation, disputes, recovery, account close, production signer governance, and AI provider integration remain unapproved/out of scope.
 
 Implementation branch: `development/proofflow-mvp`. Commit `ed58cc2` was pushed successfully after verifying remote `main` still pointed at base `feaace6` and the development branch did not yet exist. The branch tracks `origin/development/proofflow-mvp`; no force push or merge occurred. Keep the ignored backup, generated local keys, ledgers, and runtime artifacts out of Git.
+
+## Recovery and milestone finalization — 2026-12-15
+
+### Recovery findings
+
+- Worktree branch is `development/proofflow-mvp`, tracking `origin/development/proofflow-mvp`; origin remains `github.com/Someshbharathi/ProofFlow.git`. The latest prior pushed commit is `c1373c1` (`docs: record local escrow milestone state`). No file was reset/stashed and no production command was started.
+- The Rust test process that was running during the interrupted session finished successfully: `cargo test --workspace` reports 4 passed, 0 failed. The loopback validator and isolated Supabase stack were still running.
+- Anchor 0.31.1 was installed in WSL but its AVM wrapper initially could not find `cargo build-sbf` tools version 1.58. Running the already-installed Windows `npm run test:anchor` suite on a clean local validator avoided reinstalling tools and passed 29/29.
+- One first Anchor invocation failed because Windows could not read the WSL wallet path (`EPERM`); no tests ran. A subsequent validator used RPC port 8898, colliding its derived WebSocket port 8899 with the escrow validator's RPC port; that attempt timed out before test cases. It was stopped without deleting its ledger.
+- The final Anchor setup used the ignored disposable key in `supabase/.temp/flow-mvp/anchor-test-wallet.json`, a separate fresh local ledger, and RPC/WebSocket ports 8896/8897. The test wallet was funded only from that validator's local faucet. All 29 tests passed. No code/assertion was weakened and no public cluster was contacted.
+- Supabase CLI help probes for `db push` and `migration repair` could not print because the CLI attempted to write the restricted user-profile telemetry file. These were help-only probes with no database side effects. Earlier CLI version/config validation remains verified at 3.6.0.
+
+### Completed and validated implementation
+
+- Corrected escrow ProtocolConfig discriminator and Anchor zero padding handling, exact Postgres numeric-to-lamports reads, wallet challenge skew margin, and the PostgreSQL `LEAST` expression. Added idempotent `202612140002_fix_reconciliation_least.sql` for databases where `202612140001` has already been recorded; enhanced pgTAP count/assertions to 38.
+- Fixed UI initialization so only the verified Client wallet can use it, added a first-load status indicator and clear connected-wallet mismatch guidance.
+- Promoted the local service E2E harness into `scripts/local-escrow-e2e.mjs`, with a package command and strict loopback URL checks. It consumes local credentials only from process environment and creates synthetic rows on the disposable stack.
+- Validation results: TypeScript typecheck PASS; ESLint PASS; application tests 40/40 PASS; production build PASS after the UX/harness changes; local PostgreSQL pgTAP 38/38 PASS; Rust tests 4/4 PASS; Anchor integration tests 29/29 PASS; local service E2E PASS in the earlier completed run; tracked local runner syntax check PASS; `git diff --check` PASS after current documentation changes. The Rust run emitted 16 existing Anchor `unexpected cfg` warnings.
+- A read-only follow-up reconfirmed database lifecycle `completed`, allocation/deposit/release 10,000,000 lamports each, program-owned on-chain escrow status `complete`, released milestone, DB-funded/DB-released 10,000,000 lamports, Client final balance 78,873,800 lamports, and Freelancer balance 100,000,000 → 110,000,000 lamports.
+- The three current database-recorded signatures are initialization `5QxxwtHJrvvLnxzuZpXC8o3FH42CwrFgad9oo3T866pWTeA8vA9wNyQmREeWcUUsqQnvmi1Axf7BeBPCE9nCbi3k`, deposit `32jWWERrqYk3b6Z7gQbAeUqTBQmLmfXYGRL4MFHCkABGgpKAvHvrdKNDSs45F98vTyFYwpydNNds3Xo1WqgqpcJG`, and release `41XNWqAsXPp5CL2jF8c8Z6ngR8qGhtmGVjP5f94io3SRm7t2PkXn9M4dSWBEGk5kG2MpopstWsBqJuXwkfNRa4g3`. DB status is finalized for all three, with finalization timestamps. At follow-up, the validator RPC returned no transaction details for those old signatures; preserve them as captured local test evidence, not current chain-history proof.
+- The source/DB/chain state and test-run results above are local only. No production migration history, production data, remote provider, deployment or live fund was changed.
+
+### Remaining acceptance and blockers
+
+- Browser acceptance is incomplete. The instruction in the current task forbids resuming interactive Computer Use without renewed permission. No Playwright/Puppeteer dependency exists. The exact browser acceptance sequence is documented in `DEMO_RUNBOOK.md`; do not describe the service harness as browser testing.
+- Production per-migration reconciliation is blocked by the absent history table and lack of current authenticated read-only connection. No migration baseline is inferred and no live migration/history write is authorized. `MIGRATION_READINESS.md` now records the conditional execution and rollback plan.
+- Financial authority decisions remain proposals in `SUPERVISOR_DECISIONS.md`. No fund-moving extension was implemented.
+- The last successful npm registry audit reported four moderate and zero high/critical findings in the web3.js 1.x dependency chain; today's refresh failed at the registry audit endpoint and npm could not write the user-cache log. No dependency upgrades were made during that failed refresh.
+
+### Files and next Git steps
+
+At recovery, existing code edits were the three API routes, escrow chain decoder/tests, 140001 migration, pgTAP file and new 140002 migration. This milestone additionally modifies the escrow action component, package script, tracked E2E harness and the status/roadmap/blockers/handoff/decisions/demo/migration/decision documents. The ignored test wallet and runtime scripts under `supabase/.temp/` must not be staged.
+
+Before commit: rerun app validation after the UX/harness edits, run `git diff --check`, scan reviewed changes for credentials, and inspect staged paths. Then create conventional commits and push normally to `development/proofflow-mvp`; verify the remote tip and record hashes here. Never force-push or merge `main`.

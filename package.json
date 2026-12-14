@@ -9,6 +9,7 @@
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test src/lib/ai/deliverable-evaluation.test.mjs src/lib/escrow/amounts.test.mjs src/lib/escrow/attestation.test.mjs src/lib/escrow/chain.test.mjs src/lib/escrow/transaction-verification.test.mjs src/lib/http/bounded-json.test.mjs",
+    "test:escrow:e2e:local": "node scripts/local-escrow-e2e.mjs",
     "validate": "npm run typecheck && npm run lint && npm run test && npm run build"
   },
   "dependencies": {

@@ -1,11 +1,11 @@
 begin;
 
-select plan(36);
+select plan(38);
 
 select is(
   (select count(*)::integer from supabase_migrations.schema_migrations),
-  8,
-  'all eight repository migrations are applied to the local database'
+  9,
+  'all nine repository migrations are applied to the local database'
 );
 
 select ok(
@@ -16,6 +16,18 @@ select ok(
 select ok(
   exists (select 1 from supabase_migrations.schema_migrations where version = '202612140001'),
   'the finalized reconciliation migration is recorded locally'
+);
+
+select ok(
+  exists (select 1 from supabase_migrations.schema_migrations where version = '202612140002'),
+  'the PostgreSQL LEAST correction migration is recorded locally'
+);
+
+select ok(
+  position('pg_catalog.least' in pg_catalog.pg_get_functiondef(
+    'public.reconcile_finalized_project_escrow_transaction(uuid,text,text,numeric,smallint,text)'::regprocedure
+  )) = 0,
+  'reconciliation calls the PostgreSQL LEAST expression without function qualification'
 );
 
 select has_table('public', 'projects', 'projects table exists');

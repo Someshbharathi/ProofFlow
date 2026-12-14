@@ -1,6 +1,6 @@
 # End-to-end demonstration runbook
 
-Updated: 2026-12-14 (Asia/Kolkata)
+Updated: 2026-12-15 (Asia/Kolkata)
 
 ## Verified limits
 
@@ -28,6 +28,54 @@ Updated: 2026-12-14 (Asia/Kolkata)
 - Any UI error state or unsupported provider configuration encountered.
 
 Never use production user records, production migration credentials, a production wallet, or live settlement for this demonstration without separate approval.
+
+## Verified service-level settlement — 2026-12-14
+
+The following run used disposable local Auth users, test-only wallets, the isolated `ProofFlowMvp` Supabase stack, and a loopback Solana validator. It is service-level evidence; the browser/Phantom journey was not exercised.
+
+| Evidence | Captured result |
+| --- | --- |
+| Database lifecycle | `completed` |
+| Allocated / deposited / released | 10,000,000 / 10,000,000 / 10,000,000 lamports (0.01 SOL) |
+| Final on-chain escrow | Program-owned; status `complete`; deposited and released amounts both 10,000,000 lamports; milestone `released` |
+| Database milestone | Funded 10,000,000 lamports; released 10,000,000 lamports |
+| Freelancer balance | 100,000,000 lamports before release; 110,000,000 after, a 10,000,000-lamport increase |
+| Client final balance | 78,873,800 lamports |
+| Finality | The integration run received finalized confirmations and the API reconciled each transaction; all three DB transaction rows show `finalized` and a finalization timestamp |
+
+Recorded local-only signatures:
+
+- Initialization: `5QxxwtHJrvvLnxzuZpXC8o3FH42CwrFgad9oo3T866pWTeA8vA9wNyQmREeWcUUsqQnvmi1Axf7BeBPCE9nCbi3k`
+- Deposit: `32jWWERrqYk3b6Z7gQbAeUqTBQmLmfXYGRL4MFHCkABGgpKAvHvrdKNDSs45F98vTyFYwpydNNds3Xo1WqgqpcJG`
+- Release: `41XNWqAsXPp5CL2jF8c8Z6ngR8qGhtmGVjP5f94io3SRm7t2PkXn9M4dSWBEGk5kG2MpopstWsBqJuXwkfNRa4g3`
+
+Negative results observed in the harness: wrong-key wallet signatures rejected; incorrect escrow PDA initialization rejected without creating the expected escrow account; duplicate initialization, zero and excess funding rejected; Freelancer release authorization rejected; Client-only initialization rejected for the Freelancer; replayed release rejected without changing the settled Freelancer balance. Reconciliation retry returned the same transaction record. The deterministic deliverable check remained advisory and did not approve or authorize payment.
+
+A subsequent read-only report reconfirmed the database totals and matching completed escrow account, but the local validator RPC no longer returned transaction detail for these signatures. Keep the signatures as captured test-run evidence, not as currently retrievable chain history. No live network, production database, or real funds were used.
+
+## Reproducible local service test
+
+Tracked runner: `scripts/local-escrow-e2e.mjs`, invoked with `npm run test:escrow:e2e:local`. It refuses non-loopback HTTP URLs and requires process-only values for the local Supabase publishable key, local service-role key, and local validator funder key. It does not read `.env.local` or log credential values.
+
+Run only against a disposable local Supabase stack and validator:
+
+1. Start the local stack and validator, then start the web app on `127.0.0.1:3100` with Supabase and Solana settings from that local stack. Verify the application, Supabase, and validator URLs are all loopback before starting.
+2. In the test process, set `LOCAL_APP_URL`, `LOCAL_SUPABASE_URL`, `LOCAL_SUPABASE_PUBLISHABLE_KEY`, `LOCAL_SUPABASE_SECRET_KEY`, `LOCAL_SOLANA_RPC_URL`, and `LOCAL_VALIDATOR_FUNDER_SECRET_BASE64`. Keep secret values in environment memory; do not print them or save them to a tracked file.
+3. Run `npm run test:escrow:e2e:local` from the repository root. The test creates synthetic Auth users, a project/milestone and disposable validator wallets. Test rows remain in the disposable stack; recreate/reset only that local stack before a clean repeat.
+4. The runner checks wallet signatures, ownership/role restrictions, PDA validation, finalized init/deposit/release reconciliation, idempotency, accounting, and replay protection. It does not exercise the browser or prove production behavior.
+
+## Remaining browser acceptance steps
+
+Browser acceptance remains unverified. Do not resume interactive Computer Use without renewed permission. When browser testing is authorized, use disposable accounts and test wallets to:
+
+1. Register and log in as Client; repeat as Freelancer.
+2. Connect each assigned test wallet and sign its ownership challenge; verify the UI confirms the wallet identity.
+3. As Client, create a project and milestone and assign the Freelancer; accept the assignment as Freelancer.
+4. Initialize the local escrow and deposit the allocation from the Client wallet; confirm each wallet prompt and observe pending/finalized status.
+5. Submit the deliverable as Freelancer; view the clearly advisory evaluation and approve as Client.
+6. Release the approved milestone from the Client wallet; verify finalized status, refreshed escrow totals and matching workflow state in the UI.
+
+The service harness covers these backend and chain operations, but does not count as this browser acceptance.
 
 ## Updated demo boundary — 2026-12-14
 

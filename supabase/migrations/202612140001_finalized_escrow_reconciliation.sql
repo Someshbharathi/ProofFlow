@@ -175,7 +175,7 @@ begin
        where em.escrow_id = escrow_row.id order by em.onchain_index for update
     loop
       exit when remaining_lamports = 0;
-      line_lamports := pg_catalog.least(remaining_lamports, escrow_milestone.available);
+      line_lamports := least(remaining_lamports, escrow_milestone.available);
       if line_lamports > 0 then
         insert into public.project_escrow_transaction_allocations(transaction_id, escrow_id, escrow_milestone_id, amount_lamports)
           values (transaction_id, escrow_row.id, escrow_milestone.id, line_lamports);
