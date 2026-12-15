@@ -101,3 +101,22 @@ This section supersedes earlier statements in this file that the application esc
 - The financial lifecycle policies in `SUPERVISOR_DECISIONS.md` remain proposals. No refund, cancellation, dispute, recovery or close instruction was implemented.
 - Advisory npm findings remain four moderate and zero high/critical in the latest reported registry audit, all in the Solana web3.js 1.x dependency chain. No forced or major upgrade was applied.
 - A fresh `npm audit --json` check during finalization could not reach the registry audit endpoint; npm also could not write its user-cache log. The previously successful audit counts remain the last verified registry report, not a new current result.
+
+## Phase 2 browser acceptance update — 2026-12-15
+
+### Verified in the isolated browser environment
+
+- Added exact-pinned `@playwright/test` 1.66.0, project-local Chromium 1259, a loopback-enforced Playwright config, and a PowerShell runner. The test server is loopback-only, uses one worker, blocks non-local requests, and returns a deliberate HTTP 503 for the Devnet balance request.
+- The automated wallet adapter is confined to Playwright tests. Ephemeral wallet private keys remain in the Node process; only a public authorization flag and public transaction signature survive page reload in session storage. This is **automated test-wallet acceptance**, not real Phantom extension acceptance.
+- The browser journey reached Client/Freelancer signup and login, role dashboards, signed wallet ownership checks, project publication, invitation/assignment, escrow initialization and deposit, milestone submission, advisory evaluation, Client approval, release, and reconciliation.
+- The full browser process exited nonzero on an incorrect expectation that escrow release changes the separate project workflow status to `completed`. Read-only local DB and validator verification confirmed workflow status `in_progress`, escrow lifecycle `completed`, milestone payment `released`, 10,000,000 allocated/deposited/released lamports, three finalized DB transactions, three finalized validator transactions, and a matching program-owned escrow account. The test expectation is corrected; the payment flow was not repeated.
+- Added and passed a focused recovery browser test. It found an earlier finalized synthetic initialization without DB reconciliation, restored its retained public signature after browser restart, and reconciled it without resubmitting. This local escrow is initialized with zero deposited/released lamports. One other pre-initialization project remains without an escrow row/account.
+- Added and passed a focused completed-payment UI browser test. It checks accurate settled-state and planned-allocation copy. The screenshot evidence is in ignored `test-results/`; traces are disabled to avoid storing authentication/session material.
+- UX fixes: confirmed local signatures survive reload until reconciliation; status presentation reflects confirmed then reconciled states; project planning amounts no longer say “not funded” after settlement; finalized copy states that chain and database accounting match. Retry polling now waits between attempts.
+- Added `scripts/run-local-browser-acceptance.ps1` to load disposable local settings into process memory without echoing or saving generated credentials. `.env.local` was not used for local traffic.
+
+### Validation and limits
+
+- Focused recovery and completed-payment UI tests each passed 1/1. TypeScript typecheck and ESLint passed after the implementation. The full UI settlement completed, while the runner’s final project-status assertion was corrected after read-only evidence; no second full settlement was run.
+- Browser testing used synthetic users, local airdrops, and the local validator. No Phantom extension, Devnet balance, production authentication, remote database, live chain, or production schema was tested.
+- The disposable local stack retains synthetic test data: ten matching profiles, three browser projects, two escrow records (`initialized` and `completed`), and one pre-initialization project with no escrow.

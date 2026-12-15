@@ -18,9 +18,18 @@ export function LocalEscrowActions({ projectId, milestones }: { projectId: strin
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [latestSignature, setLatestSignature] = useState<string | null>(null);
+  const signatureStorageKey = `proofflow.local-escrow.signature.${projectId}`;
   let configuredRpc: URL | null = null;
   try { configuredRpc = new URL(process.env.NEXT_PUBLIC_PROOFFLOW_ESCROW_RPC_URL ?? ""); } catch { configuredRpc = null; }
   const localRuntime = process.env.NODE_ENV !== "production" && configuredRpc?.protocol === "http:" && ["127.0.0.1", "localhost", "::1"].includes(configuredRpc.hostname);
+
+  useEffect(() => {
+    if (!localRuntime) return;
+    try {
+      const savedSignature = window.sessionStorage.getItem(signatureStorageKey);
+      if (savedSignature && /^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(savedSignature)) setLatestSignature(savedSignature);
+    } catch { /* Storage can be unavailable in restricted browser contexts. */ }
+  }, [localRuntime, signatureStorageKey]);
 
   const refresh = useCallback(async () => {
     setLoadError(null);
@@ -44,9 +53,14 @@ export function LocalEscrowActions({ projectId, milestones }: { projectId: strin
       if (!authorization.ok) throw new Error(errorText(authorizationBody));
       const signature = await signAndSubmitLocalTransaction(authorizationBody.serializedTransaction, authorizationBody.lastValidBlockHeight);
       setLatestSignature(signature);
+      try { window.sessionStorage.setItem(signatureStorageKey, signature); } catch { /* The current page still retains the signature for recovery. */ }
       const reconciliation = await fetch("/api/escrow/reconcile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ projectId, signature }) });
       const reconciliationBody = await reconciliation.json();
-      if (reconciliationBody.reconciled) setMessage(`${action} finalized and reconciled with the local database.`);
+      if (reconciliationBody.reconciled) {
+        setMessage(`${action} finalized and reconciled with the local database.`);
+        setLatestSignature(null);
+        try { window.sessionStorage.removeItem(signatureStorageKey); } catch { /* A leftover public signature is safe and idempotent. */ }
+      }
       else if (reconciliationBody.state === "failed") setMessage(`${action} failed on the local validator. No settlement was recorded.`);
       else if (reconciliation.status === 202) setMessage(`${action} was submitted. Signature ${signature} is awaiting finality; retry reconciliation shortly.`);
       else throw new Error(errorText(reconciliationBody));
@@ -61,7 +75,11 @@ export function LocalEscrowActions({ projectId, milestones }: { projectId: strin
     try {
       const response = await fetch("/api/escrow/reconcile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ projectId, signature: latestSignature }) });
       const body = await response.json();
-      setMessage(body.reconciled ? "Transaction finalized and reconciled with the local database." : body.state === "failed" ? "The validator reports this transaction failed." : "Transaction is still awaiting finality.");
+      if (body.reconciled) {
+        setMessage("Transaction finalized and reconciled with the local database.");
+        setLatestSignature(null);
+        try { window.sessionStorage.removeItem(signatureStorageKey); } catch { /* A leftover public signature is safe and idempotent. */ }
+      } else setMessage(body.state === "failed" ? "The validator reports this transaction failed." : "Transaction is still awaiting finality.");
       await refresh();
     } catch { setMessage("Could not refresh reconciliation. Keep the signature and retry."); }
     finally { setBusy(false); }
@@ -75,7 +93,7 @@ export function LocalEscrowActions({ projectId, milestones }: { projectId: strin
   return <section className="space-y-3 rounded-2xl border border-violet-300/15 bg-violet-300/[.025] p-4" aria-label="Local escrow controls">
     <div><h2 className="flex items-center gap-2 text-xs font-semibold text-white"><ShieldCheck size={14} className="text-violet-200" />Local escrow · validator testing</h2><p className="mt-1 text-[10px] leading-4 text-slate-400">Transactions use the isolated local validator. Confirm in Phantom before any transaction is submitted; this does not represent a live blockchain settlement.</p></div>
     {!snapshot && loadingStatus && <EscrowStatusCard state="loading" />}
-    {snapshot && <EscrowStatusCard state={snapshot.state === "inconsistent" ? "inconsistent" : snapshot.state === "not_created" ? "not_created" : "finalized"} signature={snapshot.transactions[0]?.signature} updatedAt={null} />}
+    {snapshot && <EscrowStatusCard state={snapshot.state === "inconsistent" ? "inconsistent" : snapshot.state === "not_created" ? latestSignature ? "confirmed" : "not_created" : "finalized"} signature={latestSignature ?? snapshot.transactions[0]?.signature} updatedAt={null} />}
     {loadError && <p role="alert" className="text-[10px] text-rose-200">{loadError}</p>}
     {snapshot && !publicKey && <p className="text-[10px] text-slate-400">Connect the assigned Client wallet to authorize local escrow actions.</p>}
     {snapshot && publicKey && !walletMatches && <p role="status" className="text-[10px] text-amber-100">The connected wallet does not match the assigned Client wallet. Switch wallets to continue.</p>}

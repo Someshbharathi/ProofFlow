@@ -82,3 +82,15 @@ The service harness covers these backend and chain operations, but does not coun
 The client milestone review UI now offers a deterministic local requirement checklist through `/api/ai/evaluate-deliverable`. It compares written milestone requirements against the submitted note using an explicitly labeled local test heuristic; it does not inspect files, call an external provider, approve a submission, or authorize payment.
 
 The isolated native Supabase stack is running, but the checked-in `.env.local` is not a local endpoint. Before browser E2E, populate Next's process environment from the disposable stack only without printing or persisting its generated keys. Current escrow helpers build unsigned init/deposit/release instructions and local attestation messages, but the app does not yet submit wallet transactions or reconcile final chain observations into the database. Do not present a complete escrow journey as implemented.
+
+## Automated local browser acceptance — 2026-12-15
+
+`@playwright/test` is exact-pinned at 1.66.0 and Chromium is installed in `node_modules/playwright-core/.local-browsers`. Start only the isolated local Supabase stack and loopback validator, then run `scripts/run-local-browser-acceptance.ps1`. It loads generated settings into process memory, checks loopback URLs, starts Next on port 3111, and invokes the browser tests. Filter a spec with `-PlaywrightArguments @('tests/browser/00-local-escrow-recovery.spec.ts')`, or filter by test name with `-PlaywrightArguments @('--grep', 'pattern')`.
+
+The automated Client/Freelancer UI journey reached finalized 0.01 SOL settlement and database reconciliation. A read-only follow-up confirmed escrow lifecycle `completed`, milestone payment `released`, three finalized DB/validator transactions, and matching 10,000,000 lamport allocations/deposits/releases. The test runner stopped at an incorrect assertion that escrow release should complete the separate project workflow; the correct observed project status is `in_progress`. The assertion was corrected without repeating the settlement.
+
+The recovery browser test reconciled one earlier finalized synthetic initialization without resubmitting it; it has zero deposits/releases. One separate local project was created before escrow init. Test screenshots and failure context are under ignored `test-results/`; traces are disabled to avoid authentication/session material. Synthetic local records remain in the disposable stack.
+
+Wallet signing used a test-only Phantom-shaped adapter with ephemeral keys held in Playwright’s Node process. The test does not verify Phantom extension behavior; Devnet RPC was blocked and returned an explicit 503, not a fabricated balance.
+
+The completed-payment UI now labels project amounts as planned allocations, presents the final chain state as matching reconciled database accounting, and retains the confirmed transaction signature across page reload until reconciliation.

@@ -202,3 +202,25 @@ At recovery, existing code edits were the three API routes, escrow chain decoder
 - Commit `27051b5bae0b3940fff1ef7f6ff9cc8762074bb2` (`feat(escrow): finalize local settlement MVP`) contains the 19 reviewed files listed above.
 - Normal push to `origin/development/proofflow-mvp` succeeded. Remote verification returned the same commit hash; `origin/main` remains `feaace6718c2d45131f9909b033ce89a38e302bf`.
 - Post-push `git status --short --branch` is clean and tracks `origin/development/proofflow-mvp`. No force push or merge occurred.
+
+## Current handoff — Phase 2 browser acceptance — 2026-12-15
+
+### Verified
+
+- Use `scripts/run-local-browser-acceptance.ps1` with the isolated `ProofFlowMvp` Supabase stack and loopback validator running. It keeps generated keys in process environment, checks local settings, starts Next on port 3111, and runs project-local Playwright/Chromium. To filter: `-PlaywrightArguments @('--grep', 'pattern')`.
+- The test-only Phantom-shaped adapter keeps private key material in the Playwright Node process. Do not describe this as a Phantom extension test. External network requests are blocked, including the read-only Devnet request.
+- The UI flow reached local finalized init/deposit/release and database reconciliation. Read-only evidence: lifecycle `completed`; 10,000,000 lamports allocated/deposited/released; milestone payment `released`; three finalized DB and validator transactions; matching program-owned account. Project workflow remains `in_progress` separately.
+- One prior synthetic initialized-but-unreconciled escrow was recovered using its existing finalized signature after browser restart; it is `initialized` and unfunded. No chain transaction was resubmitted. Another synthetic workflow project has no escrow.
+- Focused recovery and completed-payment UI browser tests each passed 1/1. The full journey completed its payment steps; its runner stopped at an incorrect project-status assertion, now corrected. Read-only evidence verified final state; no second full settlement run was performed.
+- `test-results/` contains ignored screenshots and Playwright failure context. Traces are disabled because they can contain authentication/session data.
+
+### Files added or changed in this phase
+
+- Exact `@playwright/test@1.66.0` dependency and `test:browser:local` script.
+- `playwright.config.ts`, `tests/browser/00-local-escrow-recovery.spec.ts`, `tests/browser/01-finalized-escrow-ui.spec.ts`, `tests/browser/escrow-acceptance.spec.ts`, `scripts/run-local-browser-acceptance.ps1`.
+- `LocalEscrowActions` preserves a public confirmed signature through reload until reconciliation. Project planning wording and finalized chain/database status descriptions were corrected.
+
+### Remaining
+
+- The user’s Phase 2 request was cut off during Workstream B after “Interrupted transaction…”. Complete all visible UX items, then continue the remaining scope when supplied.
+- Real Phantom extension verification and production migration reconciliation remain unverified/blocked. No live database, production migration history, or remote chain was modified.

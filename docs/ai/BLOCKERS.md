@@ -48,3 +48,9 @@
 - A read-only follow-up can still read the completed escrow account and matching database totals, but the validator RPC no longer returns transaction details for the signatures recorded in the database. The signatures were observed finalized during the passing test run; retain them as historical local-test evidence, not as a current explorer lookup.
 - Production reconciliation remains blocked by the missing `supabase_migrations.schema_migrations` relation and unavailable authenticated read-only access. No production migration, history repair, record mutation, or deployment occurred. See `MIGRATION_READINESS.md` for the conditional execution and rollback gates.
 - The last successful registry audit reported four moderate and no high/critical advisories, all through the Solana web3.js 1.x dependency chain. A fresh `npm audit --json` attempt in this recovery failed because the npm registry audit request did not complete; npm also could not write its user-cache log. No dependency change was made during the failed refresh.
+
+## Phase 2 browser acceptance — 2026-12-15
+
+- Automated local browser acceptance is established. Real Phantom extension acceptance remains unverified; tested wallet signatures used an ephemeral Playwright adapter and the Devnet RPC request was blocked.
+- The complete UI payment flow reached finality and reconciliation. Its test runner first failed only at the wrong expectation that escrow release marks the independent project workflow completed. Read-only DB/validator evidence confirms workflow `in_progress`, escrow `completed`, and milestone payment `released`; the assertion is corrected and the settlement was not resubmitted.
+- One earlier initialized-but-unreconciled local escrow was recovered using its existing finalized signature, with zero deposit/release. No second chain transaction was sent. Production migration history/schema reconciliation remains blocked; no live migration or history change was attempted.

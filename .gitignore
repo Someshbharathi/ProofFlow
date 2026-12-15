@@ -12,6 +12,8 @@
 # Testing / Coverage
 # ==========================================
 /coverage
+/test-results/
+/playwright-report/
 
 # ==========================================
 # Next.js
