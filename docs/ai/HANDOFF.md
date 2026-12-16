@@ -1,6 +1,25 @@
 # Engineering handoff
 
-Updated: 2026-12-13 (Asia/Kolkata), after resuming Autonomous Engineering Task 003
+## Latest handoff — 2026-12-17 (Asia/Kolkata)
+
+Earlier entries below are chronological history. This section supersedes outstanding local recovery and push notes.
+
+### Synchronization and runtime
+
+- GitHub HTTPS and WSL were available outside the restricted command sandbox. Checked the fetch and push origin, branch and remote heads. A normal push advanced `development/proofflow-mvp` from `d5e7c51` through `d4bd3eb`, `b6d6039` and `b2c7969`. Verified with `git ls-remote --heads origin development/proofflow-mvp main`. Main remained at `feaace6`.
+- Resumed the existing ext4 test ledger without reset. A fresh synthetic 1,000,000-lamport faucet transaction finalized at slot 171025 with the correct balance. RPC health alone was insufficient. WSL uses NAT. Despite the bind flag, validator RPC, WebSocket and faucet listen on wildcard sockets inside WSL. Clients used only loopback. No forwarding or system changes.
+- Starting the native stack by name selected an empty branch-specific stack. Its database check failed. Stopped that extra stack (`358208f3`) without deleting it. Restarted the original (`c750752f`) by ID. The ignored local `test-db.sh` passed 38/38 pgTAP assertions. Preserve both volumes, the ledger and existing credentials. Use the [runbook](DEMO_RUNBOOK.md) to repeat.
+
+### Closure checks
+
+- The runner initially rejected a single-quoted CLI URL. Fixed parsing with strict loopback and original-stack checks. The first two Playwright runs passed the payment journey and skipped recovery because no stranded initialization existed. The final `scripts/run-local-browser-acceptance.ps1` run passed 4/4 in 4.0 minutes after adding an independent interruption fixture. No existing password resets. Mobile checks used Chromium at 320, 390 and 768 pixels. The restart test restores a known public signature in a new context.
+- The final payment recorded distinct finalized slots 173245, 173286 and 173371. Matching database accounting and the Freelancer balance delta confirmed 10,000,000 local lamports released. Release attempts before approval, by the Freelancer and after settlement failed as expected. See the [receipt](DEMO_RUNBOOK.md#browser-receipt--2026-12-17-ist). No real extension or physical-device verification.
+- `npm.cmd run validate` passed typecheck, ESLint, 51/51 tests and the optimized build (14 static pages). Node emitted type-stripping and module warnings. Contract code was unchanged. Rust and Anchor results below are historical.
+- `npm.cmd audit --json` reached the registry and exited 1 with four moderate findings and no high or critical issues. The suggested major SDK change was deferred. See [blockers](BLOCKERS.md).
+- The offline AI pilot adapter and cancellation, evidence and refusal handling have mock coverage only. No paid traffic or quality benchmark. Review [pilot terms](AI_PROVIDER_COMPARISON.md) and [financial authority](SUPERVISOR_DECISIONS.md). No new lifecycle powers were implemented.
+- Production comparison still requires authenticated read-only SQL access. No migration, baseline repair, deployment, public-chain transaction or interactive Computer Use occurred. Resume with the object comparison in `MIGRATION_READINESS.md` when authorized access is available.
+
+## Historical entries from 2026-12-13
 
 ## Baseline
 

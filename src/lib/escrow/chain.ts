@@ -195,7 +195,7 @@ export type ReconciliationState = "not_found" | "pending" | "confirmed" | "final
 /** Classify an RPC signature status. Finalized chain state remains the settlement authority. */
 export function classifySignatureStatus(status: SignatureStatus): ReconciliationState {
   if (status === null) return "not_found";
-  if (status.err) return "failed";
+  if (status.err != null) return status.confirmationStatus === "finalized" ? "failed" : "pending";
   if (status.confirmationStatus === "finalized") return "finalized";
   if (status.confirmationStatus === "confirmed") return "confirmed";
   return "pending";

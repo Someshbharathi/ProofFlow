@@ -3,7 +3,6 @@ param([string[]]$PlaywrightArguments = @())
 $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $attestorPath = Join-Path $repoRoot "supabase/.temp/flow-mvp/keys/attestor.json"
-$runtimeEmitter = Join-Path $repoRoot "supabase/.temp/flow-mvp/emit-runtime-env.py"
 
 function Assert-LoopbackHttp([string]$value, [string]$label) {
   $parsed = $null
@@ -14,31 +13,28 @@ function Assert-LoopbackHttp([string]$value, [string]$label) {
   }
 }
 
-if (-not (Test-Path -LiteralPath $runtimeEmitter) -or -not (Test-Path -LiteralPath $attestorPath)) {
+if (-not (Test-Path -LiteralPath $attestorPath)) {
   throw "The isolated local Supabase runtime or local-only attestor is unavailable."
 }
 if (-not (Test-Path -LiteralPath (Join-Path $repoRoot "node_modules/playwright-core/.local-browsers/chromium-1259"))) {
   throw "Project-local Playwright Chromium is not installed."
 }
 
-$driveMatch = [Regex]::Match($repoRoot, '^([A-Za-z]):\\(.*)$')
-if (-not $driveMatch.Success) { throw "The project path cannot be mapped to the isolated WSL workspace." }
-$wslDrive = $driveMatch.Groups[1].Value.ToLowerInvariant()
-$wslRelativePath = $driveMatch.Groups[2].Value.Replace('\', '/')
-$wslRoot = "/mnt/$wslDrive/$wslRelativePath"
-$wslEmitter = "$wslRoot/supabase/.temp/flow-mvp/emit-runtime-env.py"
-$runtimeLines = & wsl.exe -d Ubuntu-24.04 -- python3 $wslEmitter 2>$null
+# Native stack names can repeat across branches. Pin the original local volume.
+$stackId = "c750752fdb633abc52d8f5cc6f01d30f83786712c4a5b20a65d7d788683a4148"
+$runtimeLines = & wsl.exe -d Ubuntu-24.04 -- env SUPABASE_EXPERIMENTAL_STACK_ENABLED=1 /home/somesh/.local/bin/supabase stack status --stack $stackId --env 2>$null
 if ($LASTEXITCODE -ne 0) { throw "The isolated local Supabase runtime settings could not be read." }
 
 $runtimeValues = @{}
 foreach ($line in $runtimeLines) {
   $parts = $line -split "=", 2
-  if ($parts.Count -eq 2) { $runtimeValues[$parts[0]] = $parts[1] }
+  if ($parts.Count -eq 2 -and $parts[0] -in @("API_URL","PUBLISHABLE_KEY","SECRET_KEY")) { $runtimeValues[$parts[0]] = $parts[1].Trim().Trim([char]39).Trim([char]34) }
 }
 if (-not $runtimeValues.API_URL -or -not $runtimeValues.PUBLISHABLE_KEY -or -not $runtimeValues.SECRET_KEY) {
   throw "The isolated local Supabase runtime settings were incomplete."
 }
 Assert-LoopbackHttp $runtimeValues.API_URL "Supabase API URL"
+if ($runtimeValues.API_URL.TrimEnd('/') -ne "http://127.0.0.1:56321") { throw "Unexpected local stack endpoint." }
 
 $attestorBytes = [byte[]](Get-Content -LiteralPath $attestorPath -Raw | ConvertFrom-Json)
 if ($attestorBytes.Length -ne 64) { throw "The local-only attestor key is invalid." }

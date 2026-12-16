@@ -44,7 +44,7 @@ type WalletContextValue = {
   connect: () => Promise<boolean>;
   disconnect: () => Promise<boolean>;
   signMessage: (message: Uint8Array) => Promise<Uint8Array>;
-  signAndSubmitLocalTransaction: (serializedTransaction: string, lastValidBlockHeight: number) => Promise<string>;
+  signAndSubmitLocalTransaction: (serializedTransaction: string, lastValidBlockHeight: number, onSubmitted: (signature: string) => void) => Promise<string>;
   refreshBalance: () => Promise<void>;
   clearError: () => void;
 };
@@ -231,7 +231,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     return response.signature;
   }, [provider, publicKey]);
 
-  const signAndSubmitLocalTransaction = useCallback(async (serializedTransaction: string, lastValidBlockHeight: number) => {
+  const signAndSubmitLocalTransaction = useCallback(async (serializedTransaction: string, lastValidBlockHeight: number, onSubmitted: (signature: string) => void) => {
     if (process.env.NODE_ENV === "production") throw new Error("Local validator transactions are disabled in production.");
     const rpcUrl = process.env.NEXT_PUBLIC_PROOFFLOW_ESCROW_RPC_URL;
     let parsedRpc: URL;
@@ -244,10 +244,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const raw = Uint8Array.from(atob(serializedTransaction), character => character.charCodeAt(0));
     const transaction = Transaction.from(raw);
     if (!transaction.feePayer?.equals(new PublicKey(publicKey)) || !transaction.recentBlockhash) throw new Error("Unsigned transaction does not match the connected wallet.");
+    const expectedMessage = transaction.serializeMessage();
     const signed = await wallet.signTransaction(transaction);
+    if (!expectedMessage.equals(signed.serializeMessage())) throw new Error("The wallet changed the authorized transaction.");
     if (!signed.feePayer?.equals(new PublicKey(publicKey)) || !signed.recentBlockhash) throw new Error("The signed transaction wallet or blockhash is invalid.");
     const connection = new Connection(rpcUrl, "confirmed");
     const signature = await connection.sendRawTransaction(signed.serialize(), { maxRetries: 3, preflightCommitment: "confirmed" });
+    onSubmitted(signature);
     const result = await connection.confirmTransaction({ signature, blockhash: signed.recentBlockhash, lastValidBlockHeight }, "confirmed");
     if (result.value.err) throw new Error("The local validator rejected the transaction. Check the signature before retrying.");
     return signature;

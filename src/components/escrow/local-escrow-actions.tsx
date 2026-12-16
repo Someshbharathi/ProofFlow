@@ -18,6 +18,7 @@ export function LocalEscrowActions({ projectId, milestones }: { projectId: strin
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [latestSignature, setLatestSignature] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
   const signatureStorageKey = `proofflow.local-escrow.signature.${projectId}`;
   let configuredRpc: URL | null = null;
   try { configuredRpc = new URL(process.env.NEXT_PUBLIC_PROOFFLOW_ESCROW_RPC_URL ?? ""); } catch { configuredRpc = null; }
@@ -27,7 +28,10 @@ export function LocalEscrowActions({ projectId, milestones }: { projectId: strin
     if (!localRuntime) return;
     try {
       const savedSignature = window.sessionStorage.getItem(signatureStorageKey);
-      if (savedSignature && /^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(savedSignature)) setLatestSignature(savedSignature);
+      if (savedSignature && /^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(savedSignature)) {
+        setLatestSignature(savedSignature);
+        setConfirmed(window.sessionStorage.getItem(signatureStorageKey + ".confirmed") === savedSignature);
+      }
     } catch { /* Storage can be unavailable in restricted browser contexts. */ }
   }, [localRuntime, signatureStorageKey]);
 
@@ -45,35 +49,45 @@ export function LocalEscrowActions({ projectId, milestones }: { projectId: strin
 
   const clearPendingSignature = () => {
     setLatestSignature(null);
-    try { window.sessionStorage.removeItem(signatureStorageKey); } catch { /* A leftover public signature is harmless. */ }
+    setConfirmed(false);
+    try {
+      window.sessionStorage.removeItem(signatureStorageKey);
+      window.sessionStorage.removeItem(signatureStorageKey + ".confirmed");
+    } catch { /* A leftover public signature is harmless. */ }
   };
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { if (localRuntime) void refresh(); }, [localRuntime, refresh]);
 
   const execute = async (endpoint: string, payload: Record<string, unknown>, action: string) => {
+    if (busy || latestSignature || loadError || loadingStatus || !walletMatches || snapshot?.state === "inconsistent") return;
     setBusy(true); setMessage(null);
+    let submitted = false;
     try {
       const authorization = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ projectId, ...payload }) });
       const authorizationBody = await authorization.json();
       if (!authorization.ok) throw new Error(errorText(authorizationBody));
-      const signature = await signAndSubmitLocalTransaction(authorizationBody.serializedTransaction, authorizationBody.lastValidBlockHeight);
-      setLatestSignature(signature);
-      try { window.sessionStorage.setItem(signatureStorageKey, signature); } catch { /* The current page still retains the signature for recovery. */ }
+      const signature = await signAndSubmitLocalTransaction(authorizationBody.serializedTransaction, authorizationBody.lastValidBlockHeight, (id) => {
+        submitted = true;
+        setLatestSignature(id);
+        setMessage("Submitted to the local validator. Waiting for confirmation.");
+        try { window.sessionStorage.setItem(signatureStorageKey, id); } catch { /* Keep the signature visible in memory. */ }
+      });
+      setConfirmed(true);
+      try { window.sessionStorage.setItem(signatureStorageKey + ".confirmed", signature); } catch { /* Reload defaults to pending. */ }
       const reconciliation = await fetch("/api/escrow/reconcile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ projectId, signature }) });
       const reconciliationBody = await reconciliation.json();
-      if (reconciliationBody.reconciled) {
+      if (reconciliation.ok && reconciliationBody.signature === signature && reconciliationBody.state === "finalized" && reconciliationBody.reconciled === true) {
         setMessage(`${action} finalized and reconciled with the local database.`);
-        setLatestSignature(null);
-        try { window.sessionStorage.removeItem(signatureStorageKey); } catch { /* A leftover public signature is safe and idempotent. */ }
+        clearPendingSignature();
       }
-      else if (reconciliationBody.state === "failed") {
+      else if (reconciliation.ok && reconciliationBody.signature === signature && reconciliationBody.state === "failed") {
         clearPendingSignature();
         setMessage(`${action} failed on the local validator. No settlement was recorded.`);
       }
       else if (reconciliation.status === 202) setMessage(`${action} was submitted. Signature ${signature} is awaiting finality; retry reconciliation shortly.`);
       else throw new Error(errorText(reconciliationBody));
       await refresh();
-    } catch (error) { setMessage(error instanceof Error ? error.message : "The transaction needs review before retrying."); }
+    } catch (error) { setMessage(submitted ? "Settlement is unverified. Keep the signature and retry reconciliation." : error instanceof Error ? error.message : "The transaction needs review before retrying."); }
     finally { setBusy(false); }
   };
 
@@ -83,13 +97,15 @@ export function LocalEscrowActions({ projectId, milestones }: { projectId: strin
     try {
       const response = await fetch("/api/escrow/reconcile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ projectId, signature: latestSignature }) });
       const body = await response.json();
-      if (body.reconciled) {
+      if (!response.ok || body.signature !== latestSignature) {
+        setMessage("Could not verify this signature. Check your session and retry reconciliation.");
+      } else if (body.state === "finalized" && body.reconciled === true) {
         setMessage("Transaction finalized and reconciled with the local database.");
         clearPendingSignature();
       } else if (body.state === "failed") {
         clearPendingSignature();
         setMessage("The validator finalized this transaction as failed. No settlement was recorded.");
-      } else setMessage("Transaction is still awaiting finality.");
+      } else { setConfirmed(body.state === "confirmed"); setMessage("Transaction is still awaiting finality."); }
       await refresh();
     } catch { setMessage("Could not refresh reconciliation. Keep the signature and retry."); }
     finally { setBusy(false); }
@@ -99,21 +115,22 @@ export function LocalEscrowActions({ projectId, milestones }: { projectId: strin
   const approvedReleasable = (snapshot?.milestones ?? []).filter(item => item.status === "funded" && milestones[item.index]?.status === "approved" && BigInt(item.fundedLamports) > BigInt(item.releasedLamports));
   const walletMatches = Boolean(publicKey && snapshot?.clientWallet === publicKey);
 
+  const blocked = busy || loadingStatus || Boolean(loadError || latestSignature) || !walletMatches || snapshot?.state === "inconsistent";
+  const state = loadError ? "unavailable" : latestSignature ? (confirmed ? "confirmed" : "pending") : snapshot?.state ?? "loading";
   if (!localRuntime) return null;
   return <section className="space-y-3 rounded-2xl border border-violet-300/15 bg-violet-300/[.025] p-4" aria-label="Local escrow controls">
-    <div><h2 className="flex items-center gap-2 text-xs font-semibold text-white"><ShieldCheck size={14} className="text-violet-200" />Local escrow · validator testing</h2><p className="mt-1 text-[10px] leading-4 text-slate-400">Transactions use the isolated local validator. Confirm in Phantom before any transaction is submitted; this does not represent a live blockchain settlement.</p></div>
-    {!snapshot && loadingStatus && <EscrowStatusCard state="loading" />}
-    {snapshot && <EscrowStatusCard state={snapshot.state === "inconsistent" ? "inconsistent" : snapshot.state === "not_created" ? latestSignature ? "confirmed" : "not_created" : "finalized"} signature={latestSignature ?? snapshot.transactions[0]?.signature} updatedAt={null} />}
+    <div><h2 className="flex items-center gap-2 text-xs font-semibold text-white"><ShieldCheck size={14} className="text-violet-200" />Local escrow · validator testing</h2><p className="mt-1 text-[10px] leading-4 text-slate-400">Transactions use the isolated local validator. Approve each transaction in your wallet. Only local test funds are used.</p></div>
+    <EscrowStatusCard state={state} signature={latestSignature ?? snapshot?.transactions[0]?.signature} />
     {loadError && <p role="alert" className="text-[10px] text-rose-200">{loadError}</p>}
     {snapshot && !publicKey && <p className="text-[10px] text-slate-400">Connect the assigned Client wallet to authorize local escrow actions.</p>}
     {snapshot && publicKey && !walletMatches && <p role="status" className="text-[10px] text-amber-100">The connected wallet does not match the assigned Client wallet. Switch wallets to continue.</p>}
     {snapshot?.escrow && <div className="grid gap-2 rounded-xl border border-white/[.07] bg-black/20 p-3 text-[10px] text-slate-300 sm:grid-cols-3"><p>Allocated: {snapshot.escrow.totalAllocatedLamports} lamports</p><p>Deposited: {snapshot.escrow.totalDepositedLamports} lamports</p><p>Released: {snapshot.escrow.totalReleasedLamports} lamports</p><p className="break-all sm:col-span-3">Escrow: {snapshot.escrow.address}</p></div>}
     {latestSignature && <p role="status" aria-live="polite" className="rounded-lg border border-amber-300/10 bg-amber-300/[.035] px-3 py-2 text-[10px] text-amber-100">A transaction signature is awaiting reconciliation. Retry reconciliation before starting another escrow transaction.</p>}
-    {snapshot?.state === "not_created" && <button type="button" disabled={busy || Boolean(latestSignature) || !publicKey || !walletMatches} onClick={() => void execute("/api/escrow/initialize", {}, "Initialization")} className="rounded-lg bg-violet-400/15 px-3 py-2 text-[10px] text-violet-100 disabled:opacity-50">{busy ? "Waiting for wallet…" : "Initialize local escrow"}</button>}
-    {snapshot?.escrow && remaining > BigInt(0) && <button type="button" disabled={busy || Boolean(latestSignature) || !publicKey || !walletMatches || snapshot.state === "inconsistent"} onClick={() => void execute("/api/escrow/deposit-authorization", { amountLamports: remaining.toString() }, "Deposit")} className="rounded-lg bg-violet-400/15 px-3 py-2 text-[10px] text-violet-100 disabled:opacity-50">{busy ? "Waiting for wallet…" : `Deposit remaining allocation (${remaining.toString()} lamports)`}</button>}
-    {approvedReleasable.map(item => <button type="button" key={item.index} disabled={busy || Boolean(latestSignature) || !publicKey || !walletMatches || snapshot?.state === "inconsistent"} onClick={() => void execute("/api/escrow/release-authorization", { milestoneIndex: item.index }, `Milestone ${item.index + 1} release`)} className="mr-2 rounded-lg bg-emerald-400/10 px-3 py-2 text-[10px] text-emerald-100 disabled:opacity-50">Release approved milestone {item.index + 1}</button>)}
+    {snapshot?.state === "not_created" && <button type="button" disabled={blocked} onClick={() => void execute("/api/escrow/initialize", {}, "Initialization")} className="rounded-lg bg-violet-400/15 px-3 py-2 text-[10px] text-violet-100 disabled:opacity-50">{busy ? "Processing…" : "Initialize local escrow"}</button>}
+    {snapshot?.escrow && remaining > BigInt(0) && <button type="button" disabled={blocked} onClick={() => void execute("/api/escrow/deposit-authorization", { amountLamports: remaining.toString() }, "Deposit")} className="rounded-lg bg-violet-400/15 px-3 py-2 text-[10px] text-violet-100 disabled:opacity-50">{busy ? "Processing…" : `Deposit remaining allocation (${remaining.toString()} lamports)`}</button>}
+    {approvedReleasable.map(item => <button type="button" key={item.index} disabled={blocked} onClick={() => void execute("/api/escrow/release-authorization", { milestoneIndex: item.index }, `Milestone ${item.index + 1} release`)} className="mr-2 rounded-lg bg-emerald-400/10 px-3 py-2 text-[10px] text-emerald-100 disabled:opacity-50">Release approved milestone {item.index + 1}</button>)}
     {latestSignature && <button type="button" disabled={busy} onClick={() => void retryReconciliation()} className="inline-flex items-center gap-1.5 rounded-lg border border-white/[.08] px-3 py-2 text-[10px] text-slate-300 disabled:opacity-50"><RefreshCw size={12} />Retry reconciliation</button>}
-    {message && <p role="status" aria-live="polite" className="break-words text-[10px] text-slate-300">{message}</p>}
-    <button type="button" onClick={() => void refresh()} disabled={busy} className="inline-flex items-center gap-1.5 text-[9px] text-slate-500 disabled:opacity-50">{busy ? <LoaderCircle size={11} className="animate-spin" /> : <RefreshCw size={11} />} Refresh status</button>
+    {message && <p role="status" aria-live="polite" className="[overflow-wrap:anywhere] text-[10px] text-slate-300">{message}</p>}
+    <button type="button" onClick={() => void refresh()} disabled={busy || loadingStatus} className="inline-flex min-h-10 items-center gap-1.5 text-[11px] text-slate-300 disabled:opacity-50">{loadingStatus ? <LoaderCircle size={11} className="animate-spin" /> : <RefreshCw size={11} />} {loadingStatus ? "Refreshing…" : "Refresh status"}</button>
   </section>;
 }

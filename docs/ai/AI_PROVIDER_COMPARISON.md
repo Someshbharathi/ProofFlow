@@ -1,10 +1,24 @@
 # AI provider comparison and recommendation
 
-Reviewed: 2026-12-16 (Asia/Kolkata)
+Comparison dated 2026-12-16. OpenAI pilot details rechecked 2026-12-17 (Asia/Kolkata).
 
 ## Decision status
 
 This is a research snapshot, not approval to transmit project data or incur API charges. No provider key is configured, no vendor has received ProofFlow data, and no model quality or latency benchmark has been run. Prices and model availability change. Recheck the provider's official page before any launch.
+
+## Approval request for a synthetic pilot
+
+Approve or defer a single server-side OpenAI Chat Completions experiment. The documented model ID is [`gpt-6-luna`](https://developers.openai.com/api/docs/models/gpt-6-luna). Its standard price is $0.10 per million input tokens and $0.50 per million output tokens. The free API tier is unsupported. At 2,000 input tokens including instructions and schema, and 500 billed output tokens, estimate $0.00045 per demo and $0.009 for 20 calls. Actual tokens and rates determine cost. Propose a $0.05 total ceiling, no retries, no tools, and at most five calls per minute. Enforce the budget before enabling transport. Account access and model quality remain unverified.
+
+- Proposed server-only settings are `OPENAI_API_KEY`, `PROOFFLOW_AI_PROVIDER=openai` and `PROOFFLOW_AI_MODEL=gpt-6-luna`. These names describe future wiring. No environment setting activates the offline adapter. Keep credentials out of all client bundles.
+- Send only a fixed rubric prompt, response schema, synthetic requirement strings and the synthetic submission note. Never include uploads, filenames, private projects, contact details, account or project IDs, wallets, signatures or session data. Free text can contain identifiers. Require human screening of the synthetic set. Any real data needs separate consent, region, notice, retention and deletion decisions.
+- Request `store: false`. Under [OpenAI API data controls](https://developers.openai.com/api/docs/guides/your-data), training is opt-in and abuse logs can include inputs and outputs for up to 30 days, longer for legal or harm-prevention exceptions. Prompt caching may retain temporary application state. Zero Data Retention requires separate eligibility and approval. Keep local pilot logs limited to model, timing, token counts and outcomes.
+- [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) use strict JSON Schema. Locally verify exact ordered requirements, finite 0–1 scores, bounded text, cited substrings for positive scores and concerns, and a cited summary. With no citations use a fixed summary and zero coverage. Derive labels and gaps locally. Substring matching cannot establish truth or relevance.
+- Reject incomplete, refused, invalid, tool-bearing or uncited responses. Cancel before dispatch when requested, abort at 12 seconds, sanitize errors and offer the labelled local checklist or human review. A 500-token limit can truncate larger rubrics. Keep the pilot to small cases. Never approve, attest, reconcile or transfer from evaluation output.
+
+### Proposed benchmark, not yet run
+
+Freeze 20 invented notes with one to three requirements each. Use four cases each for full coverage, partial delivery, absent evidence, plausible but unsupported claims, and injection attempts. Two humans independently label requirement coverage and supporting spans, then resolve disagreements before running the model and deterministic baseline. Report per-class precision/recall, macro F1, quote accuracy, unsupported claims, refusals, truncation, p50/p95 latency and billed cost. Require zero unauthorized actions, zero accepted fabricated citations and human review of every discrepancy. Treat this as a feasibility check only.
 
 ## Candidate comparison
 
@@ -28,6 +42,6 @@ Before selecting a provider, create a small reviewed evaluation set with rubric 
 
 ## Provider-neutral implementation prepared locally
 
-`src/lib/ai/evaluation-architecture.ts` defines bounded request validation, a provider interface, untrusted-data prompt construction, strict output/business-rule validation, exact-source evidence checks for requirement feedback, quality concerns and summary, an abortable timeout, safe provider errors, a process-local rate limiter, and a content-free history-store interface. Mocked tests exercise the provider contract, malformed outputs, injection text, timeout and rate limiting. No provider adapter is configured or called. The current authenticated route remains the clearly labelled deterministic local fallback and is disabled in production.
+`src/lib/ai/evaluation-architecture.ts` defines bounded request validation, a provider interface, untrusted-data prompt construction, strict output/business-rule validation, exact-source evidence checks for requirement feedback, quality concerns and summary, an abortable timeout, safe provider errors, a process-local rate limiter, and a content-free history-store interface. Mocked tests exercise the provider contract, malformed outputs, injection text, timeout and rate limiting. `src/lib/ai/openai-pilot.ts` implements a transport-injected request and response contract tested with mocks only. No network client is wired. The current authenticated route remains the clearly labelled deterministic local fallback and is disabled in production.
 
 The rate limiter is process-local and suitable only for the current local-only endpoint. A production provider route would need a shared limiter, authenticated participant authorization, per-project consent, a configured budget ceiling and durable audit controls. Evaluation history should record minimal metadata only. Raw submissions, prompts, provider responses, file contents and private evidence are excluded from audit logs by default.

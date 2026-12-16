@@ -1,12 +1,12 @@
 # End-to-end demonstration runbook
 
-Updated: 2026-12-16 (Asia/Kolkata)
+Updated: 2026-12-17 (Asia/Kolkata)
 
 ## Verified limits
 
 - Authentication, project/milestone workflows, deliverable submission/review, wallet ownership verification, and read-only Devnet balance paths have code in the repository. Provider configuration and production behavior still need an authenticated end-to-end run.
 - Local Supabase migrations and pgTAP schema regression checks pass on the isolated WSL database. Production schema/history has not been reconciled and no live migration is authorized.
-- Client project details include local-only transaction construction, wallet signing/submission and finalized chain/database reconciliation. The automated browser test previously completed that flow with synthetic users and test wallets. Repeat acceptance is pending because this workspace cannot currently reach its WSL-hosted disposable services.
+- Client project details include local-only transaction construction, wallet signing/submission and finalized chain/database reconciliation. The full Chromium suite passed with ephemeral signing keys. Real Phantom remains unverified.
 - Main dashboard sample financial values are explicitly labeled demo/illustrative.
 
 ## Safe demo sequence
@@ -15,10 +15,8 @@ Updated: 2026-12-16 (Asia/Kolkata)
 2. Show sign-in and role-specific dashboards; call out any remaining illustrative figures.
 3. Create a project and milestones; state that the budget and milestone allocations are workflow data and are not funded escrow.
 4. Use separate test Client and Freelancer accounts to exercise assignment, deliverable upload, review, revision, and approval states.
-5. Connect only synthetic test wallets. Escrow controls require a loopback validator RPC; Phantom must explicitly approve each transaction, and only finalized plus reconciled state may be shown as complete. Current local validator transaction ingestion is blocked, so skip transaction submission until resolved.
-6. Show the escrow status card's loading, pending, confirmed, finalized, failed, unavailable, and reconciliation warning presentations using mocked observations, clearly labeled as UI fixtures.
-7. Show unsigned instruction construction and account decoding in local tests only. Do not claim successful settlement unless the transaction is finalized and the stored snapshot matches the validator.
-8. Close with the production database baseline and Anchor deployment still marked unverified/blocked.
+5. Show wallet verification with the test adapter, initialization, reload, finalized reconciliation and deposit.
+6. Demonstrate the deterministic checklist, separate Client approval, release and final receipts. State the production and real wallet limits.
 
 ## Demonstration evidence to collect
 
@@ -39,13 +37,13 @@ Never use production user records, production migration credentials, a productio
 - Brief: build a clear hero, product highlights, mobile layout, keyboard navigation, and a contact section.
 - Milestone: **Accessible responsive launch page**, allocated 0.01 SOL in the local acceptance flow.
 - Sample submission: a responsive mobile page with keyboard navigation, visible focus states, product highlights, and a contact section.
-- These accounts are generated with random `.example.invalid` email addresses and high-entropy temporary passwords by `tests/browser/escrow-acceptance.spec.ts`. The test-only wallet adapter holds ephemeral keys in the Playwright process. It does not test the Phantom extension.
+- These accounts are generated with random `.example.invalid` email addresses and high-entropy temporary passwords by `tests/browser/browser-project.ts`. The test-only wallet adapter holds ephemeral keys in the Playwright process. It does not test the Phantom extension.
 
 ### Setup and repeat
 
-1. Start only the named disposable `ProofFlowMvp` Supabase stack and the escrow local validator. Confirm the Supabase API, app and validator use loopback URLs. The acceptance runner refuses non-loopback Supabase/validator settings and blocks external browser requests.
-2. Ensure the disposable stack has its generated runtime settings under ignored `supabase/.temp/flow-mvp/` and local-only attestor under `supabase/.temp/flow-mvp/keys/`. Do not read `.env.local` for this flow and do not copy generated keys into docs or shell history.
-3. Run `scripts/run-local-browser-acceptance.ps1`. It loads disposable credentials into its process, starts Next on port 3111, runs the full Playwright suite and leaves screenshots under ignored `test-results/`.
+1. In Ubuntu-24.04 WSL, identify the original native stack by ID prefix `c750752f`. If stopped, use `SUPABASE_EXPERIMENTAL_STACK_ENABLED=1 supabase stack restart --stack c750752f`. Starting by name on another branch can select a different volume. Check API port 56321 and DB port 56322 on 127.0.0.1. Keep the runtime environment private.
+2. If stopped, resume the existing ledger in WSL with `solana-test-validator --ledger ~/.cache/proofflow/validator-ext4-20261214 --bind-address 127.0.0.1 --rpc-port 8899 --faucet-port 9900`. Never reset the ledger. Keep WSL NAT isolated. RPC, WebSocket and faucet sockets still bind wildcard addresses inside WSL. Do not forward these ports. Use only loopback RPC. Require a finalized synthetic airdrop before relying on transaction processing.
+3. From the repository root run `powershell.exe -NoProfile -File .\scripts\run-local-browser-acceptance.ps1` in a child process. It needs the existing ignored local attestor and project-local Playwright Chromium. The runner reads the pinned stack settings into memory, checks the endpoint and starts Next on port 3111 with local overrides. Preserve `.env.local`. Devnet requests are intercepted with a 503.
 4. The full test creates unique synthetic accounts, verifies wallet ownership, creates the sample project and assignment, initializes and funds an escrow on the loopback validator, submits the sample deliverable, runs the deterministic checklist, records Client review, releases the approved milestone, and checks finalized database transaction rows and accounting.
 5. Present deterministic evaluation as local text matching, not an AI model. Present the wallet as a test adapter, not Phantom. Present signatures as local-validator evidence, not Devnet or Mainnet transactions.
 
@@ -55,7 +53,7 @@ Never use production user records, production migration credentials, a productio
 - Do not reset only the database while retaining the validator ledger, or reset only the validator while retaining database escrow state. That creates inconsistent synthetic state.
 - For a clean-room reset, stop and recreate the disposable `ProofFlowMvp` stack and its paired disposable validator using the local setup procedure that created them, then apply repository migrations only to that local stack. Verify the Supabase and validator endpoints are loopback before starting the app. This reset is scoped to the disposable stack and its local test ledger. Never apply these reset steps to a linked or production project.
 - If the full payment journey completed but the UI session ended before reconciliation, reopen the same synthetic Client project, confirm the saved signature appears, and use **Retry reconciliation**. Do not initialize, deposit or release again while a transaction signature is awaiting reconciliation.
-- `tests/browser/00-local-escrow-recovery.spec.ts` separately verifies recovery of an already-finalized, unfunded synthetic initialization when such an item exists.
+- `tests/browser/00-local-escrow-recovery.spec.ts` interrupts reconciliation, closes both browser contexts and restores the public signature in a fresh synthetic session. It verifies a single finalized initialization and zero deposited or released lamports. This simulates recovery with a known signature. Closing a tab can lose session storage.
 
 ### Demo script and contingency plan
 
@@ -106,33 +104,16 @@ Run only against a disposable local Supabase stack and validator:
 3. Run `npm run test:escrow:e2e:local` from the repository root. The test creates synthetic Auth users, a project/milestone and disposable validator wallets. Test rows remain in the disposable stack; recreate/reset only that local stack before a clean repeat.
 4. The runner checks wallet signatures, ownership/role restrictions, PDA validation, finalized init/deposit/release reconciliation, idempotency, accounting, and replay protection. It does not exercise the browser or prove production behavior.
 
-## Remaining browser acceptance steps
+## Browser receipt — 2026-12-17 IST
 
-Browser acceptance remains unverified. Do not resume interactive Computer Use without renewed permission. When browser testing is authorized, use disposable accounts and test wallets to:
+All four tests passed in 4.0 minutes with no skips. The Client and Freelancer used an ephemeral Playwright wallet adapter. The checklist ran locally. No Phantom extension, external model or public network was tested.
 
-1. Register and log in as Client; repeat as Freelancer.
-2. Connect each assigned test wallet and sign its ownership challenge; verify the UI confirms the wallet identity.
-3. As Client, create a project and milestone and assign the Freelancer; accept the assignment as Freelancer.
-4. Initialize the local escrow and deposit the allocation from the Client wallet; confirm each wallet prompt and observe pending/finalized status.
-5. Submit the deliverable as Freelancer; view the clearly advisory evaluation and approve as Client.
-6. Release the approved milestone from the Client wallet; verify finalized status, refreshed escrow totals and matching workflow state in the UI.
+| Action | Finalized slot | DB timestamp (UTC) | Public local transaction signature |
+| --- | ---: | --- | --- |
+| initialization | 173245 | 19:47:35 on 2026-12-16 | `4mp7CHtM9uLtvmZd7CfJQjeJJz1H7ecX4diUkRNJCHHuSw78hMZCb7xFBoWYpF6sk3waYFiPinuX9Hrf55zeEwU` |
+| deposit | 173286 | 19:47:52 on 2026-12-16 | `9JDkyB8XujJT7a9v6mbyU1cnGSpwHtS5TctrwrtLh7L4G6ULx5NUqb1kCaoLn2aXk6mTNroBj1snoq9WdHwmxRX` |
+| release | 173371 | 19:48:28 on 2026-12-16 | `5Ms4DaMPSBcYYj1EVnmSzqjTiEjMoMCeHAcDzFKUce8nfhW5yMvGbq5iVfQcBc9FXog5kHioPLVZzh8NenU7P5uz` |
 
-The service harness covers these backend and chain operations, but does not count as this browser acceptance.
+The derived program-owned account matched both wallets, had status `complete` and one released milestone. Allocation, deposit and release each matched the database at 10,000,000 lamports. The Freelancer gained 10,000,000 lamports. Escrow was `completed` while project workflow stayed `in_progress`. All three distinct signatures were finalized without errors at capture. Older history can be pruned.
 
-## Updated demo boundary — 2026-12-14
-
-The client milestone review UI now offers a deterministic local requirement checklist through `/api/ai/evaluate-deliverable`. It compares written milestone requirements against the submitted note using an explicitly labeled local test heuristic; it does not inspect files, call an external provider, approve a submission, or authorize payment.
-
-The isolated native Supabase stack is running, but the checked-in `.env.local` is not a local endpoint. Before browser E2E, populate Next's process environment from the disposable stack only without printing or persisting its generated keys. Current escrow helpers build unsigned init/deposit/release instructions and local attestation messages, but the app does not yet submit wallet transactions or reconcile final chain observations into the database. Do not present a complete escrow journey as implemented.
-
-## Automated local browser acceptance — 2026-12-15
-
-`@playwright/test` is exact-pinned at 1.66.0 and Chromium is installed in `node_modules/playwright-core/.local-browsers`. Start only the isolated local Supabase stack and loopback validator, then run `scripts/run-local-browser-acceptance.ps1`. It loads generated settings into process memory, checks loopback URLs, starts Next on port 3111, and invokes the browser tests. Filter a spec with `-PlaywrightArguments @('tests/browser/00-local-escrow-recovery.spec.ts')`, or filter by test name with `-PlaywrightArguments @('--grep', 'pattern')`.
-
-The automated Client/Freelancer UI journey reached finalized 0.01 SOL settlement and database reconciliation. A read-only follow-up confirmed escrow lifecycle `completed`, milestone payment `released`, three finalized DB/validator transactions, and matching 10,000,000 lamport allocations/deposits/releases. The test runner stopped at an incorrect assertion that escrow release should complete the separate project workflow; the correct observed project status is `in_progress`. The assertion was corrected without repeating the settlement.
-
-The recovery browser test reconciled one earlier finalized synthetic initialization without resubmitting it; it has zero deposits/releases. One separate local project was created before escrow init. Test screenshots and failure context are under ignored `test-results/`; traces are disabled to avoid authentication/session material. Synthetic local records remain in the disposable stack.
-
-Wallet signing used a test-only Phantom-shaped adapter with ephemeral keys held in Playwright’s Node process. The test does not verify Phantom extension behavior; Devnet RPC was blocked and returned an explicit 503, not a fabricated balance.
-
-The completed-payment UI now labels project amounts as planned allocations, presents the final chain state as matching reconciled database accounting, and retains the confirmed transaction signature across page reload until reconciliation.
+Release requests before approval, from the Freelancer after approval, and after settlement returned 409, 403 and 409. The completed-payment view fit Chromium widths of 320, 390 and 768 CSS pixels. See `finalized-escrow.png`, `finalized-escrow-mobile.png`, `recovered-local-initialization.png` and `local-receipt-*.json` in ignored `test-results/`. Keep browser reports and session context private.

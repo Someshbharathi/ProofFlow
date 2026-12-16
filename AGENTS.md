@@ -21,6 +21,7 @@ The supervisor has authorized autonomous implementation of the local ProofFlow e
 - Read `docs/ai/PROJECT_STATUS.md`, `BLOCKERS.md`, and `HANDOFF.md` before new work. Continue the existing queue in dependency order and do not repeat completed work.
 - Prioritize a verified end-to-end local escrow payment over unrelated features or cosmetic changes. Use only synthetic accounts, a disposable Supabase stack, a disposable Solana local validator, and local test keys/funds.
 - Preserve `.env.local` and all existing credentials. Do not print or document secret values. Load disposable local credentials only into the process that needs them; verify every Supabase and Solana endpoint is loopback before starting the app or authorizing a transaction. Fail closed on any non-local endpoint.
+- For browser acceptance, resume the original disposable stack by ID as documented in `docs/ai/DEMO_RUNBOOK.md`. Preserve the paired ledger and use the isolated child-process runner. Distinguish the Playwright test adapter from the Phantom extension.
 - Never weaken auth, RLS, wallet verification, signature checks, attestation expiry/replay defenses, or finalized-chain reconciliation to get a demo passing. Client submission and confirmation are not proof of settlement; only verified finalized chain state can reconcile accounting.
 - Validate each milestone, inspect its full diff and staged files, scan for secrets, and update status, roadmap, blockers/decisions as relevant, handoff, and demo instructions before committing.
 

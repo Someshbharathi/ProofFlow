@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createPilotProvider } from "./openai-pilot.ts";
 import {
   buildEvaluationPrompt,
   EvaluationInputError,
@@ -71,6 +72,67 @@ test("provider timeout and provider errors fail with safe typed errors", async (
   const cancelled = evaluateWithProvider({ id: "cancelled", complete: () => new Promise(() => {}) }, input, { signal: controller.signal });
   controller.abort();
   await assert.rejects(cancelled, (error) => error instanceof EvaluationProviderError && error.message === "Evaluation was cancelled.");
+});
+
+test("pre-cancelled evaluations never transmit and provider errors cannot echo user text", async () => {
+  let calls = 0;
+  const provider = {
+    id: "mock",
+    async complete() {
+      calls++;
+      throw new EvaluationProviderError(input.submissionNote);
+    },
+  };
+  await assert.rejects(evaluateWithProvider(provider, input, { signal: AbortSignal.abort() }), /cancelled/);
+  assert.equal(calls, 0);
+  await assert.rejects(evaluateWithProvider(provider, input), { message: "Evaluation provider is unavailable." });
+  assert.equal(calls, 1);
+});
+
+test("empty or whitespace citations cannot support coverage, concerns or invented summaries", () => {
+  const requirement = validOutput().requirements[0];
+  for (const evidence of ["", " "]) {
+    const requirements = [{ ...requirement, evidence, feedback: "" }];
+    assert.throws(() => validateProviderEvaluation(validOutput({ requirements }), input), EvaluationProviderError);
+    const qualityConcerns = [{ concern: "Unsupported", evidence }];
+    assert.throws(() => validateProviderEvaluation(validOutput({ qualityConcerns }), input), EvaluationProviderError);
+  }
+  const requirements = [{ ...requirement, coverage: 0, evidence: "", feedback: "" }];
+  const result = validateProviderEvaluation(validOutput({ requirements, summary: "Everything completed." }), input);
+  assert.equal(result.summary, "No evidence was cited for any requirement.");
+  assert.deepEqual(result.missingRequirements, input.requirements);
+});
+
+test("offline pilot sends only the evaluation fields and requests strict, unsaved text", async () => {
+  let payload;
+  const provider = createPilotProvider(async (body, signal) => {
+    payload = body;
+    assert.ok(signal instanceof AbortSignal);
+    return { choices: [{ finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(validOutput()) } }] };
+  });
+  const result = await evaluateWithProvider(provider, { ...input, clientId: "excluded", attachment: "excluded" });
+  assert.equal(result.provider, "gpt-6-luna");
+  assert.equal(payload.store, false);
+  assert.equal(payload.max_completion_tokens, 500);
+  assert.equal(payload.response_format.json_schema.strict, true);
+  assert.equal(payload.response_format.json_schema.schema.additionalProperties, false);
+  assert.deepEqual(payload.messages.map(message => message.role), ["developer", "user"]);
+  assert.doesNotMatch(JSON.stringify(payload), /excluded/);
+  assert.equal(result.advisoryOnly, true);
+});
+
+test("pilot rejects refusals, truncation, commands, malformed text and invented fields", async () => {
+  const message = { role: "assistant", content: JSON.stringify(validOutput()) };
+  for (const choice of [
+    { finish_reason: "length", message },
+    { finish_reason: "stop", message: { ...message, refusal: "declined" } },
+    { finish_reason: "stop", message: { ...message, tool_calls: [{}] } },
+    { finish_reason: "stop", message: { ...message, content: "{" } },
+    { finish_reason: "stop", message: { ...message, content: JSON.stringify(validOutput({ approve: true })) } },
+  ]) {
+    const provider = createPilotProvider(async () => ({ choices: [choice] }));
+    await assert.rejects(evaluateWithProvider(provider, input), { message: "Evaluation provider is unavailable." });
+  }
 });
 
 test("per-user limiter enforces a fixed window and isolates keys", () => {

@@ -21,3 +21,10 @@
 - The local escrow controls now require the connected key to equal the verified assigned Client wallet before initialization, deposit or release. The first status request is represented as loading, and wallet mismatch is explained to the user.
 - The local E2E harness is tracked and exposed as `npm run test:escrow:e2e:local`. It rejects non-loopback HTTP targets and reads test credentials only from the invoking process environment. Run it only against disposable local services; synthetic records remain in that disposable database.
 - Escrow finality is established at test time through finalized transaction confirmation, finalized transaction verification and database reconciliation. The current validator may later stop returning old transaction details; persist the captured evidence as historical local test evidence and do not imply that a missing historical lookup is fresh confirmation.
+
+## Phase 2 verification — 2026-12-17
+
+- Pin the original disposable stack identity across branch changes. Obtain local fixture sessions in memory without resetting existing passwords. Use only synthetic users on the loopback stack.
+- Hold a submitted signature before awaiting confirmation. Keep actions disabled during uncertainty. Only a matching finalized failure or verified reconciliation clears the pending transaction. Check wallet message integrity and verify the program, derived address and project digest before showing finalized account status.
+- Keep evaluation advisory. An already cancelled request never reaches the provider. Unsupported positive scores, whitespace citations, malformed responses and upstream error details fail closed. A no-evidence result uses a local summary. Exact excerpts still require human judgment.
+- Retain the current Solana SDK pending a compatible patch or a separately reviewed migration. Approval of lifecycle design or the synthetic benchmark is independent of production deployment.

@@ -2,6 +2,25 @@
 
 No decision below is assumed approved. Current implementation remains limited to initialization, Client deposits, and Client-plus-backend-attested milestone release in the isolated Anchor program.
 
+## Approval ballot for design only — 2026-12-17
+
+Approve, amend or defer each group. The detailed matrix below lists alternatives, risks, complexity and contract, database and UI work. No choice here authorizes deployment, custody changes or real transactions.
+
+| Group | Recommended rule | Financial power granted if implemented |
+| --- | --- | --- |
+| A · Cancellation | Both participants sign. Require no pending settlement or open dispute. | Before funding they can terminate without moving principal. After funding they can jointly cancel the remainder. |
+| A · Refunds and partial work | Refund exactly deposited less released and previously refunded amounts to the original Client. Keep whole-milestone releases. | Joint consent returns only the remaining principal. No clawbacks, redirected funds or unilateral partial payouts. |
+| B · Disputes | Either participant can freeze a disputed unpaid allocation. Preselect independent 2-of-3 arbiters before funding, with conflicts, notice and appeal rules. | Opening freezes only that allocation. Two arbiters together could award it to the recorded Freelancer or return it to the recorded Client. No third-party destination. |
+| B · Expiry and inactivity | Expiry pauses ordinary actions and starts notice. After a proposed 30-day challenge window, permit mutual resolution or the same scoped dispute process. | Time and lost keys grant no transfer or replacement-wallet right. Without quorum or agreement, funds stay locked. |
+| C · Closure and rent | Require all obligations finalized, no pending activity or disputes, and zero tracked principal. Record payer and reserve at initialization. Block closure on unexplained surplus. | Any caller may trigger eligible closure. Only the recorded payer receives the exact rent reserve. No authority to sweep unsolicited funds. |
+| D · Signer governance | Client signature plus scoped attestation for release. Separate 2-of-3 governance for attestor rotation and revocation, isolated custody, delayed activation and emergency suspension. | Governors can change or suspend the attestor. Neither governors nor backend can pay alone. An outage pauses releases. |
+
+For A–D, bind each action to the escrow, version, participants, amount, destination, expiry and nonce. Reconcile only verified finalized transitions. Keep arbitration and signer governance independent. The proposed thresholds and challenge period require explicit review.
+
+The [synthetic AI pilot](AI_PROVIDER_COMPARISON.md) is a separate spending and data decision. Production schema inspection is read-only and separate from migration authorization.
+
+## Background and detailed options
+
 1. **Dispute authority:** mutual Client/Freelancer agreement only, or a named independent arbiter/multisig? Define threshold, appointment/removal, conflicts, and whether arbiter can act only on a disputed allocation.
 2. **Cancellation/refunds:** when can either party initiate; must cancellation be mutual; exact tracked-deposit refund allocation; how handle already released milestones and partial funding?
 3. **Expiry and inactive participants:** choose notice periods and objective conditions. Time alone should not transfer funds. Define process if a participant loses keys or never responds.
@@ -20,7 +39,7 @@ Every recommendation below is a proposal only. None grants the program, backend 
 
 ### 1. Refunds and mutual cancellation
 
-- **Recommended policy:** allow cancellation/refund only before any milestone release, require Client and Freelancer signatures, and refund only the remaining tracked deposited amount to the original Client wallet. Preserve completed releases and transaction history.
+- **Recommended policy:** require Client and Freelancer signatures even after partial completion, and refund only the remaining tracked deposited amount to the original Client wallet. Preserve completed releases and transaction history.
 - **Alternatives:** Client-only cancellation before work starts; a dispute/arbiter-triggered refund; no on-chain refund in the MVP.
 - **Security implications:** mutual consent prevents unilateral recovery but can strand funds when one party disappears. Amount and destination must come from immutable escrow state; never trust an API-provided refund amount or wallet.
 - **Complexity:** high: new instruction/state transitions, partial funding, replay protection, reconciliation and tests.

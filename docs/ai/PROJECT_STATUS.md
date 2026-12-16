@@ -1,6 +1,15 @@
 # Project status
 
-Last updated: 2026-12-15 (Asia/Kolkata)
+Last updated on 2026-12-17 (Asia/Kolkata)
+
+## Phase 2 closure
+
+- Development branch synchronized through `b2c7969`, including `d4bd3eb` and `b6d6039`. See the latest handoff for subsequent commits.
+- Original isolated Supabase stack and ext4 validator restored. Local pgTAP passed 38/38. Playwright passed 4/4, including restart recovery, mobile layouts, same-origin handling and a finalized 0.01 SOL synthetic payment. Three release authorization failures were verified. See [runbook evidence](DEMO_RUNBOOK.md#browser-receipt--2026-12-17-ist).
+- The provider adapter runs with mocks only. The deterministic checklist remains active locally. See [pilot terms](AI_PROVIDER_COMPARISON.md) and [financial decisions](SUPERVISOR_DECISIONS.md).
+- Production schema comparison requires authenticated read-only access. Real Phantom and physical devices remain unverified. Four moderate dependency findings remain. All earlier entries below describe historical states.
+
+## Historical record through 2026-12-16
 
 ## Verified in repository
 
@@ -130,12 +139,3 @@ This section supersedes earlier statements in this file that the application esc
 - Closed a confirmed escrow duplicate-submission UX gap. A saved unreconciled transaction signature disables new initialization, deposit and release actions until reconciliation returns finalized success or failure. Added a pending explanation and user-facing database/workflow error messages. Allocation labels on both Client and Freelancer review views now clarify that actual funding is tracked separately.
 - Expanded browser tests with a guard that verifies a pending signature prevents another initialization and a 390px mobile viewport overflow assertion. The payment journey uses a realistic ceramics-studio sample project and deliverable.
 - Added a consolidated lifecycle approval matrix, current provider comparison, and reproducible demo sequence with synthetic account behavior and outage guidance. See `SUPERVISOR_DECISIONS.md`, `AI_PROVIDER_COMPARISON.md` and `DEMO_RUNBOOK.md`.
-
-### Not reverified or blocked
-
-- The requested full Playwright journey was not rerun. `scripts/run-local-browser-acceptance.ps1` reached its runtime-settings check but the WSL emitter could not read the isolated Supabase environment. Windows reported WSL access denied during a direct stack probe, and no listeners were present on ports 3111, 54321, 54322 or 8899. Historical browser evidence remains documented below, but this current rerun is blocked. The test-wallet adapter remains distinct from actual Phantom extension acceptance.
-- The mobile overflow assertion has been added but could not be executed while the local services are unavailable.
-- Production migration-by-migration reconciliation remains blocked because there is no authenticated read-only production session in this environment and the migration history relation is absent. No live migration or history change occurred.
-- The current `npm.cmd audit --json` attempt failed because the registry audit endpoint was unreachable. No package upgrade was made. The earlier recorded four moderate, zero high/critical advisory result remains the most recent successful registry evidence.
-- No provider quality or latency benchmark has been run. Pricing/model capabilities in `AI_PROVIDER_COMPARISON.md` are a date-stamped research snapshot. No private project data was sent externally and no paid API call was activated.
-- Git result: validated commit d4bd3eb is on development/proofflow-mvp. Push is awaiting GitHub connectivity. git ls-remote could not connect on port 443, so the remote ref was not verified and no push was attempted.

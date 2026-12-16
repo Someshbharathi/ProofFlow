@@ -116,6 +116,12 @@ test("decodes the pinned protocol config authority fields", () => {
   assert.throws(() => decodeEscrowConfigAccount(Buffer.alloc(data.length)), /config/);
 });
 
+test("execution errors cannot unlock resubmission before finality", () => {
+  for (const confirmationStatus of [undefined, "processed", "confirmed"]) {
+    assert.equal(classifySignatureStatus({ confirmationStatus, err: { InstructionError: 1 } }), "pending");
+  }
+});
+
 test("classifies chain observations conservatively", () => {
   assert.equal(classifySignatureStatus(null), "not_found");
   assert.equal(classifySignatureStatus({ confirmationStatus: "processed" }), "pending");

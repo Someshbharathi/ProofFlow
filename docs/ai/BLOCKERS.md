@@ -55,10 +55,10 @@
 - The complete UI payment flow reached finality and reconciliation. Its test runner first failed only at the wrong expectation that escrow release marks the independent project workflow completed. Read-only DB/validator evidence confirms workflow `in_progress`, escrow `completed`, and milestone payment `released`; the assertion is corrected and the settlement was not resubmitted.
 - One earlier initialized-but-unreconciled local escrow was recovered using its existing finalized signature, with zero deposit/release. No second chain transaction was sent. Production migration history/schema reconciliation remains blocked; no live migration or history change was attempted.
 
-## Current Phase 2 continuation blockers — 2026-12-16
+## Current gates — 2026-12-17
 
-- The full Playwright settlement rerun could not start because the isolated Supabase runtime emitter uses WSL and the current Windows environment denies WSL access. The local Supabase and validator ports were not listening. Historical successful browser settlement evidence remains in `DEMO_RUNBOOK.md`; this does not satisfy the requested fresh rerun.
-- Production reconciliation remains read-only and incomplete. The production migration-history relation is absent and no authenticated read-only Dashboard/SQL session is attached. No production query result was available during this continuation, and no history baseline is inferred.
-- The npm audit endpoint failed to respond. The prior successful audit is retained as historical evidence and must be refreshed when the registry becomes available.
-- External AI provider activation remains blocked pending supervisor approval of data fields, privacy/retention terms, region, disclosure, budget and rate limits. No provider was contacted. Latency and quality measurements remain pending a synthetic, human-reviewed benchmark.
-- The validated continuation commit d4bd3eb is local and awaiting push. GitHub HTTPS on port 443 was unreachable during git ls-remote, so the remote branch ref could not be verified and push was deferred. Retry remote verification before pushing.
+- GitHub HTTPS, npm audit and WSL worked with scoped access outside the command sandbox. The original stack passed 38 pgTAP assertions. All four Playwright tests passed.
+- The validator accepts loopback requests but binds ports 8899, 8900 and 9900 to wildcard addresses inside WSL NAT despite the bind flag. Avoid port forwarding. No firewall or system-wide settings were changed.
+- Four moderate npm findings remain in the `@solana/web3.js@1.99.0` → `jayson@4.3.0` dependency chain. Patched versions of `stream-json@1.9.1` and `uuid@8.3.2` fall outside Jayson's ranges. npm proposes web3.js 3.2.1. Track upstream compatibility and retest before upgrading. Zero high or critical findings.
+- No authenticated read-only production SQL session is available. PRE1–PRE9 and the absent migration history relation cannot establish applied versions. Follow `MIGRATION_READINESS.md` before any baseline decision. Production remains NO-GO.
+- Real Phantom, physical devices, provider benchmarking, AI spend, new financial authority, production governance and deployment remain outside this local acceptance. See `SUPERVISOR_DECISIONS.md`.
