@@ -255,4 +255,4 @@ At recovery, existing code edits were the three API routes, escrow chain decoder
 2. Push is pending. `git ls-remote --heads origin development/proofflow-mvp main` failed because the host could not connect to GitHub port 443. Push was not attempted without a fresh remote-ref check. Retry the read-only ref check and then push normally to `development/proofflow-mvp`.
 3. Refresh `npm audit` when registry access returns.
 4. Keep production reconciliation blocked until authenticated read-only access is available. Keep lifecycle implementation and external AI activation pending approval.
-- Push record for d4bd3eb: awaiting push because GitHub was unreachable during the final ref check. Local branch is ahead of its tracked origin ref by one commit. No force push or merge was used.
+- Push record for d4bd3eb: awaiting push because GitHub was unreachable during the final ref check. Implementation commit `d4bd3eb` and handoff documentation commit `b6d6039` are ahead of the tracked origin ref. No force push or merge was used.
