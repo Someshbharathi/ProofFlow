@@ -61,3 +61,4 @@
 - Production reconciliation remains read-only and incomplete. The production migration-history relation is absent and no authenticated read-only Dashboard/SQL session is attached. No production query result was available during this continuation, and no history baseline is inferred.
 - The npm audit endpoint failed to respond. The prior successful audit is retained as historical evidence and must be refreshed when the registry becomes available.
 - External AI provider activation remains blocked pending supervisor approval of data fields, privacy/retention terms, region, disclosure, budget and rate limits. No provider was contacted. Latency and quality measurements remain pending a synthetic, human-reviewed benchmark.
+- The validated continuation commit d4bd3eb is local and awaiting push. GitHub HTTPS on port 443 was unreachable during git ls-remote, so the remote branch ref could not be verified and push was deferred. Retry remote verification before pushing.

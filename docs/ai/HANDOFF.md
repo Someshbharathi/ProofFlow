@@ -229,7 +229,7 @@ At recovery, existing code edits were the three API routes, escrow chain decoder
 
 ### Current worktree findings
 
-- Branch head at task start was `d5e7c51` on `development/proofflow-mvp`; the worktree was clean. The current task changes are local and not committed yet.
+- Branch head at task start was `d5e7c51` on `development/proofflow-mvp`; the worktree was clean. Implementation milestone commit `d4bd3eb` (`feat(ai): prepare advisory evaluation architecture`) was created after validation and review.
 - A fresh browser acceptance attempt used `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-local-browser-acceptance.ps1`. It stopped before starting Next because the WSL runtime emitter could not read settings. A direct WSL port probe returned `Wsl/E_ACCESSDENIED`; no listeners were found on ports 3111, 54321, 54322 or 8899. No account or transaction was created by this attempt.
 - `npm.cmd audit --json` failed at the npm registry audit endpoint and npm could not write its user-cache log. This is not a clean current audit result.
 
@@ -252,6 +252,7 @@ At recovery, existing code edits were the three API routes, escrow chain decoder
 ### Remaining
 
 1. Restore access to the disposable local WSL stack, then rerun the complete browser suite with the corrected project status assertion and inspect the finalized database/validator accounting. Do not call the Playwright adapter real Phantom acceptance.
-2. The full validation, staged diff check and staged-file secret scan have passed. Commit the reviewed milestone and retry the remote ref check when GitHub connectivity returns.
+2. Push is pending. `git ls-remote --heads origin development/proofflow-mvp main` failed because the host could not connect to GitHub port 443. Push was not attempted without a fresh remote-ref check. Retry the read-only ref check and then push normally to `development/proofflow-mvp`.
 3. Refresh `npm audit` when registry access returns.
 4. Keep production reconciliation blocked until authenticated read-only access is available. Keep lifecycle implementation and external AI activation pending approval.
+- Push record for d4bd3eb: awaiting push because GitHub was unreachable during the final ref check. Local branch is ahead of its tracked origin ref by one commit. No force push or merge was used.

@@ -40,3 +40,4 @@ Keep local test settlement clearly separated from production, public-chain deplo
 - The corrected full Playwright settlement test has not been rerun because WSL access was denied and its isolated Supabase/validator ports were not listening. A mobile viewport assertion is added but not executed. See `BLOCKERS.md`.
 - Production per-migration reconciliation is still blocked by unavailable authenticated read-only access and absent migration history. No migration or history change occurred.
 - Registry audit refresh failed. No dependency changed. External AI provider evaluation and data transmission remain unapproved.
+- Commit d4bd3eb is created locally after validation. Push is pending because GitHub ref verification failed with a port 443 network error. Do not claim remote completion until a later normal push is verified.
