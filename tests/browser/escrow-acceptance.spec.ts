@@ -72,12 +72,12 @@ test("local test-wallet client and freelancer journey finalizes and reconciles e
     const deadline = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     await client.goto(`${baseURL}/client/dashboard/create-project`);
     await client.getByLabel("Project title").fill(projectTitle);
-    await client.getByPlaceholder("Describe the goals, deliverables, and expectations for this project.").fill("Local-only browser acceptance for a synthetic escrow milestone.");
+    await client.getByPlaceholder("Describe the goals, deliverables, and expectations for this project.").fill("Create an accessible product launch page for a local ceramics studio. Include a clear hero, product highlights, mobile layout, keyboard navigation, and a simple contact section.");
     await client.getByLabel("Budget (SOL)").fill("0.02");
     await client.getByLabel("Deadline").fill(deadline);
-    await client.getByLabel("Required skills").fill("reviewed deliverables");
-    await client.getByLabel("Title", { exact: true }).fill("Acceptance deliverable");
-    await client.getByPlaceholder("What will be delivered? (optional)").fill("Submit a reviewed deliverable for milestone verification.");
+    await client.getByLabel("Required skills").fill("responsive design, accessibility, React");
+    await client.getByLabel("Title", { exact: true }).fill("Accessible responsive launch page");
+    await client.getByPlaceholder("What will be delivered? (optional)").fill("Build a responsive mobile page with keyboard navigation, visible focus states, product highlights, and a contact section.");
     await client.getByLabel("Amount (SOL)").fill("0.01");
     await client.getByLabel("Due date").fill(deadline);
     await client.getByRole("button", { name: "Publish project" }).click();
@@ -108,15 +108,15 @@ test("local test-wallet client and freelancer journey finalizes and reconciles e
     await waitForFinalizedReconciliation(client);
 
     await freelancer.goto(`${baseURL}/freelancer/dashboard/milestones`);
-    await expect(freelancer.getByRole("heading", { name: "Acceptance deliverable" })).toBeVisible();
+    await expect(freelancer.getByRole("heading", { name: "Accessible responsive launch page" })).toBeVisible();
     await freelancer.getByRole("button", { name: "Start milestone" }).click();
     await expect(freelancer.getByRole("button", { name: "Submit for review" })).toBeVisible();
-    await freelancer.getByLabel("Completion note").fill("Reviewed deliverables and milestone verification complete.");
+    await freelancer.getByLabel("Completion note").fill("Implemented a responsive product launch page with product highlights and a contact section. Keyboard navigation works and visible focus states support accessible use.");
     await freelancer.getByRole("button", { name: "Submit for review" }).click();
     await expect(freelancer.getByText("Submitted · awaiting Client review")).toBeVisible();
 
     await client.goto(`${baseURL}/client/dashboard/milestones`);
-    await expect(client.getByRole("heading", { name: "Acceptance deliverable" })).toBeVisible();
+    await expect(client.getByRole("heading", { name: "Accessible responsive launch page" })).toBeVisible();
     await client.getByRole("button", { name: "Run checklist" }).click();
     await expect(client.getByText("Local deterministic test provider. This does not approve the submission or authorize payment.")).toBeVisible();
     await client.getByRole("button", { name: "Approve milestone" }).click();

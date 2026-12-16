@@ -43,6 +43,11 @@ export function LocalEscrowActions({ projectId, milestones }: { projectId: strin
     finally { setLoadingStatus(false); }
   }, [projectId]);
 
+  const clearPendingSignature = () => {
+    setLatestSignature(null);
+    try { window.sessionStorage.removeItem(signatureStorageKey); } catch { /* A leftover public signature is harmless. */ }
+  };
+
   useEffect(() => { void refresh(); }, [refresh]);
 
   const execute = async (endpoint: string, payload: Record<string, unknown>, action: string) => {
@@ -61,7 +66,10 @@ export function LocalEscrowActions({ projectId, milestones }: { projectId: strin
         setLatestSignature(null);
         try { window.sessionStorage.removeItem(signatureStorageKey); } catch { /* A leftover public signature is safe and idempotent. */ }
       }
-      else if (reconciliationBody.state === "failed") setMessage(`${action} failed on the local validator. No settlement was recorded.`);
+      else if (reconciliationBody.state === "failed") {
+        clearPendingSignature();
+        setMessage(`${action} failed on the local validator. No settlement was recorded.`);
+      }
       else if (reconciliation.status === 202) setMessage(`${action} was submitted. Signature ${signature} is awaiting finality; retry reconciliation shortly.`);
       else throw new Error(errorText(reconciliationBody));
       await refresh();
@@ -77,9 +85,11 @@ export function LocalEscrowActions({ projectId, milestones }: { projectId: strin
       const body = await response.json();
       if (body.reconciled) {
         setMessage("Transaction finalized and reconciled with the local database.");
-        setLatestSignature(null);
-        try { window.sessionStorage.removeItem(signatureStorageKey); } catch { /* A leftover public signature is safe and idempotent. */ }
-      } else setMessage(body.state === "failed" ? "The validator reports this transaction failed." : "Transaction is still awaiting finality.");
+        clearPendingSignature();
+      } else if (body.state === "failed") {
+        clearPendingSignature();
+        setMessage("The validator finalized this transaction as failed. No settlement was recorded.");
+      } else setMessage("Transaction is still awaiting finality.");
       await refresh();
     } catch { setMessage("Could not refresh reconciliation. Keep the signature and retry."); }
     finally { setBusy(false); }
@@ -98,9 +108,10 @@ export function LocalEscrowActions({ projectId, milestones }: { projectId: strin
     {snapshot && !publicKey && <p className="text-[10px] text-slate-400">Connect the assigned Client wallet to authorize local escrow actions.</p>}
     {snapshot && publicKey && !walletMatches && <p role="status" className="text-[10px] text-amber-100">The connected wallet does not match the assigned Client wallet. Switch wallets to continue.</p>}
     {snapshot?.escrow && <div className="grid gap-2 rounded-xl border border-white/[.07] bg-black/20 p-3 text-[10px] text-slate-300 sm:grid-cols-3"><p>Allocated: {snapshot.escrow.totalAllocatedLamports} lamports</p><p>Deposited: {snapshot.escrow.totalDepositedLamports} lamports</p><p>Released: {snapshot.escrow.totalReleasedLamports} lamports</p><p className="break-all sm:col-span-3">Escrow: {snapshot.escrow.address}</p></div>}
-    {snapshot?.state === "not_created" && <button disabled={busy || !publicKey || !walletMatches} onClick={() => void execute("/api/escrow/initialize", {}, "Initialization")} className="rounded-lg bg-violet-400/15 px-3 py-2 text-[10px] text-violet-100 disabled:opacity-50">{busy ? "Waiting for wallet…" : "Initialize local escrow"}</button>}
-    {snapshot?.escrow && remaining > BigInt(0) && <button disabled={busy || !publicKey || !walletMatches || snapshot.state === "inconsistent"} onClick={() => void execute("/api/escrow/deposit-authorization", { amountLamports: remaining.toString() }, "Deposit")} className="rounded-lg bg-violet-400/15 px-3 py-2 text-[10px] text-violet-100 disabled:opacity-50">{busy ? "Waiting for wallet…" : `Deposit remaining allocation (${remaining.toString()} lamports)`}</button>}
-    {approvedReleasable.map(item => <button key={item.index} disabled={busy || !publicKey || !walletMatches || snapshot?.state === "inconsistent"} onClick={() => void execute("/api/escrow/release-authorization", { milestoneIndex: item.index }, `Milestone ${item.index + 1} release`)} className="mr-2 rounded-lg bg-emerald-400/10 px-3 py-2 text-[10px] text-emerald-100 disabled:opacity-50">Release approved milestone {item.index + 1}</button>)}
+    {latestSignature && <p role="status" aria-live="polite" className="rounded-lg border border-amber-300/10 bg-amber-300/[.035] px-3 py-2 text-[10px] text-amber-100">A transaction signature is awaiting reconciliation. Retry reconciliation before starting another escrow transaction.</p>}
+    {snapshot?.state === "not_created" && <button type="button" disabled={busy || Boolean(latestSignature) || !publicKey || !walletMatches} onClick={() => void execute("/api/escrow/initialize", {}, "Initialization")} className="rounded-lg bg-violet-400/15 px-3 py-2 text-[10px] text-violet-100 disabled:opacity-50">{busy ? "Waiting for wallet…" : "Initialize local escrow"}</button>}
+    {snapshot?.escrow && remaining > BigInt(0) && <button type="button" disabled={busy || Boolean(latestSignature) || !publicKey || !walletMatches || snapshot.state === "inconsistent"} onClick={() => void execute("/api/escrow/deposit-authorization", { amountLamports: remaining.toString() }, "Deposit")} className="rounded-lg bg-violet-400/15 px-3 py-2 text-[10px] text-violet-100 disabled:opacity-50">{busy ? "Waiting for wallet…" : `Deposit remaining allocation (${remaining.toString()} lamports)`}</button>}
+    {approvedReleasable.map(item => <button type="button" key={item.index} disabled={busy || Boolean(latestSignature) || !publicKey || !walletMatches || snapshot?.state === "inconsistent"} onClick={() => void execute("/api/escrow/release-authorization", { milestoneIndex: item.index }, `Milestone ${item.index + 1} release`)} className="mr-2 rounded-lg bg-emerald-400/10 px-3 py-2 text-[10px] text-emerald-100 disabled:opacity-50">Release approved milestone {item.index + 1}</button>)}
     {latestSignature && <button type="button" disabled={busy} onClick={() => void retryReconciliation()} className="inline-flex items-center gap-1.5 rounded-lg border border-white/[.08] px-3 py-2 text-[10px] text-slate-300 disabled:opacity-50"><RefreshCw size={12} />Retry reconciliation</button>}
     {message && <p role="status" aria-live="polite" className="break-words text-[10px] text-slate-300">{message}</p>}
     <button type="button" onClick={() => void refresh()} disabled={busy} className="inline-flex items-center gap-1.5 text-[9px] text-slate-500 disabled:opacity-50">{busy ? <LoaderCircle size={11} className="animate-spin" /> : <RefreshCw size={11} />} Refresh status</button>

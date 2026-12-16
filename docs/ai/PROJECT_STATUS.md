@@ -1,4 +1,4 @@
-﻿# Project status
+# Project status
 
 Last updated: 2026-12-15 (Asia/Kolkata)
 
@@ -120,3 +120,21 @@ This section supersedes earlier statements in this file that the application esc
 - Focused recovery and completed-payment UI tests each passed 1/1. TypeScript typecheck and ESLint passed after the implementation. The full UI settlement completed, while the runner’s final project-status assertion was corrected after read-only evidence; no second full settlement was run.
 - Browser testing used synthetic users, local airdrops, and the local validator. No Phantom extension, Devnet balance, production authentication, remote database, live chain, or production schema was tested.
 - The disposable local stack retains synthetic test data: ten matching profiles, three browser projects, two escrow records (`initialized` and `completed`), and one pre-initialization project with no escrow.
+
+## Phase 2 continuation — 2026-12-16
+
+### Verified in the current local worktree
+
+- Added a provider-neutral advisory evaluation contract with bounded input validation, prompt separation for untrusted project text, strict structured output checks, evidence-grounded feedback and summary, abortable provider timeout, safe provider errors, per-user process-local rate limiting, and a content-free history-store boundary. The authenticated checklist route remains deterministic, clearly labelled and disabled in production. No provider SDK, API key or external call was added.
+- Added mocked regression tests for request bounds, adversarial prompt content, invalid output, source evidence, provider failures, timeouts and rate limits. `npm.cmd run validate` passes typecheck, ESLint, 46 tests and optimized production build after correcting a Node 22 type-stripping incompatibility. An initial full validation attempt stopped at the test failure before build, then the focused test suite passed.
+- Closed a confirmed escrow duplicate-submission UX gap. A saved unreconciled transaction signature disables new initialization, deposit and release actions until reconciliation returns finalized success or failure. Added a pending explanation and user-facing database/workflow error messages. Allocation labels on both Client and Freelancer review views now clarify that actual funding is tracked separately.
+- Expanded browser tests with a guard that verifies a pending signature prevents another initialization and a 390px mobile viewport overflow assertion. The payment journey uses a realistic ceramics-studio sample project and deliverable.
+- Added a consolidated lifecycle approval matrix, current provider comparison, and reproducible demo sequence with synthetic account behavior and outage guidance. See `SUPERVISOR_DECISIONS.md`, `AI_PROVIDER_COMPARISON.md` and `DEMO_RUNBOOK.md`.
+
+### Not reverified or blocked
+
+- The requested full Playwright journey was not rerun. `scripts/run-local-browser-acceptance.ps1` reached its runtime-settings check but the WSL emitter could not read the isolated Supabase environment. Windows reported WSL access denied during a direct stack probe, and no listeners were present on ports 3111, 54321, 54322 or 8899. Historical browser evidence remains documented below, but this current rerun is blocked. The test-wallet adapter remains distinct from actual Phantom extension acceptance.
+- The mobile overflow assertion has been added but could not be executed while the local services are unavailable.
+- Production migration-by-migration reconciliation remains blocked because there is no authenticated read-only production session in this environment and the migration history relation is absent. No live migration or history change occurred.
+- The current `npm.cmd audit --json` attempt failed because the registry audit endpoint was unreachable. No package upgrade was made. The earlier recorded four moderate, zero high/critical advisory result remains the most recent successful registry evidence.
+- No provider quality or latency benchmark has been run. Pricing/model capabilities in `AI_PROVIDER_COMPARISON.md` are a date-stamped research snapshot. No private project data was sent externally and no paid API call was activated.

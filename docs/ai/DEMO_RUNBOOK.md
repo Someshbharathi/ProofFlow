@@ -1,12 +1,12 @@
 # End-to-end demonstration runbook
 
-Updated: 2026-12-15 (Asia/Kolkata)
+Updated: 2026-12-16 (Asia/Kolkata)
 
 ## Verified limits
 
 - Authentication, project/milestone workflows, deliverable submission/review, wallet ownership verification, and read-only Devnet balance paths have code in the repository. Provider configuration and production behavior still need an authenticated end-to-end run.
 - Local Supabase migrations and pgTAP schema regression checks pass on the isolated WSL database. Production schema/history has not been reconciled and no live migration is authorized.
-- Client project details now include local-only escrow transaction construction, wallet signing/submission, and finalized chain/database reconciliation. The current validator run did not ingest test transactions, so the flow is not end-to-end verified and must not be demonstrated as a successful settlement.
+- Client project details include local-only transaction construction, wallet signing/submission and finalized chain/database reconciliation. The automated browser test previously completed that flow with synthetic users and test wallets. Repeat acceptance is pending because this workspace cannot currently reach its WSL-hosted disposable services.
 - Main dashboard sample financial values are explicitly labeled demo/illustrative.
 
 ## Safe demo sequence
@@ -28,6 +28,48 @@ Updated: 2026-12-15 (Asia/Kolkata)
 - Any UI error state or unsupported provider configuration encountered.
 
 Never use production user records, production migration credentials, a production wallet, or live settlement for this demonstration without separate approval.
+
+## Reproducible hackathon demonstration
+
+### Sample project
+
+- Client account label: `Local Client <random suffix>`
+- Freelancer account label: `Local Freelancer <random suffix>`
+- Project: **Accessible product launch page for a local ceramics studio**
+- Brief: build a clear hero, product highlights, mobile layout, keyboard navigation, and a contact section.
+- Milestone: **Accessible responsive launch page**, allocated 0.01 SOL in the local acceptance flow.
+- Sample submission: a responsive mobile page with keyboard navigation, visible focus states, product highlights, and a contact section.
+- These accounts are generated with random `.example.invalid` email addresses and high-entropy temporary passwords by `tests/browser/escrow-acceptance.spec.ts`. The test-only wallet adapter holds ephemeral keys in the Playwright process. It does not test the Phantom extension.
+
+### Setup and repeat
+
+1. Start only the named disposable `ProofFlowMvp` Supabase stack and the escrow local validator. Confirm the Supabase API, app and validator use loopback URLs. The acceptance runner refuses non-loopback Supabase/validator settings and blocks external browser requests.
+2. Ensure the disposable stack has its generated runtime settings under ignored `supabase/.temp/flow-mvp/` and local-only attestor under `supabase/.temp/flow-mvp/keys/`. Do not read `.env.local` for this flow and do not copy generated keys into docs or shell history.
+3. Run `scripts/run-local-browser-acceptance.ps1`. It loads disposable credentials into its process, starts Next on port 3111, runs the full Playwright suite and leaves screenshots under ignored `test-results/`.
+4. The full test creates unique synthetic accounts, verifies wallet ownership, creates the sample project and assignment, initializes and funds an escrow on the loopback validator, submits the sample deliverable, runs the deterministic checklist, records Client review, releases the approved milestone, and checks finalized database transaction rows and accounting.
+5. Present deterministic evaluation as local text matching, not an AI model. Present the wallet as a test adapter, not Phantom. Present signatures as local-validator evidence, not Devnet or Mainnet transactions.
+
+### Reset and recovery
+
+- A normal repeat creates new accounts and projects. Existing synthetic rows and validator history remain in the disposable stack. Test titles are distinct and timestamp-free random suffixes avoid collision.
+- Do not reset only the database while retaining the validator ledger, or reset only the validator while retaining database escrow state. That creates inconsistent synthetic state.
+- For a clean-room reset, stop and recreate the disposable `ProofFlowMvp` stack and its paired disposable validator using the local setup procedure that created them, then apply repository migrations only to that local stack. Verify the Supabase and validator endpoints are loopback before starting the app. This reset is scoped to the disposable stack and its local test ledger. Never apply these reset steps to a linked or production project.
+- If the full payment journey completed but the UI session ended before reconciliation, reopen the same synthetic Client project, confirm the saved signature appears, and use **Retry reconciliation**. Do not initialize, deposit or release again while a transaction signature is awaiting reconciliation.
+- `tests/browser/00-local-escrow-recovery.spec.ts` separately verifies recovery of an already-finalized, unfunded synthetic initialization when such an item exists.
+
+### Demo script and contingency plan
+
+1. Introduce the Client and Freelancer as synthetic local accounts and show their different workflow views.
+2. Create the ceramics-studio project, assign the Freelancer, and accept the invitation.
+3. Verify both test wallet identities. Explain that the challenge proves key control for the supplied address and does not prove a production wallet or cluster.
+4. Initialize and fund the local escrow. Show the pending/confirmed card and explain that only finalized chain state plus matching database reconciliation counts as settlement.
+5. Submit the deliverable, run the deterministic requirement checklist, and explain that a human Client decides whether to approve.
+6. Approve the milestone, sign the release with the Client test wallet, then show the finalized escrow totals and the separate project workflow status.
+7. Close by stating that refund/dispute/recovery instructions, production migration reconciliation, real Phantom acceptance and public-chain deployment are outside this demonstration.
+
+- **Internet outage:** the browser acceptance runner blocks non-local requests, including Devnet balance lookup. Continue only if local Supabase and validator are already healthy. Use captured screenshots as labeled prior local evidence if local dependencies are unavailable. Never imply an external service or AI was tested.
+- **RPC failure:** stop before a second transaction. Preserve the returned signature and use status/reconciliation checks. If finality cannot be established, label the transaction pending and do not claim payment completed.
+- **AI provider failure:** no external provider is configured. The local deterministic checklist remains available and clearly labeled. If the evaluator itself fails, continue the human review path without claiming AI output.
 
 ## Verified service-level settlement — 2026-12-14
 

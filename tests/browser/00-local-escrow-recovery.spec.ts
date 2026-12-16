@@ -77,6 +77,7 @@ test("reconciles a previously confirmed synthetic local initialization after bro
     await expect(page).toHaveURL(/\/client\/dashboard$/);
     await page.goto(`${baseURL}/client/dashboard/projects/${recoverable.id}`);
     await expect(page.getByLabel("Escrow status").getByRole("heading", { name: "Transaction confirmed" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Initialize local escrow" })).toBeDisabled();
     await page.getByRole("button", { name: "Retry reconciliation" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Transaction finalized and reconciled with the local database." })).toBeVisible({ timeout: 30_000 });
 

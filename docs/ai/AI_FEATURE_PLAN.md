@@ -1,6 +1,6 @@
 # AI feature plan
 
-Updated: 2026-12-14 (Asia/Kolkata)
+Updated: 2026-12-16 (Asia/Kolkata)
 
 ## Current status
 
@@ -24,3 +24,15 @@ AI features are not implemented. Dashboard labels and sample values are illustra
 5. Demonstrate that the assistant drafts or explains only and cannot call privileged workflow or chain methods.
 
 No provider selection, data-sharing approval, or user-facing AI claim is implied by this plan.
+
+## Provider-neutral evaluation boundary prepared
+
+`src/lib/ai/evaluation-architecture.ts` now defines a provider-neutral request/result contract and `EvaluationProvider` interface. Requests are bounded by count and text length. The prompt places requirements and submission notes in JSON as untrusted data and instructs a model to ignore instructions embedded in project content. Provider outputs are checked for exact input requirements, bounded scores and text, exact evidence from the submitted note, feedback grounded in the note or requirement, quality concerns with cited note evidence, a source-grounded summary, and allowed fields. The orchestration wrapper applies a timeout and returns safe, typed provider errors. No provider adapter or key is configured.
+
+The local authenticated deterministic evaluator remains the active fallback and is explicitly labelled as a text heuristic. Its API remains production-disabled and now uses a process-local per-user limit of five requests per minute. This limiter is not production-grade. A production route needs shared rate limiting and separate data-sharing, retention, budget, region and user-notice approval.
+
+An `EvaluationHistoryStore` boundary is defined for content-free audit events. No evaluation history table or durable persistence is implemented. A storage migration must follow an approved data-retention decision and the normal local regression gates.
+
+Automated mocked tests cover validation, injection-bearing text, output schema/business-rule checks, evidence grounding, provider timeout, safe provider failures, and request limits. They do not show that prompt injection can be eliminated or establish model quality. Security review and a curated human-reviewed benchmark remain necessary.
+
+See `AI_PROVIDER_COMPARISON.md` for dated pricing and provider research. The current recommendation is a future synthetic/opt-in benchmark of OpenAI GPT-6 Luna and Anthropic Claude Haiku 5.5. No external model call was made as part of this work.

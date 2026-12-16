@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readBoundedJson } from "@/lib/http/bounded-json";
 import { deterministicDeliverableEvaluator, extractEvaluationRequirements } from "@/lib/ai/deliverable-evaluation";
+import { InMemoryEvaluationRateLimiter } from "@/lib/ai/evaluation-architecture";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const evaluationRateLimiter = new InMemoryEvaluationRateLimiter(5, 60_000);
 
 function sameOrigin(request: NextRequest): boolean {
   const origin = request.headers.get("origin");
@@ -30,6 +32,13 @@ export async function POST(request: NextRequest) {
   if (!supabase) return NextResponse.json({ error: "Authentication service is unavailable." }, { status: 503 });
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  const rateLimit = evaluationRateLimiter.consume(user.id);
+  if (!rateLimit.allowed) {
+    return NextResponse.json({ error: "Too many evaluation requests. Wait briefly and try again." }, {
+      status: 429,
+      headers: { "retry-after": String(rateLimit.retryAfterSeconds) },
+    });
+  }
 
   // All reads use this user's RLS-bound client. No service role, provider key,
   // file contents, or external AI provider is used by this local adapter.

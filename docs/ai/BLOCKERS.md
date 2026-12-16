@@ -54,3 +54,10 @@
 - Automated local browser acceptance is established. Real Phantom extension acceptance remains unverified; tested wallet signatures used an ephemeral Playwright adapter and the Devnet RPC request was blocked.
 - The complete UI payment flow reached finality and reconciliation. Its test runner first failed only at the wrong expectation that escrow release marks the independent project workflow completed. Read-only DB/validator evidence confirms workflow `in_progress`, escrow `completed`, and milestone payment `released`; the assertion is corrected and the settlement was not resubmitted.
 - One earlier initialized-but-unreconciled local escrow was recovered using its existing finalized signature, with zero deposit/release. No second chain transaction was sent. Production migration history/schema reconciliation remains blocked; no live migration or history change was attempted.
+
+## Current Phase 2 continuation blockers — 2026-12-16
+
+- The full Playwright settlement rerun could not start because the isolated Supabase runtime emitter uses WSL and the current Windows environment denies WSL access. The local Supabase and validator ports were not listening. Historical successful browser settlement evidence remains in `DEMO_RUNBOOK.md`; this does not satisfy the requested fresh rerun.
+- Production reconciliation remains read-only and incomplete. The production migration-history relation is absent and no authenticated read-only Dashboard/SQL session is attached. No production query result was available during this continuation, and no history baseline is inferred.
+- The npm audit endpoint failed to respond. The prior successful audit is retained as historical evidence and must be refreshed when the registry becomes available.
+- External AI provider activation remains blocked pending supervisor approval of data fields, privacy/retention terms, region, disclosure, budget and rate limits. No provider was contacted. Latency and quality measurements remain pending a synthetic, human-reviewed benchmark.

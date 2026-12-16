@@ -224,3 +224,34 @@ At recovery, existing code edits were the three API routes, escrow chain decoder
 
 - The user’s Phase 2 request was cut off during Workstream B after “Interrupted transaction…”. Complete all visible UX items, then continue the remaining scope when supplied.
 - Real Phantom extension verification and production migration reconciliation remain unverified/blocked. No live database, production migration history, or remote chain was modified.
+
+## Current handoff — Phase 2 continuation — 2026-12-16
+
+### Current worktree findings
+
+- Branch head at task start was `d5e7c51` on `development/proofflow-mvp`; the worktree was clean. The current task changes are local and not committed yet.
+- A fresh browser acceptance attempt used `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-local-browser-acceptance.ps1`. It stopped before starting Next because the WSL runtime emitter could not read settings. A direct WSL port probe returned `Wsl/E_ACCESSDENIED`; no listeners were found on ports 3111, 54321, 54322 or 8899. No account or transaction was created by this attempt.
+- `npm.cmd audit --json` failed at the npm registry audit endpoint and npm could not write its user-cache log. This is not a clean current audit result.
+
+### Implementation in the current milestone
+
+- `src/lib/ai/evaluation-architecture.ts` provides a provider interface, request/output schemas and checks, a prompt boundary for untrusted text, exact source evidence requirements, timeouts, safe errors, a local in-memory limiter, and a minimal content-free audit-history interface. The authenticated route still uses the deterministic fallback, and the route is disabled in production.
+- `src/components/escrow/local-escrow-actions.tsx` prevents another on-chain action while a saved public signature is pending and clears the signature only after a finalized failure or successful reconciliation.
+- Freelancer and Client milestone review errors are translated into action-oriented text. Their allocation copy reflects that funding is a separate escrow state.
+- Browser regression specs now assert duplicate prevention and a 390px mobile width. The main flow has realistic synthetic project content. These browser changes have not run in this environment.
+- Added `docs/ai/AI_PROVIDER_COMPARISON.md`. The paid-model comparison is dated and no model quality/latency benchmark is claimed. Added the detailed lifecycle matrix and grouped approval request to `SUPERVISOR_DECISIONS.md`. Expanded `DEMO_RUNBOOK.md` with sample project, run instructions, reset boundary and contingencies.
+
+### Current validation evidence
+
+- `npm.cmd run test`: 46 passed, 0 failed.
+- `npm.cmd run typecheck`: passed after the Node-compatible class constructor correction.
+- `npm.cmd run validate` passed after the correction. It completed typecheck, ESLint, 46 tests and optimized production build. Node experimental type-stripping/module warnings remain visible.
+- Full Playwright acceptance, mobile browser assertion, local pgTAP, Rust/Anchor suites and current npm audit have not been rerun in this environment.
+- No production database, public chain, paid AI service or external provider was contacted.
+
+### Remaining
+
+1. Restore access to the disposable local WSL stack, then rerun the complete browser suite with the corrected project status assertion and inspect the finalized database/validator accounting. Do not call the Playwright adapter real Phantom acceptance.
+2. The full validation, staged diff check and staged-file secret scan have passed. Commit the reviewed milestone and retry the remote ref check when GitHub connectivity returns.
+3. Refresh `npm audit` when registry access returns.
+4. Keep production reconciliation blocked until authenticated read-only access is available. Keep lifecycle implementation and external AI activation pending approval.

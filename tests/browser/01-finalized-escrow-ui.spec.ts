@@ -27,7 +27,7 @@ test("shows reconciled payment status without stale unfunded project copy", asyn
   const passwordUpdate = await admin.auth.admin.updateUserById(project.client_id, { password: temporaryPassword });
   if (passwordUpdate.error) throw new Error("The synthetic Client could not be prepared for read-only UI verification.");
 
-  const context = await browser.newContext();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   await context.route("**/*", async route => {
     const url = new URL(route.request().url());
@@ -50,7 +50,9 @@ test("shows reconciled payment status without stale unfunded project copy", asyn
     await expect(page.getByText("Project budget and milestone amounts are planning records. Client-authorized escrow deposits and payment releases are tracked separately from project approval.")).toBeVisible();
     await expect(page.getByText("planned allocation")).toBeVisible();
     await expect(page.getByText("This project record is not an escrow. No SOL has been deposited, reserved or transferred.")).toHaveCount(0);
-    await page.screenshot({ path: "test-results/finalized-escrow-recovered.png", fullPage: true });
+    const horizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(horizontalOverflow, "the completed escrow view should fit a 390px mobile viewport").toBe(false);
+    await page.screenshot({ path: "test-results/finalized-escrow-mobile.png", fullPage: true });
   } finally {
     await context.close();
   }

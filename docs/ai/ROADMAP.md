@@ -24,3 +24,19 @@ Updated: 2026-12-15 (Asia/Kolkata)
 4. **Live AI provider:** architecture planning exists; no provider, external data sharing or AI-backed decision path is configured.
 
 Keep local test settlement clearly separated from production, public-chain deployment and actual payment. Do not weaken RLS or signer requirements to clear a blocked item.
+
+## Phase 2 continuation update — 2026-12-16
+
+### Completed locally, pending milestone review
+
+1. **Interrupted escrow transaction handling:** local action controls now block duplicate init/deposit/release while a submitted signature awaits reconciliation. Only verified finalized reconciliation success or failure clears the pending signature. Added browser regression coverage for a recoverable initialization.
+2. **UX consistency and clarity:** the Client and Freelancer review surfaces use planned-allocation language with funding tracked separately. Workflow/database errors are translated into user-oriented guidance. The full local acceptance test data now describes a realistic sample project and deliverable.
+3. **AI evaluation architecture:** a provider-neutral interface, bounds, prompt-injection resistance guidance, structured result validation, evidence checks, timeout, safe error path, process-local rate limit, and history-store interface are implemented with mocked tests. The deterministic evaluator remains the active fallback. No provider is configured or called.
+4. **Approval and demo material:** a lifecycle decision matrix and grouped supervisor request are in `SUPERVISOR_DECISIONS.md`. Provider research is in `AI_PROVIDER_COMPARISON.md`. The runbook includes sample work, test account generation, repeat steps, coordinated disposable reset guidance, demo script and outage contingencies.
+
+### Validation and active blockers
+
+- Latest `npm.cmd run validate` passed typecheck, ESLint, 46 tests and optimized production build. Node experimental type-stripping and module warnings remain visible.
+- The corrected full Playwright settlement test has not been rerun because WSL access was denied and its isolated Supabase/validator ports were not listening. A mobile viewport assertion is added but not executed. See `BLOCKERS.md`.
+- Production per-migration reconciliation is still blocked by unavailable authenticated read-only access and absent migration history. No migration or history change occurred.
+- Registry audit refresh failed. No dependency changed. External AI provider evaluation and data transmission remain unapproved.
