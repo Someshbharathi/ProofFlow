@@ -2,6 +2,8 @@
 
 ## Phase 3 design handoff — 2026-12-17
 
+Design milestone `e711b0243b19ab92784341e9df4589698ab286a5` passed the staged diff and credential checks. The first documentation check flagged an implicit panel size. After explicitly requiring three distinct arbiters, all eight documents, 22 local links and the source-constant checks passed. The Anchor tree and application lockfile match the Phase 2 baseline. GitHub verified the normal push to `development/proofflow-mvp` at that exact hash, with no divergence and unchanged main. This record follows that push.
+
 Commit `561b51b03b860f3c9cfb528740228ead055d5794` passed implementation validation below, staged review and credential scanning. Normal push to `development/proofflow-mvp` was verified against the identical GitHub hash, 0 ahead and 0 behind. Main remained at `feaace6`.
 
 The [approval ballot](SUPERVISOR_DECISIONS.md) links the lifecycle and wallet specifications. Checked the signer, PDA and rotation assumptions against the Anchor source, UI restrictions and DB program ID constraint. Verified offline CLI help for deployment, show, dump, balance and genesis commands. No deployment or wallet interaction took place. npm metadata confirmed jayson 4.3.0 is the latest 4.x. Keep the SDK pinned to the current lockfile. Continue with the gated approvals and read-only schema comparison when access exists.
