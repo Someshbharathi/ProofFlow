@@ -1,5 +1,14 @@
 # Engineering handoff
 
+## Phase 3 engineering handoff — 2026-12-17
+
+Started clean on `development/proofflow-mvp` at `2831794`. All Phase 2 evidence below is historical.
+
+- Applied only `202612170001_evaluation_history.sql` to the original isolated stack `c750752f`. PowerShell initially stopped on CLI status output. Rechecked the ledger before resuming. A pgTAP quoting error was corrected and `test-db.sh` passed 49/49. No credential, volume, authority or production change.
+- `scripts/run-local-browser-acceptance.ps1` passed 4/4 in 2.9 minutes with a Playwright adapter. Verified known-signature recovery without injected storage, private persisted checks after reload, denial of cross-reviewer reads and forged writes, scratchpad clearing and notification keyboard handling. Release stayed blocked after evaluation until Client approval. Final slots were 195953, 195990 and 196053. Balance delta was 10,000,000 test lamports. Screenshots and public receipts are under ignored `test-results/`.
+- `npm.cmd run validate` passed typecheck, ESLint, 57 tests and optimized build with the existing Node warnings. The local checklist baseline matched 17/20 draft labels. There was no OpenAI request. See `AI_FEATURE_PLAN.md` for the disabled pilot and `BLOCKERS.md` for SDK compatibility.
+- The first local inventory attempt used multiple statements unsupported by CLI prepared queries. The single SELECT with `--read-only` returned 556 local fingerprints. No production access, live SQL, interactive Computer Use or public-chain activity.
+
 ## Latest handoff — 2026-12-17 (Asia/Kolkata)
 
 Earlier entries below are chronological history. This section supersedes outstanding local recovery and push notes.

@@ -1,5 +1,6 @@
 "use client";
 
+import { ReviewTools } from "./review-tools";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Clock3, ExternalLink, FileUp, LoaderCircle, RotateCcw, ShieldCheck, Play } from "lucide-react";
@@ -104,33 +105,6 @@ export function ClientMilestoneReviewList({ reviews, error }: { reviews: ClientM
   return <div className="space-y-3">{reviews.map(review => <ClientReviewCard key={review.id} review={review} />)}</div>;
 }
 
-type LocalChecklistResult = { provider: "deterministic-test"; advisoryOnly: true; requirements: Array<{ requirement: string; coverage: number; status: "covered" | "partial" | "missing" }>; missingRequirements: string[]; qualityConcerns: string[]; summary: string };
-
-function LocalEvaluation({ submissionId }: { submissionId: string }) {
-  const [result, setResult] = useState<LocalChecklistResult | null>(null);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function evaluate() {
-    setBusy(true); setError("");
-    try {
-      const response = await fetch("/api/ai/evaluate-deliverable", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ submissionId }),
-      });
-      const payload = await response.json() as { evaluation?: LocalChecklistResult; error?: string };
-      if (!response.ok || !payload.evaluation) throw new Error(payload.error ?? "The local checklist could not run.");
-      setResult(payload.evaluation);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The local checklist could not run.");
-    } finally { setBusy(false); }
-  }
-  return <section className="mt-3 rounded-xl border border-violet-300/10 bg-violet-300/[.025] p-3" aria-label="Local advisory checklist">
-    <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[9px] font-medium text-violet-100">Local requirement checklist</p><p className="mt-1 text-[8px] text-slate-500">Deterministic text matching; advisory only.</p></div><button type="button" disabled={busy} onClick={() => void evaluate()} className="rounded-lg border border-violet-200/15 px-2.5 py-1.5 text-[8px] text-violet-100 hover:bg-violet-200/[.06] disabled:opacity-50">{busy ? "Checking…" : result ? "Run again" : "Run checklist"}</button></div>
-    {error && <p role="alert" className="mt-2 text-[9px] text-rose-200">{error}</p>}
-    {result && <div className="mt-3 space-y-2"><p className="text-[9px] text-slate-300">{result.summary}</p>{result.requirements.map(item => <div key={item.requirement} className="flex items-start justify-between gap-3 text-[8px]"><span className="text-slate-400">{item.requirement}</span><span className={item.status === "covered" ? "text-emerald-200" : "text-amber-200"}>{item.status} · {Math.round(item.coverage * 100)}%</span></div>)}{result.qualityConcerns.map(item => <p key={item} className="text-[8px] text-amber-200">{item}</p>)}<p className="text-[8px] text-slate-500">Local deterministic test provider. This does not approve the submission or authorize payment.</p></div>}
-  </section>;
-}
-
 function ClientReviewCard({ review }: { review: ClientMilestoneReview }) {
   const router = useRouter(); const [feedback, setFeedback] = useState(""); const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
   async function decide(decision: "approve" | "request_revision") {
@@ -141,5 +115,5 @@ function ClientReviewCard({ review }: { review: ClientMilestoneReview }) {
     if (rpcError) setError(workflowErrorMessage(rpcError.code, "The review could not be saved. Refresh the page and try again.")); else router.refresh();
     setBusy(false);
   }
-  return <Panel><div className="flex flex-wrap items-start gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-xl bg-amber-300/[.08] text-amber-200"><FileUp size={15} /></span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h2 className="text-[11px] font-medium">{review.milestone.title}</h2><StatusBadge status="submitted" /></div><p className="mt-1 text-[9px] text-slate-500">{review.project.title} · Version {review.version_number} · {formatProjectDate(review.submitted_at.slice(0, 10))}</p></div><p className="text-[10px] font-medium text-slate-200">{formatSol(review.milestone.amount)}<span className="ml-1 block text-right text-[8px] font-normal text-slate-600">planned allocation</span></p></div><p className="mt-3 whitespace-pre-wrap text-[10px] leading-5 text-slate-300">{review.note}</p><div className="mt-3 flex flex-wrap gap-2">{review.external_url && <a href={review.external_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-white/[.08] px-2.5 py-1.5 text-[9px] text-violet-200 hover:text-white">Open link <ExternalLink size={10} /></a>}{review.files.map(file => <SignedFileLink key={file.id} path={file.object_path} name={file.file_name} />)}</div><SubmissionHistory submissions={(review.history ?? []).filter(version => version.id !== review.id)} /><LocalEvaluation submissionId={review.id} /><label className="mt-3 block text-[9px] text-slate-400">Feedback · required for revision requests<textarea maxLength={5000} value={feedback} onChange={event => setFeedback(event.target.value)} rows={3} className="auth-input mt-1.5 h-auto min-h-20 resize-y py-2.5 text-[10px]" placeholder="Explain what needs changing." /></label>{error && <div className="mt-3"><ErrorText>{error}</ErrorText></div>}<div className="mt-3 flex flex-wrap justify-end gap-2"><button type="button" disabled={busy} onClick={() => void decide("request_revision")} className="inline-flex items-center gap-1.5 rounded-lg border border-white/[.09] px-3 py-2 text-[9px] text-slate-300 transition hover:border-amber-300/20 hover:text-amber-100 disabled:opacity-50"><RotateCcw size={12} />Request revision</button><button type="button" disabled={busy} onClick={() => void decide("approve")} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-300/[.1] px-3 py-2 text-[9px] text-emerald-100 transition hover:bg-emerald-300/[.16] disabled:opacity-50"><Check size={12} />Approve milestone</button></div><p className="mt-2 text-right text-[8px] text-slate-600">Approval records review only; no SOL is released.</p></Panel>;
+  return <Panel><div className="flex flex-wrap items-start gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-xl bg-amber-300/[.08] text-amber-200"><FileUp size={15} /></span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h2 className="text-[11px] font-medium">{review.milestone.title}</h2><StatusBadge status="submitted" /></div><p className="mt-1 text-[9px] text-slate-500">{review.project.title} · Version {review.version_number} · {formatProjectDate(review.submitted_at.slice(0, 10))}</p></div><p className="text-[10px] font-medium text-slate-200">{formatSol(review.milestone.amount)}<span className="ml-1 block text-right text-[8px] font-normal text-slate-600">planned allocation</span></p></div><p className="mt-3 whitespace-pre-wrap text-[10px] leading-5 text-slate-300">{review.note}</p><div className="mt-3 flex flex-wrap gap-2">{review.external_url && <a href={review.external_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-white/[.08] px-2.5 py-1.5 text-[9px] text-violet-200 hover:text-white">Open link <ExternalLink size={10} /></a>}{review.files.map(file => <SignedFileLink key={file.id} path={file.object_path} name={file.file_name} />)}</div><SubmissionHistory submissions={(review.history ?? []).filter(version => version.id !== review.id)} />{process.env.NODE_ENV !== "production" && <ReviewTools submissionId={review.id} />}<label className="mt-3 block text-[9px] text-slate-400">Feedback · required for revision requests<textarea maxLength={5000} value={feedback} onChange={event => setFeedback(event.target.value)} rows={3} className="auth-input mt-1.5 h-auto min-h-20 resize-y py-2.5 text-[10px]" placeholder="Explain what needs changing." /></label>{error && <div className="mt-3"><ErrorText>{error}</ErrorText></div>}<div className="mt-3 flex flex-wrap justify-end gap-2"><button type="button" disabled={busy} onClick={() => void decide("request_revision")} className="inline-flex items-center gap-1.5 rounded-lg border border-white/[.09] px-3 py-2 text-[9px] text-slate-300 transition hover:border-amber-300/20 hover:text-amber-100 disabled:opacity-50"><RotateCcw size={12} />Request revision</button><button type="button" disabled={busy} onClick={() => void decide("approve")} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-300/[.1] px-3 py-2 text-[9px] text-emerald-100 transition hover:bg-emerald-300/[.16] disabled:opacity-50"><Check size={12} />Approve milestone</button></div><p className="mt-2 text-right text-[8px] text-slate-600">Approval records review only; no SOL is released.</p></Panel>;
 }

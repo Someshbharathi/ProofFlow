@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readBoundedJson } from "@/lib/http/bounded-json";
-import { deterministicDeliverableEvaluator, extractEvaluationRequirements } from "@/lib/ai/deliverable-evaluation";
+import { evaluateAdvisory } from "@/lib/ai/advisory";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { extractEvaluationRequirements } from "@/lib/ai/deliverable-evaluation";
 import { InMemoryEvaluationRateLimiter } from "@/lib/ai/evaluation-architecture";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,7 +17,7 @@ function sameOrigin(request: NextRequest): boolean {
 }
 
 export async function POST(request: NextRequest) {
-  if (process.env.NODE_ENV === "production") return NextResponse.json({ error: "The local evaluation provider is disabled in production." }, { status: 404 });
+  if (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") !== "http://127.0.0.1:56321") return NextResponse.json({ error: "The local evaluation provider is disabled in production." }, { status: 404 });
   if (!sameOrigin(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   if (request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
     return NextResponse.json({ error: "Content-Type must be application/json." }, { status: 415 });
@@ -40,13 +42,16 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  // All reads use this user's RLS-bound client. No service role, provider key,
-  // file contents, or external AI provider is used by this local adapter.
+  // Read project text only through the authenticated participant's RLS policies.
   const { data: submission, error: submissionError } = await supabase.from("milestone_submissions")
-    .select("id,project_id,milestone_id,note")
+    .select("id,project_id,milestone_id,note,freelancer_id")
     .eq("id", (body as { submissionId: string }).submissionId)
     .maybeSingle();
   if (submissionError || !submission) return NextResponse.json({ error: "Submission was not found or is not available to this account." }, { status: 404 });
+  const { data: project } = await supabase.from("projects").select("client_id").eq("id", submission.project_id).maybeSingle();
+  if (!project || ![project.client_id, submission.freelancer_id].includes(user.id)) {
+    return NextResponse.json({ error: "Only project participants can evaluate this submission." }, { status: 403 });
+  }
   const { data: milestone, error: milestoneError } = await supabase.from("project_milestones")
     .select("title,description")
     .eq("id", submission.milestone_id)
@@ -54,14 +59,29 @@ export async function POST(request: NextRequest) {
     .maybeSingle();
   if (milestoneError || !milestone) return NextResponse.json({ error: "Milestone requirements are not available." }, { status: 404 });
 
-  const evaluation = deterministicDeliverableEvaluator.evaluate({
-    requirements: extractEvaluationRequirements(milestone.description),
-    submissionNote: submission.note,
-  });
-  return NextResponse.json({
-    submissionId: submission.id,
-    milestoneTitle: milestone.title,
-    evaluation,
-    notice: "Deterministic local text heuristic only. This is advisory, is not an AI model, and does not approve work or authorize payment.",
-  });
+  // Project text is never eligible for the synthetic provider pilot.
+  try {
+    const { outcome, evaluation } = await evaluateAdvisory({
+      requirements: extractEvaluationRequirements(milestone.description),
+      submissionNote: submission.note,
+    }, undefined, request.signal);
+
+    const { error } = await createAdminClient().rpc("record_advisory_evaluation", {
+      p_reviewer: user.id, p_submission: submission.id, p_provider: evaluation.provider,
+      p_outcome: outcome, p_requirements: evaluation.requirements.length,
+      p_covered: evaluation.requirements.filter(item => item.status === "covered").length,
+    });
+    if (error?.code === "P0429") {
+      return NextResponse.json({ error: "Evaluation limit reached. Wait a minute." }, {
+        status: 429, headers: { "Retry-After": "60" },
+      });
+    }
+    if (error) throw new Error("History unavailable");
+    return NextResponse.json({
+      submissionId: submission.id, milestoneTitle: milestone.title, evaluation, outcome,
+      notice: "Local deterministic checklist. Only the Client can approve work and authorize payments.",
+    }, { headers: { "Cache-Control": "private, no-store" } });
+  } catch {
+    return NextResponse.json({ error: "Checklist or history unavailable. Human review is still available." }, { status: 503 });
+  }
 }

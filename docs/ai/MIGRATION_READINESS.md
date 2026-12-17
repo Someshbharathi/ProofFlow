@@ -2,6 +2,14 @@
 
 Updated: 2026-12-14 (Asia/Kolkata)
 
+## Phase 3 read-only inventory — 2026-12-17
+
+Run the single SELECT in `supabase/preflight/phase3_catalog_inventory.sql` through a verified read-only session. For the disposable reference use `supabase db query --stack c750752f --read-only --file supabase/preflight/phase3_catalog_inventory.sql -o json` in WSL with native stacks enabled. The reference returned 556 fingerprints after ten migrations. A local count does not imply production parity.
+
+With authenticated access, verify the intended project, PostgreSQL major, session search path and metadata visibility first. Compare by kind and object name, then fingerprint. Report missing, extra and changed objects. Review differing definitions and ACLs privately, including default privileges, role inheritance, extension objects, owner, ordering differences and effective grants. Check the private storage bucket and policies, Auth trigger, functions, RLS, constraints and index validity. Classify hidden metadata as unknown. Separately inspect the history relation only if present and readable. Compare final effects against each file in order, including replaced functions and the LEAST correction. Account for non-schema effects and ambiguous partial matches. The new tenth file adds the private history table, two indexes, policy, constraints, grants and writer RPC. It has only been applied locally.
+
+Production has no new evidence. Retain the earlier unverified baseline and require separate approval for any history or schema change.
+
 ## Decision and current gate
 
 The supervisor approved the official Supabase CLI as ProofFlow's authoritative migration mechanism going forward. The project now has exact dev dependency `supabase@3.6.0` and the official local config `supabase/config.jsonc`. PostgreSQL major version 17 matches the verified production server 17.11. Migrations are enabled; seed loading is disabled because the repository has no seed script.

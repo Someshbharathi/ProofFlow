@@ -1,10 +1,26 @@
 # AI feature plan
 
-Updated: 2026-12-16 (Asia/Kolkata)
+Updated: 2026-12-17 (Asia/Kolkata)
 
 ## Current status
 
 The local checklist is deterministic. External AI is disabled. Dashboard labels and sample values are illustrative. No model provider, API key, retrieval store, or production AI behavior has been verified.
+
+## Phase 3 operating boundary
+
+The authenticated local project endpoint accepts only a submission UUID in a 1 KiB same-origin POST. It checks the loopback stack, participant identity and RLS before reading the note. It always uses the local checklist. Only the content-free writer receives service-role privileges. `evaluation_history` stores event, reviewer and submission IDs, provider, outcome, requirement count, covered count and timestamp. Reviewer-only RLS also requires current submission visibility. Five writes per reviewer per rolling minute are serialized in PostgreSQL, alongside the process throttle. History follows reviewer or submission deletion. There is no scheduled retention purge. Set retention before production. The last five checks are shown during review. Manual review remains available on failure.
+
+The separate Node command `scripts/ai/benchmark.mjs` imports no project data. The only network path is gated by the null reviewed approval record in `scripts/ai/pilot.mjs`. Environment variables and CLI arguments alone cannot unlock it. No paid account or key is configured. After explicit approval and review of the frozen cases, scope an approval to one synthetic run, accepted privacy terms and $0.05. Inject `OPENAI_API_KEY`, `PROOFFLOW_AI_PROVIDER=openai` and `PROOFFLOW_AI_MODEL=gpt-6-luna` into that isolated process only. Never use a public prefix, the browser or a committed file.
+
+A future approved `npm.cmd run benchmark:ai -- --pilot` first checks [account model access](https://developers.openai.com/api/reference/resources/models/methods/retrieve) with an eight-second timeout. It reserves a single exclusive run ticket before any completion. No ticket reset or rerun is authorized. Use one designated host and a dedicated project. The local ticket cannot enforce a global multi-host quota. Recheck list prices and project access before approval.
+
+The [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) request uses a fixed HTTPS origin, no redirects, tools or retries, strict schema, `store: false`, at most 4 KiB of serialized input and 500 output tokens. It admits only the fixed synthetic prompts once each, at least 12.1 seconds apart. The application reserves $0.0025 before each attempt, even if it fails. The bounded reader caps JSON at 64 KiB. After 12 seconds, refusal, schema mismatch or ungrounded output, the advisory wrapper returns a labelled local fallback. Explicit cancellation stops the operation. An unavailable model case counts as a failure in metrics. Billing without reported usage is marked unknown. The cap is an application reservation using reviewed prices, not a billing guarantee.
+
+### Reproduced offline benchmark
+
+`npm.cmd run benchmark:ai` defaults to deterministic matching. On 2026-12-17 all 20 synthetic examples returned locally. Seventeen matched draft labels, macro F1 was 0.798, p50 was 0.016 ms and p95 was 0.19 ms for in-process scoring. Zero provider calls and $0 API cost. These microtimings exclude startup and network. Two humans still need to adjudicate coverage labels and evidence spans independently. Inspect all disagreements and unsupported claims. No external model quality, latency, reliability or cost was measured.
+
+## Historical design and remaining product work
 
 ## Proposed first release
 
@@ -31,7 +47,7 @@ No provider selection, data-sharing approval, or user-facing AI claim is implied
 
 The local authenticated deterministic evaluator remains the active fallback and is explicitly labelled as a text heuristic. Its API remains production-disabled and now uses a process-local per-user limit of five requests per minute. This limiter is not production-grade. A production route needs shared rate limiting and separate data-sharing, retention, budget, region and user-notice approval.
 
-An `EvaluationHistoryStore` boundary is defined for content-free audit events. No evaluation history table or durable persistence is implemented. A storage migration must follow an approved data-retention decision and the normal local regression gates.
+The original history interface described an early design. The current metadata table and access rules are documented above.
 
 Automated mocked tests cover validation, injection-bearing text, output schema/business-rule checks, evidence grounding, provider timeout, safe provider failures, and request limits. They do not show that prompt injection can be eliminated or establish model quality. Security review and a curated human-reviewed benchmark remain necessary.
 

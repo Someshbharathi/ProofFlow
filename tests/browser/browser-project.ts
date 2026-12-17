@@ -1,3 +1,4 @@
+import { createClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
 import { Connection, Keypair, LAMPORTS_PER_SOL, Transaction } from "@solana/web3.js";
 import nacl from "tweetnacl";
@@ -84,7 +85,23 @@ export async function initializeBrowserProject(browser: Browser, interrupt = fal
     if (interrupt) await client.route("**/api/escrow/reconcile", route => route.abort("failed"));
     await client.getByRole("button", { name: "Initialize local escrow" }).click();
     await expect(client.getByRole("status").filter({ hasText: interrupt ? "Settlement is unverified" : "awaiting finality" })).toBeVisible({ timeout: 90_000 });
-    return { client, freelancer, clientContext, freelancerContext, clientWallet, freelancerWallet, connection, projectId, projectTitle, projectUrl, unique };
+    // Keep credentials inside this fixture. The participant can see the submission,
+    // but cannot see the Client's private checks or forge a provider event.
+    const verifyHistoryPrivacy = async () => {
+      const db = createClient(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { error } = await db.auth.signInWithPassword({ email: freelancerEmail, password });
+      if (error) throw new Error("Local participant sign-in failed.");
+      const submission = await db.from("milestone_submissions").select("id").eq("project_id", projectId).single();
+      expect(submission.error).toBeNull();
+      const history = await db.from("evaluation_history").select("id").eq("submission_id", submission.data!.id);
+      expect(history.error).toBeNull();
+      expect(history.data).toEqual([]);
+      const forged = await db.from("evaluation_history").insert({ submission_id: submission.data!.id });
+      expect(forged.error?.code).toBe("42501");
+    };
+    return { verifyHistoryPrivacy, client, freelancer, clientContext, freelancerContext, clientWallet, freelancerWallet, connection, projectId, projectTitle, projectUrl, unique };
   } catch (error) {
     await Promise.all([clientContext.close(), freelancerContext.close()]);
     throw error;

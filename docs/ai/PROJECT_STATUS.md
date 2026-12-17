@@ -2,6 +2,12 @@
 
 Last updated on 2026-12-17 (Asia/Kolkata)
 
+## Phase 3 local implementation — 2026-12-17
+
+The local checklist now writes private summary counts for the reviewer. A separate Node pilot uses only the 20 fixed synthetic examples and is locked pending approval. The local baseline matched 17 draft labels. No external model has been measured. The release workflow remains independent.
+
+The recovered-signature form, draft-only dispute notes and notification menu passed local browser checks. The test wallet received 10,000,000 local lamports after human approval and finalized reconciliation. See [current demo](DEMO_RUNBOOK.md) and [pilot controls](AI_FEATURE_PLAN.md). Prior sections are historical.
+
 ## Phase 2 closure
 
 - Development branch synchronized through `b2c7969`, including `d4bd3eb` and `b6d6039`. See the latest handoff for subsequent commits.

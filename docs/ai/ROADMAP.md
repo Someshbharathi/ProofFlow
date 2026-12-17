@@ -2,6 +2,11 @@
 
 Updated: 2026-12-17 (Asia/Kolkata)
 
+## Phase 3 progress
+
+- Completed local evaluation metadata storage, reviewer RLS, synthetic-only transport and offline benchmark, recovery by public signature, a transient dispute draft and notification accessibility. PostgreSQL regression passed 49/49 and browser acceptance passed 4/4. The isolated SDK 3 typecheck failed, so the SDK is unchanged.
+- Pending approval are the external synthetic pilot, lifecycle implementation, real Phantom acceptance and public testing. The production object comparison requires a verified read-only session.
+
 ## Complete and verified locally
 
 1. **Local escrow service MVP:** disposable authenticated Client/Freelancer flow, wallet ownership challenges, assignment, escrow initialization, deposit, milestone submission/advisory evaluation/approval, release, finalized reconciliation, replay/idempotency and authorization failures passed in the local end-to-end harness. The transactions used only a loopback validator and synthetic accounts.

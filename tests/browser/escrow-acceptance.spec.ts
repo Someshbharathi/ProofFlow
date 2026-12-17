@@ -26,7 +26,7 @@ test("loopback same-origin wallet requests pass origin validation", async ({ pag
 test("local test-wallet client and freelancer journey finalizes and reconciles escrow", async ({ browser }) => {
   test.setTimeout(8 * 60 * 1000);
   const { client, freelancer, clientContext, freelancerContext, clientWallet, freelancerWallet,
-    connection, projectId, projectTitle, projectUrl, unique } = await initializeBrowserProject(browser);
+    connection, projectId, projectTitle, projectUrl, unique, verifyHistoryPrivacy } = await initializeBrowserProject(browser);
   try {
     await client.reload();
     await expect(client.getByLabel("Escrow status").getByRole("heading", { name: "Transaction confirmed" })).toBeVisible();
@@ -50,6 +50,22 @@ test("local test-wallet client and freelancer journey finalizes and reconciles e
     await expect(client.getByRole("heading", { name: "Accessible responsive launch page" })).toBeVisible();
     await client.getByRole("button", { name: "Run checklist" }).click();
     await expect(client.getByText("Local deterministic test provider. This does not approve the submission or authorize payment.")).toBeVisible();
+    await client.reload();
+    await client.getByText("Your last five checks").click();
+    await expect(client.getByText(/Local checklist · \d+\/\d+ covered/)).toBeVisible();
+    await verifyHistoryPrivacy();
+
+    await client.getByText("Prepare a dispute note · draft only").click();
+    const note = client.getByLabel(/Which requirement is in question/);
+    await note.fill("Check the keyboard focus order.");
+    await client.getByRole("button", { name: "Clear draft" }).click();
+    await expect(note).toHaveValue("");
+    const bell = client.getByRole("button", { name: /^Notifications/ });
+    await bell.click();
+    await expect(client.getByRole("region", { name: "Notifications" })).toBeVisible();
+    await client.keyboard.press("Escape");
+    await expect(bell).toBeFocused();
+    await expectReleaseDenied(client, projectId, 409);
     await client.getByRole("button", { name: "Approve milestone" }).click();
     await expect(client.getByText("Nothing awaiting review")).toBeVisible();
 

@@ -1,11 +1,11 @@
 begin;
 
-select plan(38);
+select plan(49);
 
 select is(
   (select count(*)::integer from supabase_migrations.schema_migrations),
-  9,
-  'all nine repository migrations are applied to the local database'
+  10,
+  'all ten repository migrations are applied to the local database'
 );
 
 select ok(
@@ -245,6 +245,26 @@ select ok(
   'public users and authenticated users cannot execute the reconciliation function'
 );
 
+select has_table('public', 'evaluation_history', 'advisory history exists');
+select ok((select relrowsecurity from pg_class where oid = 'public.evaluation_history'::regclass),
+  'history uses RLS');
+select ok(not has_table_privilege('anon','public.evaluation_history','SELECT'), 'anonymous history denied');
+select ok(has_table_privilege('authenticated','public.evaluation_history','SELECT'), 'reviewers can query history');
+select ok(not has_table_privilege('authenticated','public.evaluation_history','INSERT,UPDATE,DELETE,TRUNCATE'),
+  'reviewers cannot forge or erase history');
+select ok(not has_table_privilege('service_role','public.evaluation_history','INSERT,UPDATE,DELETE,TRUNCATE'),
+  'history writes must pass through the bounded writer');
+select ok(not has_function_privilege('anon',
+  'public.record_advisory_evaluation(uuid,uuid,text,text,integer,integer)', 'EXECUTE'), 'anonymous writer denied');
+select ok(not has_function_privilege('authenticated',
+  'public.record_advisory_evaluation(uuid,uuid,text,text,integer,integer)', 'EXECUTE'), 'direct writer denied');
+select ok(has_function_privilege('service_role',
+  'public.record_advisory_evaluation(uuid,uuid,text,text,integer,integer)', 'EXECUTE'), 'server can record evaluations');
+select throws_ok(
+  $$select public.record_advisory_evaluation(gen_random_uuid(),gen_random_uuid(),'deterministic-test','local',1,1)$$,
+  '42501','Participant access required','writer rejects unknown participants');
+select is((select count(*)::int from information_schema.columns where table_schema='public'
+  and table_name='evaluation_history'), 8, 'only eight metadata columns');
 select * from finish();
 
 rollback;

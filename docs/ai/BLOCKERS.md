@@ -1,5 +1,12 @@
 ﻿# Blockers
 
+## Phase 3 security and access — 2026-12-17
+
+- The original production inventory is partial. The new single-query inventory was verified locally. No authenticated read-only production channel is attached. No change to NO-GO.
+- OpenAI model and pricing are documented publicly. Account entitlements, pilot approval, independently reviewed labels and actual results remain pending.
+- npm metadata shows web3.js 1.99.0 is the latest 1.x, requiring jayson ^4.3.0. The installed jayson pins incompatible major ranges for stream-json and uuid. See the [parser](https://github.com/advisories/GHSA-528h-pc64-c93x), [JSONC](https://github.com/advisories/GHSA-hqr4-qq8f-hg3x), [assembler](https://github.com/advisories/GHSA-mjw6-4jj6-33hc) and [UUID](https://github.com/advisories/GHSA-w5hq-g745-h8pq) advisories. Dependency presence alone does not establish exploitability. Preserve loopback RPC restrictions and response bounds.
+- Isolated SDK 3.2.1 was installed with scripts disabled under ignored `node_modules/.cache/proofflow-sdk3-phase3`. Its standalone audit had zero findings. A TypeScript paths override in the sandbox found 30 errors across nine source/test files, including bigint account indices, message serialization and wallet/attestation types. Its stake dependency requests Node 24 while this workspace runs 22.14.0. The application dependency and lockfile are unchanged. Keep the four moderate findings open. Require a separate migration branch, compatible runtime, wire-format and signature parity, full browser/contract regression and approval before switching.
+
 ## Live Supabase migration gate
 
 - Read-only PRE1-PRE9 checks completed through the authenticated SQL Editor for the intended ProofFlow production project. No live rows or schema were changed.

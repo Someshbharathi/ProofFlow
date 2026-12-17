@@ -2,6 +2,16 @@
 
 Updated: 2026-12-17 (Asia/Kolkata)
 
+## Phase 3 presentation — local synthetic accounts
+
+Use the isolated setup below with migration `202612170001` present. The four-test run verifies the following presentation. Show sanitized local captures if the stack is unavailable. Do not open an interactive wallet without approval.
+
+1. **Problem, 20 seconds.** Show the ceramics client’s brief and a single accessible launch-page milestone. Distinguish budget, approval and paid amounts.
+2. **Funding, 30 seconds.** Show both synthetic participants, verified wallet ownership and finalized deposit. A separate recovery example pastes the previous public signature into **Recover a previous transaction** in a new session. Reconciliation does not sign a replacement payment.
+3. **Review, 40 seconds.** Show the submitted note, the local text checklist and the last five private checks after reload. The separate dispute note is a page-only draft. Clear it. The in-app bell lists workflow events. No dispute is filed and no funds freeze.
+4. **Payment, 25 seconds.** Show the blocked release before review, Client approval, the separate wallet signature and the receipt. Phase 3 finalized slots were 195953, 195990 and 196053. The Freelancer gained 10,000,000 test lamports. The project workflow remains independent of settlement.
+5. **Limits, 15 seconds.** Identify Playwright signing, the local validator and deterministic matching. `npm.cmd run benchmark:ai` runs the offline checklist with synthetic notes. Real AI results, extension acceptance and public deployment remain unverified.
+
 ## Verified limits
 
 - Authentication, project/milestone workflows, deliverable submission/review, wallet ownership verification, and read-only Devnet balance paths have code in the repository. Provider configuration and production behavior still need an authenticated end-to-end run.

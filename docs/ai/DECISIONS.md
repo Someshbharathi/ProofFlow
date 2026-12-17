@@ -22,6 +22,12 @@
 - The local E2E harness is tracked and exposed as `npm run test:escrow:e2e:local`. It rejects non-loopback HTTP targets and reads test credentials only from the invoking process environment. Run it only against disposable local services; synthetic records remain in that disposable database.
 - Escrow finality is established at test time through finalized transaction confirmation, finalized transaction verification and database reconciliation. The current validator may later stop returning old transaction details; persist the captured evidence as historical local test evidence and do not imply that a missing historical lookup is fresh confirmation.
 
+## Phase 3 engineering decisions — 2026-12-17
+
+Keep the provider behind a synthetic-only Node entry point with a reviewed approval gate. Store reviewer-private evaluation metadata without raw text. Keep the in-app bell on existing recipient RLS and mark-read RPCs. Count all unread items on mount, window focus, menu open and read acknowledgement, and show the latest ten. Payment and dispute notifications remain future work. Draft notes are page-local and cannot open disputes.
+
+Retain the working SDK following failed isolated compatibility checks. Recovery accepts a public signature through the existing verification endpoint. It cannot sign, resubmit, change accounts or bypass finalized reconciliation.
+
 ## Phase 2 verification — 2026-12-17
 
 - Pin the original disposable stack identity across branch changes. Obtain local fixture sessions in memory without resetting existing passwords. Use only synthetic users on the loopback stack.

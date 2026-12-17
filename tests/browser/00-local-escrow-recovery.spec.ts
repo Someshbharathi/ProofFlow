@@ -43,17 +43,17 @@ test("reconciles a previously confirmed synthetic local initialization after bro
   const context = await browser.newContext();
   const page = await context.newPage();
   await blockNonLocalRequests(context);
-  await page.addInitScript(({ projectId, signature }) => {
-    sessionStorage.setItem(`proofflow.local-escrow.signature.${projectId}`, signature);
-    sessionStorage.setItem(`proofflow.local-escrow.signature.${projectId}.confirmed`, signature);
-  }, { projectId, signature });
 
   try {
     await signInFixture(context, admin, project.data!.client_id);
     await page.goto(`${baseURL}/client/dashboard/projects/${projectId}`);
-    await expect(page.getByLabel("Escrow status").getByRole("heading", { name: "Transaction confirmed" })).toBeVisible();
+    await page.getByText("Recover a previous transaction", { exact: true }).click();
+    const check = page.getByRole("button", { name: "Check and reconcile" });
+    await page.getByLabel("Public transaction signature").fill("invalid");
+    await expect(check).toBeDisabled();
+    await page.getByLabel("Public transaction signature").fill(signature);
     await expect(page.getByRole("button", { name: "Initialize local escrow" })).toBeDisabled();
-    await page.getByRole("button", { name: "Retry reconciliation" }).click();
+    await check.click();
     await expect(page.getByRole("status").filter({ hasText: "Transaction finalized and reconciled with the local database." })).toBeVisible({ timeout: 30_000 });
 
     const escrowResult = await admin.from("project_escrows").select("id,lifecycle_status,total_allocated_lamports,total_deposited_lamports,total_released_lamports").eq("project_id", projectId).single();
