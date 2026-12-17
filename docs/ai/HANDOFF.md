@@ -1,5 +1,11 @@
 # Engineering handoff
 
+## Phase 3 design handoff — 2026-12-17
+
+Commit `561b51b03b860f3c9cfb528740228ead055d5794` passed implementation validation below, staged review and credential scanning. Normal push to `development/proofflow-mvp` was verified against the identical GitHub hash, 0 ahead and 0 behind. Main remained at `feaace6`.
+
+The [approval ballot](SUPERVISOR_DECISIONS.md) links the lifecycle and wallet specifications. Checked the signer, PDA and rotation assumptions against the Anchor source, UI restrictions and DB program ID constraint. Verified offline CLI help for deployment, show, dump, balance and genesis commands. No deployment or wallet interaction took place. npm metadata confirmed jayson 4.3.0 is the latest 4.x. Keep the SDK pinned to the current lockfile. Continue with the gated approvals and read-only schema comparison when access exists.
+
 ## Phase 3 engineering handoff — 2026-12-17
 
 Started clean on `development/proofflow-mvp` at `2831794`. All Phase 2 evidence below is historical.

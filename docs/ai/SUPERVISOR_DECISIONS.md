@@ -2,6 +2,23 @@
 
 No decision below is assumed approved. Current implementation remains limited to initialization, Client deposits, and Client-plus-backend-attested milestone release in the isolated Anchor program.
 
+## Phase 3 consolidated decisions
+
+Record approve, amend or defer per row. No item is assumed approved. Design approval leaves implementation, deployment and fund movement gated separately.
+
+| Decision | Recommended scope | Limits and open risks |
+| --- | --- | --- |
+| AI pilot | One run of the 20 independently reviewed synthetic cases through OpenAI `gpt-6-luna`, $0.05 total maximum, standard processing, no tools or retries. | Approve the provider, region, data terms and budget together. Synthetic notes, requirements and fixed schema only. No private project traffic. [Controls and benchmark](AI_FEATURE_PLAN.md) |
+| A · Principal | Mutual cancellation before or after partial completion, return remaining tracked deposits to the original Client only, whole milestones and immutable prior payouts. | Both signatures required. No partial award or clawback. |
+| B · Cases | Either participant can hold one allocation. Independent preselected 2-of-3 panel, 7-day response and 7-day award challenge, one appeal to a replacement panel. | Approve panel appointments, conflicts, replacement and notice proof. Two colluders could misallocate a disputed amount. |
+| B · Expiry and inactivity | Pause normal payments at expiry. After proven notice and 30 days allow escalation only. Separately decide whether a panel can void an abandoned unfunded item after notice. | No automatic transfer or substitute wallet. Missing quorum, a contested notice or a lost key may lock funds. |
+| C · Rent | Any relayer may close fully resolved accounts. Record original payer and return exact tracked reserve. Keep a permanent registry tombstone. | No surplus sweep. Registry rent remains locked and dust may block closure. Approve rent sponsorship and versioning. |
+| D · Governance | Separate 2-of-3 attestor governance, immediate quorum suspension and a proposed minimum 24-hour rotation delay with a 150-slot floor. Retain Client plus attestor releases. | Decide independent upgrade custody. Upgrade power can change the contract. No backend-only payout. |
+| Wallet and network | Approve isolated real Phantom testing separately if desired. Keep Devnet deployment and public transactions deferred pending all release gates. | A separate app target, new program ID, database constraint, signer policy and approved test budget are prerequisites. |
+| Production | Supply a scoped authenticated read-only metadata session when available. | No linked writes, history changes or migration execution. |
+
+See [state transitions, invariants and tests](PHASE3_LIFECYCLE_SPEC.md) and [Phantom and Devnet release gates](PHANTOM_DEVNET.md). The detailed alternatives below remain available for review.
+
 ## Approval ballot for design only — 2026-12-17
 
 Approve, amend or defer each group. The detailed matrix below lists alternatives, risks, complexity and contract, database and UI work. No choice here authorizes deployment, custody changes or real transactions.

@@ -2,6 +2,8 @@
 
 Updated: 2026-12-17 (Asia/Kolkata)
 
+For extension and public test readiness see [Phantom and Devnet](PHANTOM_DEVNET.md). The current demonstration remains local. Never use the future deployment templates during the presentation.
+
 ## Phase 3 presentation — local synthetic accounts
 
 Use the isolated setup below with migration `202612170001` present. The four-test run verifies the following presentation. Show sanitized local captures if the stack is unavailable. Do not open an interactive wallet without approval.

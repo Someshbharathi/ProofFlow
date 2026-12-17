@@ -1,5 +1,7 @@
 # Escrow lifecycle design (proposal)
 
+The [Phase 3 implementation specification](PHASE3_LIFECYCLE_SPEC.md) is the current proposal. The earlier state sketches below are background. No new financial instructions have been authorized.
+
 This is a design proposal, not implemented behavior. Existing Anchor code supports initialization, Client deposits, and milestone releases requiring both the recorded Client signature and a backend attestation. It has no cancellation, refund, dispute, or close instruction. Do not move funds under this proposal until the supervisor approves an authority model and the program has been implemented and adversarially tested.
 
 ## Proposed state model

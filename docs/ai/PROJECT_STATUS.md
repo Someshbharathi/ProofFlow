@@ -2,6 +2,10 @@
 
 Last updated on 2026-12-17 (Asia/Kolkata)
 
+## Phase 3 design review
+
+The [lifecycle specification](PHASE3_LIFECYCLE_SPEC.md), [Phantom checklist and Devnet plan](PHANTOM_DEVNET.md) and [supervisor ballot](SUPERVISOR_DECISIONS.md) are ready. No lifecycle power, network configuration or public deployment was added.
+
 ## Phase 3 local implementation — 2026-12-17
 
 The local checklist now writes private summary counts for the reviewer. A separate Node pilot uses only the 20 fixed synthetic examples and is locked pending approval. The local baseline matched 17 draft labels. No external model has been measured. The release workflow remains independent.

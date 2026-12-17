@@ -2,6 +2,10 @@
 
 Updated: 2026-12-17 (Asia/Kolkata)
 
+## Design gates
+
+The lifecycle and Devnet specifications are prepared for [supervisor review](SUPERVISOR_DECISIONS.md). Implement no new cancellation, refund, arbitration, rent or recovery authority without explicit approval. The local adapter remains the verified demo path.
+
 ## Phase 3 progress
 
 - Completed local evaluation metadata storage, reviewer RLS, synthetic-only transport and offline benchmark, recovery by public signature, a transient dispute draft and notification accessibility. PostgreSQL regression passed 49/49 and browser acceptance passed 4/4. The isolated SDK 3 typecheck failed, so the SDK is unchanged.
