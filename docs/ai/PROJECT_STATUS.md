@@ -2,6 +2,10 @@
 
 Last updated on 2026-12-17 (Asia/Kolkata)
 
+## Phase 4 isolated program
+
+New agreements support separate acceptance, mutual cancellation, allocation disputes, inactivity, quorum awards, threshold attestor rotation and exact vault rent return. Local validator and Rust evidence in [handoff](HANDOFF.md). No change to existing v1 escrows or production.
+
 ## Phase 3 design review
 
 The [lifecycle specification](PHASE3_LIFECYCLE_SPEC.md), [Phantom checklist and Devnet plan](PHANTOM_DEVNET.md) and [supervisor ballot](SUPERVISOR_DECISIONS.md) are ready. No lifecycle power, network configuration or public deployment was added.

@@ -3046,6 +3046,7 @@ dependencies = [
  "anchor-lang",
  "bincode",
  "blake3",
+ "solana-curve25519",
  "solana-program",
  "solana-program-test",
  "solana-sdk",

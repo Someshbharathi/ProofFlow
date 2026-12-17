@@ -1,9 +1,11 @@
 use anchor_lang::prelude::*;
+pub mod lifecycle;
 use anchor_lang::solana_program::{
     ed25519_program,
     sysvar::instructions::{load_current_index_checked, load_instruction_at_checked},
 };
 use anchor_lang::system_program::{transfer, Transfer};
+pub use lifecycle::*;
 
 declare_id!("9g9oKTmG9QdeEPgmHGKkjm6RW1vt5Bc1uvAzqDH79suE");
 
@@ -18,6 +20,34 @@ pub const INITIALIZE_AUTH_DOMAIN: &[u8] = b"PROOFFLOW::ESCROW::INITIALIZE_V1\0";
 #[program]
 pub mod proofflow_escrow {
     use super::*;
+
+    pub fn setup_council(
+        ctx: Context<SetupCouncil>,
+        governors: [Pubkey; 3],
+        arbiters: [Pubkey; 3],
+        signer: Pubkey,
+    ) -> Result<()> {
+        lifecycle::setup(ctx, governors, arbiters, signer)
+    }
+    pub fn govern(ctx: Context<Govern>, epoch: u64, op: u8, next: Pubkey) -> Result<()> {
+        lifecycle::direct()?;
+        let clock = Clock::get()?;
+        ctx.accounts.council.govern(
+            ctx.accounts.first.key(),
+            ctx.accounts.second.key(),
+            epoch,
+            op,
+            next,
+            clock.unix_timestamp,
+            clock.slot,
+        )
+    }
+    pub fn open_agreement(ctx: Context<OpenAgreement>, terms: Terms) -> Result<()> {
+        lifecycle::open(ctx, terms)
+    }
+    pub fn lifecycle_action(ctx: Context<Act>, command: Command) -> Result<()> {
+        lifecycle::act(ctx, command)
+    }
 
     /// One-time configuration. Only the current upgrade authority can install the backend attestor.
     pub fn initialize_config(

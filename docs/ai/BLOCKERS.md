@@ -1,5 +1,9 @@
 ﻿# Blockers
 
+## Phase 4 recovery limits
+
+Appeals, unavailable panel quorum, absent participants on unfunded items, unresolved inactivity, surplus and increased rent can strand funds or rent. Do not bypass them with administrative transfers. Require a separately approved recovery policy, independent key custody and review before any public deployment.
+
 ## Phase 3 security and access — 2026-12-17
 
 - The original production inventory is partial. The new single-query inventory was verified locally. No authenticated read-only production channel is attached. No change to NO-GO.

@@ -1,5 +1,11 @@
 # Engineering handoff
 
+## Phase 4 local contract — 2026-12-17
+
+From e54094d, Ubuntu 24.04 on WSL ran cargo fmt, cargo test --workspace --locked (8 unit, 2 program tests), anchor build --provider.cluster localnet (existing cfg warnings), the 29 existing Anchor cases and node --experimental-strip-types scripts/lifecycle-local.mjs on a new isolated ledger at loopback port 8999. Fixed a host fixture with invalid keys, an SBF panic from the host curve API (use pinned 2.1 validate_edwards), and insufficient test funding for registry rent. Rebuilt and reran the validator checks. The harness verified terminal finality, preserved 4M paid, returned exactly 6M, rejected changed destination, excess, stale consent and surplus closure. Time-bound awards and rotation activation are Rust clock tests. Never reset the existing 8899 ledger or reuse these test keys externally.
+
+The v2 project PDA is permanently retained. Client opens signed terms and pays rent, Freelancer separately accepts the recorded terms before funding. No v1 migration. Either participant can execute an unappealed quorum award after seven days. Appeals and escalations freeze the affected item. No substitute adjudicator or time-based transfer. A surplus blocks vault closure. Only vault rent returns, registry rent stays locked. Fixed panel and governor membership. Separate authorization required for broader recovery or deployment.
+
 ## Phase 3 design handoff — 2026-12-17
 
 Design milestone `e711b0243b19ab92784341e9df4589698ab286a5` passed the staged diff and credential checks. The first documentation check flagged an implicit panel size. After explicitly requiring three distinct arbiters, all eight documents, 22 local links and the source-constant checks passed. The Anchor tree and application lockfile match the Phase 2 baseline. GitHub verified the normal push to `development/proofflow-mvp` at that exact hash, with no divergence and unchanged main. This record follows that push.

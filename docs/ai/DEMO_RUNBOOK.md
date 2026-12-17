@@ -4,6 +4,10 @@ Updated: 2026-12-17 (Asia/Kolkata)
 
 For extension and public test readiness see [Phantom and Devnet](PHANTOM_DEVNET.md). The current demonstration remains local. Never use the future deployment templates during the presentation.
 
+## Phase 4 validator checks
+
+Use a dedicated disposable validator on 127.0.0.1 port 8999 with the rebuilt upgradeable program, isolated funded test upgrade authority and test attestor. Run `node --experimental-strip-types scripts/lifecycle-local.mjs` only on this fixture. It creates local panel keys if absent, submits synthetic transactions and exercises a proposal and cancellation of signer rotation. It advances the council epoch and leaves sample disputes and surplus in place. Never run during a wallet demo. Keep the original 8899 ledger separate.
+
 ## Phase 3 presentation — local synthetic accounts
 
 Use the isolated setup below with migration `202612170001` present. The four-test run verifies the following presentation. Show sanitized local captures if the stack is unavailable. Do not open an interactive wallet without approval.

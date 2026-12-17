@@ -2,6 +2,10 @@
 
 Updated: 2026-12-17 (Asia/Kolkata)
 
+## Phase 4 local track
+
+Contract and validator checks passed. Integrate finalized receipts and dashboards, verify recovery, then evaluate extension readiness. Retain the public deployment and production migration gates.
+
 ## Design gates
 
 The lifecycle and Devnet specifications are prepared for [supervisor review](SUPERVISOR_DECISIONS.md). Implement no new cancellation, refund, arbitration, rent or recovery authority without explicit approval. The local adapter remains the verified demo path.

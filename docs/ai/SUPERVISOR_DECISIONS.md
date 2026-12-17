@@ -1,6 +1,6 @@
 # Supervisor decisions required
 
-No decision below is assumed approved. Current implementation remains limited to initialization, Client deposits, and Client-plus-backend-attested milestone release in the isolated Anchor program.
+Phase 4 approves local tests only for mutual cancellation, exact remaining refunds, whole payments, independent 2-of-3 arbitration with seven-day response and appeal windows, 30-day inactivity challenges, vault closure and separate 2-of-3 signer governance. The Phase 3 list below is historical. No public deployment, unilateral recovery or production mutation is approved.
 
 ## Phase 3 consolidated decisions
 
