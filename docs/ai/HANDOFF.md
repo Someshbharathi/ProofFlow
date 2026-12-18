@@ -2,6 +2,8 @@
 
 ## Phase 5 appeal milestone — 2026-12-18
 
+Commit `260c8e5740319a2b241f64e8c37efa44ac9886c0` (`fix(escrow): bound appeal review without quorum payout`) was pushed normally to verified `origin/development/proofflow-mvp`; the remote ref advanced from `0bcacd1`. `main` remains unchanged. `.env.local` was not staged, and the preserved untracked `scripts/ai/review.mjs` remains untouched and excluded.
+
 Implemented the supervisor-approved bounded appeal round locally. Appeal filing remains limited to the original seven-day window; each allocation can be appealed once; three of three registered arbiters must agree within 14 days; completed allocations remain immutable; and final appeal awards cannot be appealed again. Operation 15 marks split or unavailable quorum `UNRESOLVED` without moving principal. This prevents a deadline-reset loop and unauthorized transfer, but does not resolve long-term principal availability. Supervisor policy decision remains required: recommended joint settlement signed by both recorded participants to participant-only destinations, or a separately appointed independent panel. Automatic fallback payouts are not implemented.
 
 Migration `202612180001` is applied only to local stack `c750752f…`. Migration ledger: 13/13. Validation: application suite 65/65, typecheck/lint/optimized build passed, Rust workspace 10 unit + 2 program tests passed, pgTAP 59/59 passed. Initial pgTAP run caught a stale declared plan count (60 versus 59 assertions); corrected and rerun successfully. Anchor `unexpected_cfgs` warnings remain. No new SBF validator deployment or extended browser acceptance occurred.
