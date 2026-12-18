@@ -6,22 +6,29 @@ import { createClient } from "@/lib/supabase/server";
 import { deriveMilestoneAllocations } from "@/lib/escrow/amounts";
 import { loadLocalEscrowAttestor, projectUuidDigest } from "@/lib/escrow/attestation";
 import { ESCROW_PROGRAM_ID } from "@/lib/escrow/chain";
-import { addresses, councilAddress, decodeAgreement, decodeCouncil, discriminator, hash, instructions } from "@/lib/escrow/lifecycle";
+import { addresses, councilAddress, decodeAgreement, decodeCouncil, discriminator, hash, instructions, settlementCommitment } from "@/lib/escrow/lifecycle";
 import { availableActions } from "@/lib/escrow/lifecycle-options";
 import { verifyReceipt } from "@/lib/escrow/lifecycle-verification";
 import { validateEscrowIdentity } from "@/lib/escrow/server/identity-validation";
 import { decodeBase58 } from "@/lib/escrow/transaction-verification";
 
 export const runtime = "nodejs";
-const endpoint = "http://127.0.0.1:8999";
+const endpoint = process.env.PROOFFLOW_ESCROW_RPC_URL ?? "";
+const localHttp = (value: string) => {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" && ["localhost","127.0.0.1","::1"].includes(url.hostname) &&
+      !url.username && !url.password && url.pathname === "/" && !url.search && !url.hash;
+  } catch { return false; }
+};
 const error = (status: number, message = "Local agreement could not be verified.") =>
   NextResponse.json({ error: message }, { status });
 const limits = new Map<string,number[]>();
 
 export async function POST(request: NextRequest) {
-  if (process.env.NODE_ENV === "production" || process.env.PROOFFLOW_ESCROW_RPC_URL !== endpoint ||
+  if (process.env.NODE_ENV === "production" || !localHttp(endpoint) ||
       process.env.NEXT_PUBLIC_PROOFFLOW_ESCROW_RPC_URL !== endpoint ||
-      process.env.NEXT_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:56321") return error(404);
+      !localHttp(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "")) return error(404);
   if (request.headers.get("origin") !== request.nextUrl.origin ||
       !["localhost","127.0.0.1"].includes(request.nextUrl.hostname)) return error(403);
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return error(415);
@@ -32,6 +39,8 @@ export async function POST(request: NextRequest) {
       !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(body.projectId)) return error(400);
   const { projectId, signature } = body;
   const fields = signature !== undefined ? ["projectId","signature"] :
+    body.action === "offerSettlement" || body.action === "confirmSettlement" ?
+      ["projectId","action","index","revision","settlementClientAmount","settlementFreelancerAmount"] :
     body.action !== undefined ? ["projectId","action","index","revision","commitment"] : ["projectId"];
   if (Object.keys(body).some(k => !fields.includes(k)) || signature !== undefined &&
       (typeof signature !== "string" || !/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(signature) ||
@@ -115,6 +124,11 @@ export async function POST(request: NextRequest) {
         p_project:projectId,p_revision:String(revision),p_signature:signature,p_slot:result.slot,p_operation:operation,
         p_rent:String(state.reserve),p_items:state.items.map(i => ({
           amount:String(i.amount),deposited:String(i.deposited),phase:i.phase,
+          ...((i.settlementOffered || i.phase === "settled") ? {
+            settlementOffered:true,
+            settlementClientAmount:String(i.settlementClientAmount),
+            settlementFreelancerAmount:String(i.settlementFreelancerAmount),
+          } : {}),
         })),
       });
       if (writeError) return error(409,"Finalized receipt conflicts with the local ledger. Review required.");
@@ -130,11 +144,15 @@ export async function POST(request: NextRequest) {
         revision:String(revision),missing,candidate,last:receipt.data?.operation,deadline:String(deadline),expired:now >= deadline,
         suspended:panel.suspended,closed:state?.closed,accepted:state?.accepted,surplus:String(surplus),
         reserve:String(state?.reserve ?? zero),released:String(state?.released ?? zero),refunded:String(state?.refunded ?? zero),
+        settledClient:String(state?.settledClient ?? zero),settledFreelancer:String(state?.settledFreelancer ?? zero),
         outstanding:String(state?.outstanding ?? zero),proposed:!!state && !state.cancellation.equals(PublicKey.default),
         items:amounts.map((amount,index) => {
           const item = state?.items[index];
           return { index,amount:String(amount),deposited:String(item?.deposited ?? zero),phase:item?.phase ?? "pending",
             until:String(item?.until ?? zero),award:item?.award,votes:item?.votes.filter(Boolean).length,
+            opener:item?.opener.toBase58(),settlementOffered:item?.settlementOffered ?? false,
+            settlementClientAmount:String(item?.settlementClientAmount ?? zero),
+            settlementFreelancerAmount:String(item?.settlementFreelancerAmount ?? zero),
             claim:item?.claim.some(Boolean) ? item.claim.toString("hex") : null,
             response:item?.response.some(Boolean) ? item.response.toString("hex") : null };
         }).filter(i => !arbiter || i.claim) });
@@ -142,6 +160,20 @@ export async function POST(request: NextRequest) {
     const choice = options.find(o => o.action === body.action && o.index === body.index);
     if (!choice || body.revision !== String(revision)) return error(409,"Action unavailable. Refresh the agreement.");
     let commitment: Uint8Array = Buffer.alloc(32);
+    let settlementClientAmount: bigint | undefined, settlementFreelancerAmount: bigint | undefined;
+    if (choice.action === "offerSettlement" || choice.action === "confirmSettlement") {
+      const parse = (value: unknown) => typeof value === "string" && /^(0|[1-9][0-9]{0,19})$/.test(value) ? BigInt(value) : null;
+      const clientShare = parse(body.settlementClientAmount), freelancerShare = parse(body.settlementFreelancerAmount);
+      const item = state?.items[choice.index];
+      if (clientShare === null || freelancerShare === null || clientShare === undefined || freelancerShare === undefined || !item ||
+          clientShare > BigInt("18446744073709551615") || freelancerShare > BigInt("18446744073709551615") ||
+          clientShare + freelancerShare !== item.deposited ||
+          (choice.action === "confirmSettlement" &&
+            (clientShare !== item.settlementClientAmount || freelancerShare !== item.settlementFreelancerAmount))) return error(400);
+      settlementClientAmount = clientShare;
+      settlementFreelancerAmount = freelancerShare;
+      commitment = settlementCommitment(project,client,freelancer,choice.index,clientShare,freelancerShare);
+    }
     if (choice.evidence) {
       if (typeof body.commitment !== "string" || !/^[a-f0-9]{64}$/.test(body.commitment)) return error(400);
       commitment = Buffer.from(body.commitment,"hex");
@@ -158,7 +190,8 @@ export async function POST(request: NextRequest) {
     const info = await rpc.getLatestBlockhash("confirmed");
     const common = { project,actor,client,freelancer,attestor,epoch:panel.epoch,validUntil:BigInt(await rpc.getSlot("confirmed")+110) };
     const ix = choice.action === "open" ? instructions({...common,action:"open",deadline,amounts}) :
-      instructions({...common,action:choice.action,revision,index:choice.index,amount:BigInt(choice.amount),commitment});
+      instructions({...common,action:choice.action,revision,index:choice.index,amount:BigInt(choice.amount),commitment,
+        settlementClientAmount,settlementFreelancerAmount});
     const tx = new Transaction({...info,feePayer:actor}).add(...ix);
     return NextResponse.json({ serializedTransaction:tx.serialize({requireAllSignatures:false}).toString("base64"),
       lastValidBlockHeight:info.lastValidBlockHeight });

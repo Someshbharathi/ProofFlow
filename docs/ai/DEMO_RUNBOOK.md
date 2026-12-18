@@ -2,9 +2,13 @@
 
 ## Phase 5 acceptance status
 
-The local appeal state machine now allows one appeal during the seven-day award window and a unanimous three-arbiter resolution within 14 days. If the panel splits or a vote is unavailable, the demo action records `UNRESOLVED` and makes no transfer; the principal remains held pending a separate financial policy. Do not present this as recovered or settled funds. No administrator or AI override exists.
+The approved mutual settlement screen lets either recorded participant offer or replace exact Client/Freelancer lamport shares for an unresolved allocation. The counterparty must sign the matching confirmation transaction; the agreement constrains destination accounts to the original participant keys. Offers do not transfer funds. Confirmation preserves completed payouts, accounts only unresolved principal, and allows closure only after all allocations are financially resolved. Non-cooperation leaves the disputed principal held. Appeals still have the original seven-day filing window and one 14-day unanimous panel round.
 
-Migration `202612180001` is applied locally and pgTAP passes 59/59; application tests pass 65/65; Rust passes 10 unit and 2 program tests. The extended browser dispute/appeal/inactivity/governance journey is still pending. Do not run Authenticated browser acceptance against the local stack until disposable runtime credentials are rotated through a supported method. Existing ledgers and local database records must be preserved.
+Current Phase 5 source checks pass: application 73/73, typecheck, lint, optimized build, Rust 14 unit + 2 program tests. The new receipt migration is not applied, and the extended browser journey has not run. The original disposable Supabase stack is stopped with its volume preserved, but its old credentials were not rotated. The fresh config's ports are 56421/56422; stack startup failed in native and Podman modes. Do not start authenticated browser acceptance until the fresh stack is healthy and the process-only runtime settings are verified. The existing validator and ledgers remain untouched. This is not production security certification.
+
+The local appeal state machine allows one appeal during the seven-day award window and a unanimous three-arbiter resolution within 14 days. If quorum fails, the allocation becomes `UNRESOLVED` and no transfer occurs. The approved mutual participant settlement is implemented in source, but its DB and browser acceptance is pending; until verified, do not present an unresolved allocation as recovered or settled. If either participant refuses, the principal remains held. No administrator or AI override exists.
+
+At the previous local checkpoint, migration `202612180001` was applied and pgTAP passed 59/59. Current application tests pass 73/73; Rust passes 14 unit and 2 program tests. The new migration is unapplied and the extended browser journey is still pending. The old stack is stopped with its volume preserved, but credentials were not rotated. The fresh stack has not started. Existing validator ledgers and database records remain preserved.
 
 Updated: 2026-12-18 (Asia/Kolkata)
 
@@ -12,7 +16,7 @@ For extension and public test readiness see [Phantom and Devnet](PHANTOM_DEVNET.
 
 ## Phase 5 local verification — 2026-12-18
 
-Sandboxed WSL calls return `E_ACCESSDENIED`; a narrowly scoped elevated call can inspect the already-running Ubuntu 24.04 distribution without system changes. The pinned `ProofFlowMvp` Supabase stack is healthy at API `127.0.0.1:56321` and DB `127.0.0.1:56322`. All 12 repository migrations through `202612170003` are applied locally; no migration was pending. pgTAP passes 56/56. Do not run the repository's default Supabase CLI target without the pinned stack ID: it targets config port 54322, which is not this stack.
+At the Phase 4 verification checkpoint, the pinned `ProofFlowMvp` Supabase stack was healthy at API `127.0.0.1:56321` and DB `127.0.0.1:56322`. The 12 migrations through `202612170003` were applied locally and pgTAP passed 56/56. Per the later credential-hygiene decision, this stack is now stopped with its database volume retained. Do not run the repository's default Supabase CLI target without an explicit stack ID: it targets config port 54322.
 
 The local Solana RPC at `127.0.0.1:8999` returns `getHealth=ok`. Keep WSL RPC and faucet endpoints private to the test host, do not forward them, and never substitute a public endpoint in local acceptance. All existing validator ledgers remain preserved. The updated Rust code passes the contract tests and the SBF build output was written to a fresh temporary path; no program was deployed in this verification.
 

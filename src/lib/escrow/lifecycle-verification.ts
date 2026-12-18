@@ -38,7 +38,15 @@ export function verifyReceipt(tx: VersionedTransactionResponse, signature: strin
       data.readUInt32LE(80) === state.items.length &&
       state.items.every((item,i) => data.readBigUInt64LE(84+i*8) === item.amount));
   } else {
-    requireMatch(data.length === 74 && data.readBigUInt64LE(8) + BigInt(1) === state.revision);
+    requireMatch(data.length === 90 && data.readBigUInt64LE(8) + BigInt(1) === state.revision);
+    if (action === "offerSettlement" || action === "confirmSettlement") {
+      const item = state.items[index];
+      const clientShare = data.readBigUInt64LE(34), freelancerShare = data.readBigUInt64LE(42);
+      requireMatch(item.settlementClientAmount === clientShare && item.settlementFreelancerAmount === freelancerShare &&
+        clientShare + freelancerShare === item.deposited && item.settlementOffered &&
+        (action === "offerSettlement" ? item.phase === "unresolved" && item.opener.equals(actor) :
+          item.phase === "settled" && !item.opener.equals(actor)));
+    }
   }
   // Use finalized integer deltas. Add the fee back only to the fee payer.
   const { agreement, vault } = addresses(state.project);
@@ -49,6 +57,8 @@ export function verifyReceipt(tx: VersionedTransactionResponse, signature: strin
   };
   const zero = BigInt(0);
   const amount = opening ? zero : data.readBigUInt64LE(26);
+  const settlementClient = !opening && action === "confirmSettlement" ? data.readBigUInt64LE(34) : zero;
+  const settlementFreelancer = !opening && action === "confirmSettlement" ? data.readBigUInt64LE(42) : zero;
   const pay = action === "release" || action === "execute" && state.items[index].phase === "released";
   const refund = action === "confirm" || action === "execute" && state.items[index].phase === "refunded";
   const close = action === "close";
@@ -57,8 +67,9 @@ export function verifyReceipt(tx: VersionedTransactionResponse, signature: strin
     requireMatch(delta(vault) === state.reserve && delta(agreement) > zero &&
       delta(actor) === -state.reserve - delta(agreement));
   } else {
-    const client = close ? state.reserve : refund ? amount : action === "deposit" ? -amount : zero;
-    const freelancer = pay ? amount : zero;
+    const client = close ? state.reserve : refund ? amount : action === "deposit" ? -amount :
+      action === "confirmSettlement" ? settlementClient : zero;
+    const freelancer = pay ? amount : action === "confirmSettlement" ? settlementFreelancer : zero;
     requireMatch(delta(agreement) === zero && delta(state.client) === client &&
       delta(state.freelancer) === freelancer && delta(vault) === -client - freelancer);
   }

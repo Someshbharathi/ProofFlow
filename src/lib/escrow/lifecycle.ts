@@ -5,8 +5,8 @@ import { buildEd25519AttestationInstruction, signLocalAttestation } from "./atte
 
 export const operations = ["accept", "deposit", "release", "propose", "confirm", "dispute", "respond",
   "voteRefund", "voteRelease", "appeal", "execute", "challenge", "escalate", "close", "withdrawProposal",
-  "finalizeNoQuorum"] as const;
-export const phases = ["pending", "released", "refunded", "disputed", "proposed", "appealed", "inactive", "review", "unresolved"] as const;
+  "finalizeNoQuorum", "offerSettlement", "confirmSettlement"] as const;
+export const phases = ["pending", "released", "refunded", "disputed", "proposed", "appealed", "inactive", "review", "unresolved", "settled"] as const;
 export type Action = typeof operations[number] | "open";
 export const hash = (...parts: Uint8Array[]) => createHash("sha256").update(Buffer.concat(parts)).digest();
 export const discriminator = (name: string) => hash(Buffer.from(name)).subarray(0,8);
@@ -23,6 +23,15 @@ export const u64 = (value: bigint) => {
   data.writeBigUInt64LE(value);
   return data;
 };
+
+export function settlementCommitment(project: Uint8Array, client: PublicKey, freelancer: PublicKey,
+  index: number, clientAmount: bigint, freelancerAmount: bigint) {
+  if (!Number.isInteger(index) || index < 0 || index > 31 || clientAmount < BigInt(0) || freelancerAmount < BigInt(0))
+    throw new Error("Bad settlement terms.");
+  const { agreement } = addresses(project);
+  return hash(Buffer.from("PROOFFLOW::MUTUAL_SETTLEMENT::V1"), programId.toBuffer(), agreement.toBuffer(), project,
+    Buffer.from([index]), client.toBuffer(), u64(clientAmount), freelancer.toBuffer(), u64(freelancerAmount));
+}
 
 function reader(data: Buffer, account: string) {
   if (!data.subarray(0,8).equals(discriminator("account:" + account))) throw new Error("Unexpected lifecycle account.");
@@ -52,19 +61,30 @@ export function decodeAgreement(data: Buffer) {
   const items = Array.from({ length: count }, () => {
     const amount = r.value(), deposited = r.value(), phase = phases[r.byte()];
     const until = r.value(), opener = r.key(), claim = r.take(32), votes = [...r.take(3)], rawAward = r.byte(), response = r.take(32);
-    const award = rawAward & 0x7f, appealed = (rawAward & 0x80) !== 0;
+    const award = rawAward & 0x3f, settlementOffered = (rawAward & 0x40) !== 0, appealed = (rawAward & 0x80) !== 0;
     if (!phase || !amount || deposited > amount || (phase === "released" && deposited !== amount) ||
-        award > 2 || votes.some(v => v > 2)) throw new Error("Invalid lifecycle allocation.");
-    return { amount, deposited, phase, until, opener, claim, votes, award, appealed, response };
+        award > 2 || votes.some(v => v > 2) ||
+        (settlementOffered && !["unresolved","settled"].includes(phase)) ||
+        (phase === "settled" && !settlementOffered)) throw new Error("Invalid lifecycle allocation.");
+    let settlementClientAmount = BigInt(0), settlementFreelancerAmount = BigInt(0);
+    if (settlementOffered || phase === "settled") {
+      settlementClientAmount = until;
+      if (settlementClientAmount > deposited) throw new Error("Invalid settlement allocation.");
+      settlementFreelancerAmount = deposited - settlementClientAmount;
+    }
+    return { amount, deposited, phase, until, opener, claim, votes, award, appealed, response,
+      settlementOffered, settlementClientAmount, settlementFreelancerAmount };
   });
   const sum = (fn: (i: typeof items[number]) => bigint) => items.reduce((n, i) => n + fn(i), BigInt(0));
   const total = sum(i => i.amount), deposited = sum(i => i.deposited);
   const released = sum(i => i.phase === "released" ? i.amount : BigInt(0));
   const refunded = sum(i => i.phase === "refunded" ? i.deposited : BigInt(0));
-  const outstanding = deposited - released - refunded;
-  if (closed && (outstanding || items.some(i => !["released","refunded"].includes(i.phase)))) throw new Error("Unsafe closure.");
+  const settledClient = sum(i => i.phase === "settled" ? i.settlementClientAmount : BigInt(0));
+  const settledFreelancer = sum(i => i.phase === "settled" ? i.settlementFreelancerAmount : BigInt(0));
+  const outstanding = deposited - released - refunded - settledClient - settledFreelancer;
+  if (closed && (outstanding || items.some(i => !["released","refunded","settled"].includes(i.phase)))) throw new Error("Unsafe closure.");
   return { project, client, freelancer, deadline, reserve, revision, accepted, closed, cancellation, items,
-    total, deposited, released, refunded, outstanding };
+    total, deposited, released, refunded, settledClient, settledFreelancer, outstanding };
 }
 export type Agreement = ReturnType<typeof decodeAgreement>;
 export type Council = ReturnType<typeof decodeCouncil>;
@@ -79,7 +99,8 @@ export function instructions(input: {
   project: Uint8Array; actor: PublicKey; client: PublicKey; freelancer: PublicKey; epoch: bigint; validUntil: bigint;
   attestor?: Keypair;
 } & ({ action: "open"; deadline: bigint; amounts: bigint[] } |
-  { action: Exclude<Action,"open">; revision: bigint; index: number; amount: bigint; commitment: Uint8Array })) {
+  { action: Exclude<Action,"open">; revision: bigint; index: number; amount: bigint; commitment: Uint8Array;
+    settlementClientAmount?: bigint; settlementFreelancerAmount?: bigint })) {
   const { project, actor, client, freelancer, action, epoch, validUntil, attestor } = input;
   if (project.length !== 32) throw new Error("Bad project digest.");
   let payload: Buffer;
@@ -95,7 +116,8 @@ export function instructions(input: {
     if (op < 0 || !Number.isInteger(input.index) || input.index < 0 || input.index > 31 ||
         input.commitment.length !== 32) throw new Error("Bad command.");
     payload = Buffer.concat([u64(input.revision),u64(epoch),Buffer.from([op,input.index]),
-      u64(input.amount),input.commitment,u64(validUntil)]);
+      u64(input.amount),u64(input.settlementClientAmount ?? BigInt(0)),
+      u64(input.settlementFreelancerAmount ?? BigInt(0)),input.commitment,u64(validUntil)]);
   }
   const opening = action === "open";
   const ix = new TransactionInstruction({ programId, keys: actionKeys(project,actor,client,freelancer,opening),

@@ -2,6 +2,14 @@
 
 Last updated on 2026-12-18 (Asia/Kolkata)
 
+## Mutual settlement implementation — 2026-12-18
+
+The approved unresolved-appeal fallback is implemented locally: either recorded participant may offer or replace a split, and only the other recorded participant can confirm it. The signed command commits to the escrow, allocation, both participant destinations and exact Client/Freelancer shares. Destination accounts remain constrained by the agreement; no admin, arbiter or AI path can settle. Offers move no funds. Confirmation transfers only that unresolved allocation's tracked principal, preserves case evidence, votes and completed payments, and permits closure only when every allocation is terminal. If a participant refuses, the principal remains held. The seven-day appeal window and 14-day unanimous appeal quorum are unchanged.
+
+Governance suspension now blocks direct arbiter votes at the contract boundary. Application tests pass 73/73, `npm run typecheck`, lint and optimized build pass, and Rust passes 14 unit plus 2 program tests. Partial settlement no longer blocks later funding or release. The SQL migration and pgTAP suite are authored but not applied or executed. Browser acceptance for dispute, appeal, failed quorum, mutual settlement and inactivity is still pending.
+
+The old disposable Supabase stack was stopped through its pinned ID; its volume and records were retained. Ports 56321 and 56322 are closed. The old disposable runtime credentials were not rotated and remain in the preserved stack data. A separate fresh stack config uses ports 56421/56422, but native and Podman startup both exited unsuccessfully. CLI status was not queried because automatic approval review rejected that operation as it could emit runtime credentials. No fresh credentials, database migration or Auth browser acceptance is verified. Do not claim rotation or fresh-stack recovery. Existing validator RPC 8999 remains untouched. `scripts/ai/review.mjs` remains unmodified and untracked.
+
 ## Phase 5 security and recovery progress — 2026-12-18
 
 The supervisor approved a local bounded appeal design. One appeal remains available during the original seven-day period; appeal quorum is unanimous among the three registered arbiters within 14 days. Repeated appeals are rejected, completed payments are preserved, and failed quorum records `UNRESOLVED` without moving principal. This is a fail-closed interim policy, not fund recovery: principal can still remain held indefinitely if no quorum forms. A separate financial policy decision is required before implementing a mutual participant settlement or replacement-panel recovery. See [Phase 5 security audit](PHASE5_SECURITY_AUDIT.md).

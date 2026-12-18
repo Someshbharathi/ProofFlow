@@ -67,3 +67,28 @@ test("a final appealed award is executable without reopening the appeal window",
   assert.equal(choices(state,panel(),state.client,200n)[0].action,"execute");
   assert.match(choices(state,panel(),state.client,200n)[0].label,/final appeal award/);
 });
+
+test("only recorded participants can offer and counter-confirm unresolved settlement", () => {
+  const council = panel(), base = agreement({ items:[{ ...agreement().items[0], phase:"unresolved", until:0n }] });
+  assert.deepEqual(choices(base,council,base.client).map(x=>x.action),["offerSettlement"]);
+  assert.deepEqual(choices(base,council,council.arbiters[0]),[]);
+  const offered = agreement({ items:[{ ...base.items[0], settlementOffered:true, opener:base.client,
+    settlementClientAmount:300n, settlementFreelancerAmount:700n }] });
+  assert.deepEqual(choices(offered,council,offered.client).map(x=>x.action),["offerSettlement"]);
+  assert.deepEqual(choices(offered,council,offered.freelancer).map(x=>x.action),["confirmSettlement"]);
+});
+
+test("settled principal is not outstanding and can be closed", () => {
+  const state = agreement({ outstanding:0n, items:[{ ...agreement().items[0], phase:"settled",
+    settlementClientAmount:300n, settlementFreelancerAmount:700n }] });
+  assert.deepEqual(choices(state,panel(),state.client).map(x=>x.action),["close"]);
+});
+
+test("partial settlement permits funding and paying later allocations", () => {
+  const base = agreement({ items:[
+    { ...agreement().items[0], phase:"settled", deposited:300n, settlementOffered:true,
+      settlementClientAmount:100n, settlementFreelancerAmount:200n },
+    { ...agreement().items[0], phase:"pending", amount:500n, deposited:0n },
+  ], outstanding:500n, deposited:300n, total:1500n });
+  assert.deepEqual(choices(base,panel(),base.client,1n).map(x=>x.action),["deposit","propose"]);
+});

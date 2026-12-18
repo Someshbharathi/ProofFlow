@@ -1,5 +1,15 @@
 # Engineering handoff
 
+## Mutual settlement worktree handoff — 2026-12-18
+
+Work continued from `973a6c9` on `development/proofflow-mvp`. The approved mutual settlement implementation updates the local Anchor lifecycle command, server instruction builder/receipt verifier, participant action panel, and receipt migration `202612180002_mutual_settlement_reconciliation.sql`. The Client split is stored in the existing `until` word only after the appeal becomes unresolved; this preserves case commitments and panel votes. The Freelancer split is the exact remainder. Offer and confirmation bind both values, participant keys, project, escrow and allocation index. The other participant must confirm. Settled principal is excluded from outstanding and closure accepts the settled terminal phase. The application and Rust checks pass; SQL, validator and browser acceptance are not claimed.
+
+Validation: `npm.cmd run validate` passed typecheck, ESLint, 73/73 tests and optimized build. `cargo test --workspace --locked` passed 14 unit and 2 program tests. Regression coverage proves later funding/release still works after a partial allocation settles. Final staged diff check passed and the staged secret scan found no credential markers.
+
+The old disposable Supabase stack `c750752f…` was stopped without deleting its volume. Ports 56321/56322 were confirmed closed; previous runtime credentials were not rotated and remain in preserved stack data. A new ignored project config uses ports 56421/56422 and contains the migration set, but native and Podman startup both exited 1. The fresh stack is not healthy; migration 14 and pgTAP are not applied. A status inspection was rejected by automatic review because it can emit runtime credentials. Do not retry that command or attempt a workaround. The existing local validator remains on RPC 8999 and was not altered. `scripts/ai/review.mjs` remains unmodified/untracked.
+
+Next: continue from this worktree. Obtain a safe credential-filtered startup method; sync migrations to the fresh config; start and verify DB/Auth; apply all 14 migrations and run pgTAP; deploy the local program only to the approved disposable validator; then resume authenticated browser lifecycle acceptance. The host still has no available browser for Phantom interaction. Production read-only reconciliation still needs its authenticated session. External AI remains offline and the approved ₹10 cap / ₹8 alert remains in force.
+
 ## Phase 5 appeal milestone — 2026-12-18
 
 Commit `260c8e5740319a2b241f64e8c37efa44ac9886c0` (`fix(escrow): bound appeal review without quorum payout`) was pushed normally to verified `origin/development/proofflow-mvp`; the remote ref advanced from `0bcacd1`. `main` remains unchanged. `.env.local` was not staged, and the preserved untracked `scripts/ai/review.mjs` remains untouched and excluded.

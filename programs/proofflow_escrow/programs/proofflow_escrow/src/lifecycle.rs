@@ -13,7 +13,8 @@ const APPEAL_RESOLUTION: i64 = 14 * 86400;
 // The high bit is reserved in the existing serialized award byte so that
 // already-created Agreement accounts retain their Borsh layout.
 const APPEAL_USED: u8 = 0x80;
-const AWARD_MASK: u8 = 0x7f;
+const SETTLEMENT_OFFERED: u8 = 0x40;
+const AWARD_MASK: u8 = 0x3f;
 const COUNCIL: &[u8] = b"council-v2";
 const VAULT: &[u8] = b"vault-v2";
 
@@ -185,6 +186,30 @@ const APPEAL: u8 = 5;
 const INACTIVE: u8 = 6;
 const REVIEW: u8 = 7;
 const UNRESOLVED: u8 = 8;
+const SETTLED: u8 = 9;
+
+fn settlement_digest(
+    project: &[u8; 32],
+    client: Pubkey,
+    freelancer: Pubkey,
+    x: &Command,
+) -> [u8; 32] {
+    let (escrow, _) = Pubkey::find_program_address(&[ESCROW_SEED, project.as_ref()], &crate::ID);
+    let client_amount = x.settlement_client_amount.to_le_bytes();
+    let freelancer_amount = x.settlement_freelancer_amount.to_le_bytes();
+    hashv(&[
+        b"PROOFFLOW::MUTUAL_SETTLEMENT::V1",
+        crate::ID.as_ref(),
+        escrow.as_ref(),
+        project.as_ref(),
+        &[x.index],
+        client.as_ref(),
+        &client_amount,
+        freelancer.as_ref(),
+        &freelancer_amount,
+    ])
+    .to_bytes()
+}
 
 #[account]
 #[derive(InitSpace)]
@@ -324,6 +349,8 @@ pub struct Command {
     pub op: u8,
     pub index: u8,
     pub amount: u64,
+    pub settlement_client_amount: u64,
+    pub settlement_freelancer_amount: u64,
     pub commitment: [u8; 32],
     pub valid_until: u64,
 }
@@ -354,6 +381,7 @@ pub enum Flow {
     In(u64),
     Pay(u64),
     Refund(u64),
+    Settlement { client: u64, freelancer: u64 },
     Close,
 }
 impl Agreement {
@@ -365,7 +393,7 @@ impl Agreement {
                     && (item.phase != PAID || item.deposited == item.amount),
                 PolicyError::Balance
             );
-            if !matches!(item.phase, PAID | RETURNED) {
+            if !matches!(item.phase, PAID | RETURNED | SETTLED) {
                 sum = sum
                     .checked_add(item.deposited)
                     .ok_or(PolicyError::Balance)?;
@@ -382,7 +410,7 @@ impl Agreement {
         let voter = c.arbiters.iter().position(|key| *key == actor);
         require!(
             if matches!(x.op, 7 | 8) {
-                voter.is_some() && !participant
+                voter.is_some() && !participant && !c.suspended
             } else {
                 participant
             },
@@ -408,8 +436,15 @@ impl Agreement {
         let funded = self
             .items
             .iter()
-            .all(|i| i.deposited == i.amount || i.phase == RETURNED);
-        let held = self.items.iter().any(|i| i.phase >= DISPUTE);
+            .all(|i| i.deposited == i.amount || matches!(i.phase, RETURNED | SETTLED));
+        let held = self.items.iter().any(|i| {
+            matches!(
+                i.phase,
+                DISPUTE | PROPOSED | APPEAL | INACTIVE | REVIEW | UNRESOLVED
+            )
+        });
+        let expected_settlement_digest =
+            settlement_digest(&self.project, self.client, self.freelancer, x);
         let i = &mut self.items[x.index as usize];
         match x.op {
             0 => {
@@ -427,7 +462,9 @@ impl Agreement {
                     if left == 0 {
                         break;
                     }
-                    if matches!(entry.phase, PAID | RETURNED) || entry.amount == entry.deposited {
+                    if matches!(entry.phase, PAID | RETURNED | SETTLED)
+                        || entry.amount == entry.deposited
+                    {
                         continue;
                     }
                     require!(entry.phase == OPEN, PolicyError::InvalidState);
@@ -584,6 +621,51 @@ impl Agreement {
                 // ownership or enabling a governor/admin transfer.
                 i.phase = UNRESOLVED;
             }
+            16 => {
+                require!(
+                    i.phase == UNRESOLVED && x.amount == 0,
+                    PolicyError::InvalidState
+                );
+                require!(
+                    x.settlement_client_amount
+                        .checked_add(x.settlement_freelancer_amount)
+                        == Some(i.deposited)
+                        && i.deposited > 0
+                        && x.commitment == expected_settlement_digest,
+                    PolicyError::WrongAmount
+                );
+                // Offers remain unresolved and non-transferring until the other
+                // recorded participant signs the identical destination and split.
+                // The deadline is no longer used once the allocation is unresolved.
+                // Preserve both case commitments and the recorded panel votes.
+                i.until = x.settlement_client_amount as i64;
+                i.opened_by = actor;
+                i.award |= SETTLEMENT_OFFERED;
+            }
+            17 => {
+                require!(
+                    i.phase == UNRESOLVED
+                        && i.award & SETTLEMENT_OFFERED != 0
+                        && actor != i.opened_by
+                        && x.amount == 0,
+                    PolicyError::InvalidState
+                );
+                require!(
+                    (i.until as u64) == x.settlement_client_amount
+                        && i.deposited.checked_sub(i.until as u64)
+                            == Some(x.settlement_freelancer_amount)
+                        && x.settlement_client_amount
+                            .checked_add(x.settlement_freelancer_amount)
+                            == Some(i.deposited)
+                        && x.commitment == expected_settlement_digest,
+                    PolicyError::WrongAmount
+                );
+                i.phase = SETTLED;
+                flow = Flow::Settlement {
+                    client: x.settlement_client_amount,
+                    freelancer: x.settlement_freelancer_amount,
+                };
+            }
             12 => {
                 require!(i.phase == INACTIVE && now >= i.until, PolicyError::Window);
                 // Escalation starts an ordinary arbitration review after the inactivity
@@ -604,7 +686,7 @@ impl Agreement {
                         && self
                             .items
                             .iter()
-                            .all(|item| matches!(item.phase, PAID | RETURNED)),
+                            .all(|item| matches!(item.phase, PAID | RETURNED | SETTLED)),
                     PolicyError::InvalidState
                 );
                 self.closed = true;
@@ -687,6 +769,26 @@ pub fn act(ctx: Context<Act>, x: Command) -> Result<()> {
             vault.sub_lamports(amount)?;
             dest.add_lamports(amount)?;
         }
+        Flow::Settlement { client, freelancer } => {
+            let amount = client.checked_add(freelancer).ok_or(PolicyError::Balance)?;
+            require!(
+                after.checked_add(amount) == Some(before),
+                PolicyError::Balance
+            );
+            require_keys_eq!(
+                *accounts.client.owner,
+                system_program::ID,
+                PolicyError::Unauthorized
+            );
+            require_keys_eq!(
+                *accounts.freelancer.owner,
+                system_program::ID,
+                PolicyError::Unauthorized
+            );
+            vault.sub_lamports(amount)?;
+            accounts.client.add_lamports(client)?;
+            accounts.freelancer.add_lamports(freelancer)?;
+        }
         Flow::Close => {
             check_balance(vault.get_lamports(), reserve, after, true)?;
             return vault.close(accounts.client.to_account_info());
@@ -743,6 +845,8 @@ mod tests {
             op,
             index,
             amount,
+            settlement_client_amount: 0,
+            settlement_freelancer_amount: 0,
             commitment: [2; 32],
             valid_until: 100,
         }
@@ -765,6 +869,43 @@ mod tests {
         match flow {
             Flow::In(v) => assert_eq!(before + v, after),
             Flow::Refund(v) | Flow::Pay(v) => assert_eq!(after + v, before),
+            Flow::Settlement { client, freelancer } => {
+                assert_eq!(after + client + freelancer, before)
+            }
+            _ => assert_eq!(before, after),
+        }
+        *a = next;
+        Ok(flow)
+    }
+    fn run_settlement(
+        a: &mut Agreement,
+        c: &Council,
+        actor: Pubkey,
+        op: u8,
+        client: u64,
+        freelancer: u64,
+    ) -> Result<Flow> {
+        let cmd = Command {
+            revision: a.revision,
+            epoch: c.epoch,
+            op,
+            index: 1,
+            amount: 0,
+            settlement_client_amount: client,
+            settlement_freelancer_amount: freelancer,
+            commitment: [0; 32],
+            valid_until: 100,
+        };
+        let mut cmd = cmd;
+        cmd.commitment = settlement_digest(&a.project, a.client, a.freelancer, &cmd);
+        let before = a.principal()?;
+        let mut next = Agreement::try_from_slice(&a.try_to_vec()?)?;
+        let flow = next.apply(c, actor, &cmd, 0)?;
+        let after = next.principal()?;
+        match flow {
+            Flow::Settlement { client, freelancer } => {
+                assert_eq!(after + client + freelancer, before)
+            }
             _ => assert_eq!(before, after),
         }
         *a = next;
@@ -898,6 +1039,100 @@ mod tests {
         assert!(run(&mut a, &c, f, 9, 1, 0, appeal_deadline + 1).is_err());
         assert!(run(&mut a, &c, p, 13, 0, 0, appeal_deadline + 1).is_err());
         assert!(run(&mut a, &c, one, 8, 1, 6, appeal_deadline + 1).is_err());
+    }
+
+    #[test]
+    fn mutual_settlement_requires_counterparty_exact_terms_and_conserves_unresolved_principal() {
+        let (mut a, c) = fixture();
+        let (client, freelancer) = (a.client, a.freelancer);
+        a.items[0].phase = PAID;
+        a.items[0].deposited = a.items[0].amount;
+        a.items[1].phase = UNRESOLVED;
+        a.items[1].deposited = 6;
+        a.items[1].until = 123456;
+        a.items[1].claim = [7; 32];
+        a.items[1].response = [8; 32];
+        a.items[1].votes = [1, 1, 2];
+        a.items[1].award = 1 | APPEAL_USED;
+        let hold = a.principal().unwrap();
+        assert_eq!(hold, 6);
+
+        assert!(run_settlement(&mut a, &c, c.arbiters[0], 16, 2, 4).is_err());
+        assert!(run_settlement(&mut a, &c, c.governors[0], 16, 2, 4).is_err());
+        assert_eq!(
+            run_settlement(&mut a, &c, client, 16, 2, 4).unwrap(),
+            Flow::None
+        );
+        assert_eq!(a.items[1].phase, UNRESOLVED);
+        assert_eq!(a.principal().unwrap(), hold);
+        assert_eq!(a.items[1].claim, [7; 32]);
+        assert_eq!(a.items[1].response, [8; 32]);
+        assert_eq!(a.items[1].votes, [1, 1, 2]);
+        assert!(run_settlement(&mut a, &c, client, 17, 2, 4).is_err());
+        assert!(run_settlement(&mut a, &c, freelancer, 17, 3, 3).is_err());
+        assert!(run(&mut a, &c, client, 13, 0, 0, 0).is_err());
+
+        assert_eq!(
+            run_settlement(&mut a, &c, freelancer, 17, 2, 4).unwrap(),
+            Flow::Settlement {
+                client: 2,
+                freelancer: 4
+            }
+        );
+        assert_eq!(a.items[1].phase, SETTLED);
+        assert_eq!(a.principal().unwrap(), 0);
+        assert_eq!(a.items[0].phase, PAID);
+        assert!(run_settlement(&mut a, &c, freelancer, 17, 2, 4).is_err());
+        assert_eq!(run(&mut a, &c, client, 13, 0, 0, 0).unwrap(), Flow::Close);
+    }
+
+    #[test]
+    fn settlement_offer_can_be_replaced_but_noncooperation_keeps_the_hold() {
+        let (mut a, c) = fixture();
+        a.items[1].phase = UNRESOLVED;
+        a.items[1].deposited = 6;
+        let (client, freelancer) = (a.client, a.freelancer);
+        run_settlement(&mut a, &c, client, 16, 1, 5).unwrap();
+        assert_eq!(
+            run_settlement(&mut a, &c, freelancer, 16, 4, 2).unwrap(),
+            Flow::None
+        );
+        assert_eq!(a.items[1].until as u64, 4);
+        assert!(run_settlement(&mut a, &c, freelancer, 17, 4, 2).is_err());
+        assert_eq!(a.principal().unwrap(), 10);
+        assert!(run(&mut a, &c, client, 13, 0, 0, 0).is_err());
+    }
+
+    #[test]
+    fn partially_settled_allocation_does_not_block_later_funding_or_release() {
+        let (mut a, c) = fixture();
+        let (client, freelancer) = (a.client, a.freelancer);
+        a.items[0].phase = PAID;
+        a.items[1].phase = UNRESOLVED;
+        a.items[1].deposited = 3;
+        a.items.push(Allocation {
+            amount: 5,
+            ..Default::default()
+        });
+        run_settlement(&mut a, &c, client, 16, 1, 2).unwrap();
+        run_settlement(&mut a, &c, freelancer, 17, 1, 2).unwrap();
+        assert_eq!(run(&mut a, &c, client, 1, 0, 5, 1).unwrap(), Flow::In(5));
+        assert_eq!(run(&mut a, &c, client, 2, 2, 5, 1).unwrap(), Flow::Pay(5));
+        assert_eq!(a.items[0].phase, PAID);
+        assert_eq!(a.items[1].phase, SETTLED);
+        assert_eq!(a.items[2].phase, PAID);
+        assert_eq!(a.principal().unwrap(), 0);
+    }
+
+    #[test]
+    fn governance_suspension_disables_direct_arbiter_votes() {
+        let (mut a, mut c) = fixture();
+        a.items[1].phase = DISPUTE;
+        a.items[1].deposited = 6;
+        a.items[1].until = 0;
+        c.suspended = true;
+        assert!(run(&mut a, &c, c.arbiters[0], 7, 1, 6, 1).is_err());
+        assert_eq!(a.items[1].votes, [0; 3]);
     }
 
     #[test]

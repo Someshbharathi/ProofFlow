@@ -18,13 +18,13 @@ export function availableActions(state: Agreement | null, council: Council, acto
   const seat = council.arbiters.findIndex(k => k.equals(actor));
   const participant = isClient || state.freelancer.equals(actor);
   const pending = state.items.filter(i => i.phase === "pending");
-  const held = state.items.some(i => !["pending","released","refunded"].includes(i.phase));
+  const held = state.items.some(i => !["pending","released","refunded","settled"].includes(i.phase));
   const remaining = pending.reduce((sum,i) => sum + i.amount - i.deposited,zero);
-  const funded = state.items.every(i => i.deposited === i.amount || i.phase === "refunded");
+  const funded = state.items.every(i => i.deposited === i.amount || ["refunded","settled"].includes(i.phase));
   if (participant) {
     if (active && !isClient && !state.accepted) add("accept","Accept terms");
     if (active && isClient && state.accepted && remaining > zero &&
-        !state.items.some(i => !["pending","refunded"].includes(i.phase) && i.deposited < i.amount))
+        !state.items.some(i => !["pending","refunded","settled"].includes(i.phase) && i.deposited < i.amount))
       add("deposit","Fund remaining milestones",remaining);
     if (!held && pending.length) {
       if (state.cancellation.equals(PublicKey.default)) add("propose","Propose cancellation",state.outstanding);
@@ -62,6 +62,12 @@ export function availableActions(state: Agreement | null, council: Council, acto
     }
     if (i.phase === "inactive" && !before) add("escalate","Escalate to arbitration review",zero,n);
     if (i.phase === "appealed" && !before) add("finalizeNoQuorum","Close appeal review without a transfer",zero,n);
+    if (i.phase === "unresolved") {
+      if (i.settlementOffered) {
+        if (!i.opener.equals(actor)) add("confirmSettlement","Confirm mutual settlement",zero,n);
+        else add("offerSettlement","Replace settlement offer",zero,n);
+      } else add("offerSettlement","Offer mutual settlement",zero,n);
+    }
   });
   return choices;
 }

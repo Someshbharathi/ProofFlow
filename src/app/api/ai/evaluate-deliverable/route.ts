@@ -9,6 +9,11 @@ import { createClient } from "@/lib/supabase/server";
 export const runtime = "nodejs";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const evaluationRateLimiter = new InMemoryEvaluationRateLimiter(5, 60_000);
+const localSupabase = (value?: string) => {
+  try { const url = new URL(value ?? ""); return url.protocol === "http:" &&
+    ["localhost","127.0.0.1","::1"].includes(url.hostname) && !url.username && !url.password &&
+    url.pathname === "/" && !url.search && !url.hash; } catch { return false; }
+};
 
 function sameOrigin(request: NextRequest): boolean {
   const origin = request.headers.get("origin");
@@ -17,7 +22,7 @@ function sameOrigin(request: NextRequest): boolean {
 }
 
 export async function POST(request: NextRequest) {
-  if (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") !== "http://127.0.0.1:56321") return NextResponse.json({ error: "The local evaluation provider is disabled in production." }, { status: 404 });
+  if (process.env.NODE_ENV === "production" || !localSupabase(process.env.NEXT_PUBLIC_SUPABASE_URL)) return NextResponse.json({ error: "The local evaluation provider is disabled in production." }, { status: 404 });
   if (!sameOrigin(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   if (request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
     return NextResponse.json({ error: "Content-Type must be application/json." }, { status: 415 });

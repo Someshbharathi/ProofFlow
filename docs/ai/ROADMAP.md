@@ -2,16 +2,16 @@
 
 ## Phase 5 current gate
 
-The supervisor-approved appeal interim design preserves the seven-day appeal filing window, permits one appeal, requires all three arbiters to agree within 14 days, and moves failed quorum to `UNRESOLVED` without a transfer. Principal remains locked in that terminal fallback pending a separate financial policy choice. Recommend a two-participant signed settlement restricted to recorded participants, or an explicitly appointed replacement panel; do not automatically execute an old award or default refund.
+The supervisor-approved appeal design preserves the seven-day filing window, permits one appeal, requires all three arbiters to agree within 14 days, and moves failed quorum to `UNRESOLVED` without a transfer. The approved mutual settlement path now permits either recorded participant to offer/revise exact participant-only shares, with confirmation signed by the counterparty. It transfers only unresolved principal and keeps completed payouts intact. If the counterparty refuses, the hold remains. Direct arbiter votes now fail while governance is suspended.
 
-Local validation at this checkpoint: application tests 65/65, Rust workspace 12/12 (10 unit, 2 program), pgTAP 59/59, typecheck, lint, and optimized build passed. The new migration is applied only to the pinned disposable local stack. Local runtime credential rotation, extended dispute/appeal browser acceptance, real Phantom interaction, and authenticated production schema reconciliation remain open. Devnet remains preparation only.
+Current validation: application tests 73/73, typecheck, lint, optimized build, and Rust workspace 16/16 (14 unit, 2 program) pass. SQL migration/pgTAP and browser acceptance have not run. The previous disposable stack is stopped with its data preserved, but its old runtime credentials were not rotated. The separate fresh stack did not start on either native or Podman; a credential-capable status check was rejected by automatic review. Real Phantom interaction still lacks an accessible browser, and production reconciliation still requires authenticated read-only access. Devnet remains preparation only.
 
 Updated: 2026-12-18 (Asia/Kolkata)
 
 ## Phase 5 active work — 2026-12-18
 
-1. Obtain a financial policy decision for failed appeal quorum. The implemented 14-day appeal round is unanimous and one-shot; no quorum records `UNRESOLVED` with principal held and no transfer. Recommend settlement only when both recorded participants sign amounts to participant destinations, or keep the hold until a separately appointed independent panel resolves it. Do not add an automatic default transfer.
-2. Complete local credential rotation through a supported Supabase stack process, then run dispute, appeal, inactivity, governance suspension and signer-rotation browser acceptance on a fresh paired local ledger. Preserve existing volumes and validator ledgers.
+1. Start the fresh disposable Supabase stack with a credential-safe diagnostic path, apply migration 14, and run pgTAP plus authenticated browser acceptance for dispute, arbitration, appeal, no quorum, mutual settlement, inactivity, replay, authorization and closure.
+2. Run validator acceptance against the updated local contract. Keep existing validator ledgers preserved and record failed-quorum noncooperation as a held-principal limitation.
 3. Continue the P0 Devnet readiness pack and authenticated production read-only reconciliation. Do not send public transactions or mutate production history/schema.
 4. Keep external AI disabled while obtaining independent review of the three synthetic label disagreements and the private key; retain the ₹10 cumulative cap and ₹8 notice threshold.
 5. Complete hackathon feature, README, architecture, install/deploy, demo and judge-question materials after the P0 security and acceptance gates.

@@ -1,16 +1,42 @@
 begin;
 
-select plan(59);
+select plan(63);
 
 select is(
   (select count(*)::integer from supabase_migrations.schema_migrations),
-  13,
-  'all thirteen repository migrations are applied to the local database'
+  14,
+  'all fourteen repository migrations are applied to the local database'
 );
 
 select ok(
   exists (select 1 from supabase_migrations.schema_migrations where version = '202612180001'),
   'the bounded appeal lifecycle migration is recorded locally'
+);
+
+select ok(
+  exists (select 1 from supabase_migrations.schema_migrations where version = '202612180002'),
+  'the mutual settlement reconciliation migration is recorded locally'
+);
+
+select ok(
+  (select count(*)=2 from information_schema.columns where table_schema='public'
+    and table_name='lifecycle_receipts' and column_name in ('settled_client','settled_freelancer')),
+  'participant settlement totals are recorded separately'
+);
+
+select ok(
+  position('confirmSettlement' in pg_catalog.pg_get_constraintdef(
+    (select oid from pg_catalog.pg_constraint where conrelid='public.lifecycle_receipts'::regclass
+      and conname='lifecycle_receipts_operation_check')
+  )) > 0,
+  'receipt operation allowlist includes mutual settlement confirmation'
+);
+
+select ok(
+  position('settlement confirmation mismatch' in lower(pg_catalog.pg_get_functiondef(
+    'public.index_local_lifecycle(uuid,bigint,text,bigint,text,jsonb,bigint)'::regprocedure
+  ))) > 0,
+  'receipt writer binds settlement confirmation to the prior offer'
 );
 
 select ok(

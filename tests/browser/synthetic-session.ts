@@ -6,7 +6,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // local session in memory. No email delivery, URL navigation or saved state.
 export async function signInFixture(context: BrowserContext, admin: SupabaseClient, clientId: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  if (new URL(url).origin !== "http://127.0.0.1:56321") throw new Error("Wrong fixture stack.");
+  const parsed = new URL(url);
+  if (url !== process.env.PROOFFLOW_BROWSER_SUPABASE_URL || parsed.protocol !== "http:" ||
+      !["localhost","127.0.0.1","::1"].includes(parsed.hostname) || parsed.pathname !== "/") {
+    throw new Error("Wrong fixture stack.");
+  }
   const { data } = await admin.auth.admin.getUserById(clientId);
   const email = data.user?.email;
   if (!email || !/^client-[a-f0-9]{16}@example\.invalid$/.test(email)) throw new Error("Expected a synthetic Client.");
