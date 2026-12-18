@@ -4,6 +4,16 @@ Updated: 2026-12-18 (Asia/Kolkata)
 
 For extension and public test readiness see [Phantom and Devnet](PHANTOM_DEVNET.md). The current demonstration remains local. Never use the future deployment templates during the presentation.
 
+## Phase 5 local verification — 2026-12-18
+
+Sandboxed WSL calls return `E_ACCESSDENIED`; a narrowly scoped elevated call can inspect the already-running Ubuntu 24.04 distribution without system changes. The pinned `ProofFlowMvp` Supabase stack is healthy at API `127.0.0.1:56321` and DB `127.0.0.1:56322`. All 12 repository migrations through `202612170003` are applied locally; no migration was pending. pgTAP passes 56/56. Do not run the repository's default Supabase CLI target without the pinned stack ID: it targets config port 54322, which is not this stack.
+
+The local Solana RPC at `127.0.0.1:8999` returns `getHealth=ok`. Keep WSL RPC and faucet endpoints private to the test host, do not forward them, and never substitute a public endpoint in local acceptance. All existing validator ledgers remain preserved. The updated Rust code passes the contract tests and the SBF build output was written to a fresh temporary path; no program was deployed in this verification.
+
+Phase 5 adds a normal arbitration path after inactivity escalation and retains voting for legacy `REVIEW` accounts. Timely appeals still enter a permanently held state because no replacement-panel/mutual-settlement instruction exists. Do not demonstrate appeals as recoverable or use a production chain. See the [Phase 5 audit](PHASE5_SECURITY_AUDIT.md) and [blockers](BLOCKERS.md).
+
+AI review and benchmark are offline only: 20 synthetic examples, 17 matched draft labels, three disagreements (2, 5, 7), zero provider requests and zero cost. Keep external AI disabled. This does not count as independent human label review.
+
 ## Phase 4 acceptance — 2026-12-18
 
 The pinned local Supabase stack was restarted and verified: API health returned HTTP 200, DB TCP was available, and the local migration ledger showed all 12 repository migrations through `202612170003`. No migration was pending. The complete pgTAP suite passed 56/56.

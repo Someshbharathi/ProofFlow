@@ -1,5 +1,19 @@
 # Engineering handoff
 
+## Phase 5 security audit and local verification — 2026-12-18
+
+Focused source review found one confirmed High issue: `APPEAL` has no resolution transition, so appealed principal remains held indefinitely. `docs/ai/PHASE5_SECURITY_AUDIT.md` records the affected state transitions and the approval boundary for a mutually authorized fix. The appeal defect remains open; no production-security claim is made. No additional confirmed issue was found in the inspected authorization/account constraints, principal/refund accounting, 2-of-3 panel, signer governance, API authentication, wallet signature verification, receipt replay, RLS/private deliverables, or AI authority boundary.
+
+Fixed inactivity escalation in `lifecycle.rs`: after the 30-day inactivity period, operation 12 enters ordinary arbitration with a seven-day response window. Existing `REVIEW` accounts from the earlier local program version remain vote-resolvable. The corresponding action list exposes the same registered-arbiter vote controls. Rust tests verify both paths and principal conservation.
+
+Validation: `cargo test --locked --workspace` passed 10/10 (8 unit and 2 program tests), `npm.cmd test` passed 63/63, typecheck and lint passed, local pgTAP passed 56/56, and the updated SBF program built offline with installed Solana 2.1.0 tools into a separate temporary directory. No SBF was deployed. All 12 local migrations were already present. Validator health at loopback 8999 returned `ok`; pinned Supabase API health returned HTTP 200. No existing ledger or `.env.local` was changed. The full Phase 4 seven-receipt browser acceptance was not repeated; the extended time-delayed browser journey remains open.
+
+Offline AI evidence: preserved untracked `scripts/ai/review.mjs` checked 20 synthetic cases and reported draft-label mismatches on 2, 5 and 7. `npm.cmd run benchmark:ai` matched 17/20 draft labels with zero requests and zero cost. The script remains unmodified and unstaged; external AI is disabled.
+
+Production reconciliation remains blocked because no authenticated read-only production SQL session or connector is available. Real Phantom extension interaction remains unperformed; request fresh Computer Use permission immediately before that interaction. Devnet scripts/manifest and public transactions are still review-only; do not deploy or submit a public transaction.
+
+The Supabase stack status command emitted ephemeral local auth and storage credential fields to tool output. No credential value was copied to source, tests, documentation, or Git. Do not reuse values from that output; supervisor should decide whether to regenerate the local runtime credentials before further local use. They are not production credentials. Existing stack data and runtime files were preserved.
+
 ## Phase 4 integration acceptance — 2026-12-18
 
 The local WSL denial was the command sandbox boundary. A narrowly scoped elevated invocation restored distro access; `WslService` was already running. No WSL install, distro, service configuration, firewall or existing ledger changed. Restarted the existing Supabase stack using its pinned ID; API health was HTTP 200 and DB TCP passed. `supabase migration list` showed all 12 repository migrations, including `202612170002` and `202612170003`, applied locally, so there was nothing pending to apply. `supabase test db` passed 56/56 pgTAP assertions.

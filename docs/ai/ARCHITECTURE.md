@@ -1,22 +1,52 @@
-# Architecture
+# ProofFlow architecture
 
-## Web application
+Updated: 2026-12-18
 
-- Next.js App Router under `src/app`, shared UI under `src/components`, and domain/Supabase helpers under `src/lib`.
-- Server-rendered dashboard layouts validate the Supabase session and profile role. SSR cookies are refreshed by middleware.
-- Supabase Auth/Postgres stores profiles, projects, workflow records, milestones, submissions, and storage metadata according to the ordered SQL migrations.
-- Phantom is accessed through its injected browser provider. The documented product path reads a public address and Devnet SOL balance; it does not imply funds are escrowed.
-- Local dashboard/demo data remains illustrative where identified in README and UI.
+## Verified local application path
 
-## Database and chain
+```mermaid
+flowchart LR
+  U[Client or Freelancer browser] -->|Supabase session| A[Next.js server routes]
+  U -->|project and milestone actions| D[Supabase Auth and PostgreSQL]
+  U -->|private file access| S[Private Supabase Storage]
+  A -->|identity, assignment, schedule| D
+  A -->|unsigned transaction| U
+  U -->|wallet signature| V[Disposable Solana validator]
+  V -->|finalized transaction and account state| A
+  A -->|verified receipt only| D
+  U -->|note and requirements| E[Offline deterministic advisory check]
+```
 
-- Ordered tracked migrations: profiles/auth; projects/milestones; applications/invitations; milestone execution.
-- Local untracked additions: wallet registration and verification migrations; escrow database foundation migration.
-- `programs/proofflow_escrow` is a separate Anchor workspace for a Devnet-focused escrow foundation. Repository documentation states it is not wired to the app.
-- Escrow tables and helper code are not evidence of live deployment. The escrow migration has not been verified as applied.
+## Web application and identity
 
-## Operational boundaries
+- Next.js App Router, React and TypeScript provide role dashboards, project assignment, milestone workflow, deliverable review and escrow UI.
+- Supabase Auth sessions are checked server-side. Project membership, profile role and verified wallet rows determine the participant. Admin and public clients cannot write escrow accounting receipts directly.
+- Supabase PostgreSQL stores workflow and receipt projections. The receipt writer is narrow and server-only; finalized chain evidence is checked before reconciliation.
+- Deliverable objects use a non-public Storage bucket. Reads are constrained by authenticated participant and assignment policies; the UI issues short-lived signed URLs after the storage access check.
 
-- `.env.local` is ignored by Git. Never print its values. Public Supabase configuration may use a publishable or legacy anon key; server-only privileged access is implemented in `src/lib/supabase/admin.ts` in the uncommitted work.
-- No `supabase/config.toml` or migration runner configuration was found. The existing runbook describes a controlled, gated application and explicitly disallows guessing migration history.
-- Existing project/milestone validation triggers and RPC security/ACL settings must be captured and preserved during any approved migration.
+## Escrow transaction path
+
+1. The authenticated route derives project identity, amount and action eligibility from current database and finalized program state.
+2. For initialization or approved release, the local attestor signs only the canonical bounded authorization. The API returns an unsigned transaction; it never signs as a participant.
+3. The Client, Freelancer or eligible arbiter signs with the connected wallet. The program independently checks the signer, account addresses, active lifecycle phase, amount, deadline, revision, epoch, short expiry, quorum, rent reserve and transfer destination.
+4. Only finalized RPC transaction data and matching post-state are reconciled into `lifecycle_receipts`. Retries index the same signature; stale revisions and duplicates fail closed.
+
+The current integrated acceptance path is strictly local and uses a Playwright test wallet adapter. It is not a Phantom extension or Devnet escrow deployment. The program still has a known appeal hold defect; see [Phase 5 audit](PHASE5_SECURITY_AUDIT.md).
+
+## Data and financial invariants
+
+- Workflow approval, chain submission, confirmation and settlement are distinct. Only verified finalized chain state establishes settlement.
+- Deposit, release and refund transitions update tracked principal with checked arithmetic and exact before/after conservation. Refund destinations are the immutable original Client account; release destinations are the recorded Freelancer account.
+- Rent reserve is tracked separately from principal and returned only on valid close. Surplus is not spendable principal.
+- RLS and RPC grants restrict profile, membership, submission and receipt access. Service-role credentials stay server-side and are never placed in browser bundles.
+- Wallet verification proves control of the submitted public key for a bounded one-time challenge. It does not prove the extension's selected cluster.
+- The deterministic checklist is advisory. It cannot sign, approve, adjudicate, release, refund or change any financial state.
+
+## Environments and limits
+
+- **Verified:** disposable local Supabase stack, local validator, synthetic users, local test keys, local migrations and tests.
+- **Prepared, not deployed:** separate Devnet program identity/configuration, attestor governance, transaction-domain checks, cost estimation and recovery plan in [PHANTOM_DEVNET.md](PHANTOM_DEVNET.md).
+- **Read-only pending access:** production schema, RLS and migration-history comparison in [MIGRATION_READINESS.md](MIGRATION_READINESS.md).
+- **Unverified:** real Phantom extension acceptance, mobile wallets, Devnet deployment, production data, production operations and appeal settlement.
+
+No production security certification is claimed.

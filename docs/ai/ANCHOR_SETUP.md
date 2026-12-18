@@ -10,6 +10,10 @@
 
 Ubuntu 24.04 under WSL 2 is available with rustc/Cargo 1.100.0, Anchor CLI 0.31.1, and Solana CLI 2.1.0. Windows Node 22.14.0 and npm 10.9.2 run the TypeScript suite; WSL itself has no Node runtime. No installation or administrator change was needed. PostgreSQL client tools are absent. The pinned project builds successfully despite the newer host Rust, using the configured Solana platform toolchain.
 
+Phase 5 rechecked the active tool environment: sandboxed WSL commands return `E_ACCESSDENIED`, while narrowly scoped elevated read-only invocations work. Ubuntu 24.04 and `WslService` were already running; no WSL/service configuration changed. The installed `/home/somesh/.local/share/solana/install/active_release/bin/cargo-build-sbf` is Solana 2.1.0 with platform-tools v1.43. Anchor CLI selection requested missing platform-tools v1.59, so the updated program was built offline with the installed v1.43 toolchain into `/tmp/proofflow-phase5-security-audit-20261218`. This verifies SBF compilation without replacing the existing ignored deployment artifact or deploying to a validator.
+
+The 2026-12-18 locked Rust workspace run passed 8 unit tests and 2 program tests. Anchor macro `unexpected_cfgs` warnings remain. The native local Supabase stack and browser runner use Windows Node and the pinned stack ID; default Supabase CLI config ports target a different stack and must not be used for migration operations.
+
 ## Supported setup path
 
 Project docs recommend WSL for Windows. WSL is currently available, so no system setup is blocked. Use official Anchor installation guidance and pin compatible Rust, Solana/Agave, platform-tools and Anchor versions if rebuilding the environment. Do not run remote shell install scripts without inspecting and verifying their source.

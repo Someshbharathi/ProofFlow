@@ -1,6 +1,16 @@
 # Roadmap
 
-Updated: 2026-12-17 (Asia/Kolkata)
+Updated: 2026-12-18 (Asia/Kolkata)
+
+## Phase 5 active work — 2026-12-18
+
+1. Resolve the confirmed appeal hold through a separately approved, mutually authorized contract design. Until then, appeal remains a known permanent-lock limitation; do not certify or deploy.
+2. Complete browser acceptance for panel quorum, appeal handling, inactivity escalation, governance suspension and signer rotation on a fresh paired local ledger. Keep existing validator ledgers unchanged.
+3. Continue the P0 Devnet readiness pack and production read-only reconciliation. Do not send public transactions or mutate production history/schema.
+4. Keep external AI disabled while obtaining independent review of the three synthetic label disagreements and the private key; retain the ₹10 cumulative cap and ₹8 notice threshold.
+5. Complete hackathon feature, README, architecture, install/deploy, demo and judge-question materials after the P0 security and acceptance gates.
+
+Validated Phase 5 interim change: inactivity escalation now enters the ordinary dispute vote path after a seven-day response window, and legacy `REVIEW` holds can still be voted. Evidence and limits are in [the Phase 5 audit](PHASE5_SECURITY_AUDIT.md). Application (63), Rust contract (10), pgTAP (56), typecheck and lint passed; the updated SBF artifact was built offline to a separate temp directory. No public deployment occurred.
 
 Phase 4 local integration is verified: lifecycle controls, finalized receipt indexing, 56 pgTAP assertions, the full local browser lifecycle, and offline Rust tests pass. Next work is read-only production schema/history reconciliation and separate real-Phantom readiness. Production migration, public deployment, live-fund and external AI gates remain closed.
 

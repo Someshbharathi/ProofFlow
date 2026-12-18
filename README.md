@@ -1,6 +1,16 @@
 # ProofFlow
 
-ProofFlow is an early UI foundation for an AI-assisted milestone payment and escrow product designed for Solana. This repository contains the approved Metro-inspired landing page and client, freelancer, and admin dashboard previews. Supabase Auth provides email/password and Google OAuth sign-in with cookie-backed sessions; dashboard access is enforced by server-side profile roles. Dashboard topbars connect to the Phantom browser provider for a public address and read the account's SOL balance through ProofFlow's Devnet RPC endpoint. No messages are signed, transactions submitted, or AI service calls made.
+ProofFlow is a local-first milestone workflow and escrow MVP for Solana. It includes Client, Freelancer and Admin dashboards; project assignment; private milestone deliverables and review; verified wallet ownership; a local Anchor escrow lifecycle; finalized receipt reconciliation; and an advisory deterministic deliverable checklist. See the [architecture overview](docs/ai/ARCHITECTURE.md), [local demo runbook](docs/ai/DEMO_RUNBOOK.md), [hackathon presentation guide](docs/HACKATHON_GUIDE.md), and [Phase 5 security audit](docs/ai/PHASE5_SECURITY_AUDIT.md).
+
+## Verified status
+
+- The seven-receipt local browser journey passed on synthetic users and a disposable Solana validator. It covered agreement open/accept, deposit, approved milestone release, mutual cancellation, Client refund, exact rent return, replay rejection and receipt reconciliation.
+- Local migration history contains all 12 SQL migrations; pgTAP passes 56/56. Application tests pass 63/63, Rust contract tests 10/10, TypeScript typecheck and ESLint pass.
+- Dispute, 2-of-3 arbitration, inactivity escalation and signer governance exist in the isolated Anchor program. Extended browser acceptance is still pending. Timely appeals currently have no settlement path and can keep principal locked indefinitely; do not use this as a production escrow or claim production security certification.
+- Real Phantom extension use and Devnet deployment are not verified. No public transaction or deployment was performed. The existing local lifecycle action uses the Playwright test wallet adapter, not Phantom.
+- The app's offline deterministic checklist is advisory, makes no financial decisions, and is not an AI model. External AI requests remain disabled pending independent labels, private credentials and approval.
+
+The current user-facing demo is local-only. Illustrative dashboard balances and earnings are not chain accounting; only finalized, verified receipts count as escrow settlement.
 
 ## Stack
 
@@ -39,21 +49,17 @@ supabase/migrations/   Auth profiles and role-protected project/milestone schema
 programs/proofflow_escrow/  Isolated Anchor program, tests, and Devnet-focused docs
 ```
 
-The client, freelancer, and admin overview routes use the same `DashboardLayout` and section components; only their role data and panel content differ. Dashboard content lives in `src/lib/dashboard-data.ts` and is explicitly illustrative. It is not sourced from a wallet or chain and does not represent real balances or activity. Phantom can share its public address when the user approves a connection; dashboard actions remain local UI demonstrations, and AI features do not generate responses. Sidebar destinations without an implemented workflow lead to a marked placeholder route. Local `.env*` files are ignored by Git.
+The client, freelancer, and admin overview routes use the same `DashboardLayout` and section components. Overview statistics in `src/lib/dashboard-data.ts` are illustrative, not wallet or chain balances. Project and milestone workflow is stored in Supabase. Escrow settlement is a separate local-validator flow; it requires a participant signature and finalized receipt. The dashboard wallet display reads public address and Devnet balance only. Local `.env*` files are ignored by Git.
 
 ## Supabase setup
 
-1. Create a Supabase project and edit `.env.local` in the project root.
-2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from the Supabase project's API settings. Existing projects may instead set `NEXT_PUBLIC_SUPABASE_ANON_KEY`; ProofFlow accepts either name and prefers the publishable variable if both are set. These public keys are safe for browser use when RLS is enabled.
-3. In Supabase Authentication settings, enable Email and choose whether new accounts require email confirmation.
-4. Add `http://localhost:3000/auth/callback` and your production callback URL to the Supabase Auth redirect URL allow list. Set the Site URL to the matching app origin.
-5. For Google, create a Web OAuth client in Google Cloud. Add your app origin to Authorized JavaScript origins and the Supabase Auth callback URL shown in the Google provider settings to Authorized redirect URIs. Enter the Google client ID and secret in Supabase Auth → Providers → Google and enable the provider. Do not add Google secrets to this repository.
-6. In the Supabase SQL editor, run [`supabase/migrations/202611070001_profiles_auth.sql`](supabase/migrations/202611070001_profiles_auth.sql). It creates `profiles`, a signup trigger, role immutability through grants/RLS, and the one-time OAuth role completion function.
-7. Run [`supabase/migrations/202611080001_projects_and_milestones.sql`](supabase/migrations/202611080001_projects_and_milestones.sql) to install the role-checked project and milestone tables, read policies, and atomic project creation RPC. The RPC accepts only a confirmed Client profile and derives the owner from the signed-in session.
-8. Run [`supabase/migrations/202611080002_applications_invitations.sql`](supabase/migrations/202611080002_applications_invitations.sql) for Freelancer applications, Client invitations, memberships and in-app notifications. Mutations are performed through role-checked database functions; profile RLS is unchanged.
-9. Run [`supabase/migrations/202611080003_milestone_execution.sql`](supabase/migrations/202611080003_milestone_execution.sql) for role-checked milestone execution, versioned deliverable submissions, review events, and a private `milestone-deliverables` Storage bucket. Apply it only after the project and application/invitation migrations. It does not fund escrow or transfer SOL.
-10. Restart the Next.js server after changing `.env.local` (and rebuild production output after changing public env values), then use `/signup` and `/login`.
+This section is for a disposable local stack only. The verified local stack already has all 12 repository migrations applied; do not replay them there. Do not apply these files or create migration history on a production/linked project. Production schema and migration history remain unverified and require separate approval before any write. For the verified setup, use the pinned stack instructions in [DEMO_RUNBOOK.md](docs/ai/DEMO_RUNBOOK.md).
 
+1. Resume the pinned disposable local stack using [DEMO_RUNBOOK.md](docs/ai/DEMO_RUNBOOK.md). Verify loopback API/DB endpoints before starting the app.
+2. The existing local database already has all 12 ordered migrations through `202612170003`; there are no pending local migrations. Do not replay them.
+3. Do not link a production project or apply any repository migration to production. Production schema and history reconciliation are pending authenticated read-only access and separate approval.
+4. Optional external Google OAuth/provider settings are not part of the verified demo. Keep service-role and Supabase secret keys server-side and out of source, browser bundles, logs and chat.
+5. Preserve `.env.local` and existing credentials. Restart the app only after a reviewed local environment change.
 Public signup supports Client and Freelancer only. The profile trigger ignores any other requested role; Admin promotion is an operator-only action in Supabase SQL after verifying the user's auth ID, for example: `update public.profiles set role = 'admin', role_confirmed = true where id = '<verified-auth-user-uuid>';`. Never expose that operation through a public client endpoint. Authenticated users can read only their own profile and update only their own full name/avatar fields. Dashboard role layouts verify the Supabase user and profile on the server; middleware refreshes SSR cookies. OAuth callback role values are allow-listed to Client/Freelancer, and existing confirmed roles are preserved.
 
 Google OAuth and live account/session tests require the external Supabase and Google provider setup above. This repository does not contain credentials and does not claim those provider settings are configured.
@@ -87,4 +93,4 @@ npm run lint
 npm run build
 ```
 
-A separate Anchor workspace now contains Devnet-focused escrow initialization, Client deposits, and a Client-plus-backend-attested milestone release foundation. It is not connected to the Next.js frontend or Supabase workflow. The Anchor/Rust/Solana toolchain was not installed when the workspace was created, so its build and tests still require local verification. No frontend payment flow, message signing from the existing dashboard, refund/dispute execution, or AI integration has been added. The existing frontend's only chain read remains the native SOL balance from Devnet.
+The Anchor workspace contains a local v2 lifecycle program and a legacy escrow path. The verified browser harness connects synthetic Supabase users and the local test wallet adapter to the v2 local validator flow for agreement open/accept, funding, approved release, mutual cancellation/refund, finalized receipt indexing, and close. Dispute, arbitration, inactivity and governance paths have contract tests; extended browser acceptance remains pending. Appeal has no resolution path and can leave principal locked indefinitely. The app deliberately fails closed outside its configured local lifecycle endpoint. The separate dashboard balance display remains read-only Devnet data and is not evidence of escrow settlement. Real Phantom and Devnet deployment have not been verified.

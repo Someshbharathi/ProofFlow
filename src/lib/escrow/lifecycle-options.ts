@@ -37,7 +37,7 @@ export function availableActions(state: Agreement | null, council: Council, acto
   }
   state.items.forEach((i,n) => {
     const before = now < i.until;
-    if (!council.suspended && seat >= 0 && !participant && i.phase === "disputed" && !before && !i.votes[seat]) {
+    if (!council.suspended && seat >= 0 && !participant && ["disputed", "review"].includes(i.phase) && !before && !i.votes[seat]) {
       add("voteRefund","Vote to refund Client",i.deposited,n,true);
       if (i.amount === i.deposited) add("voteRelease","Vote to pay Freelancer",i.amount,n,true);
     }
@@ -53,7 +53,7 @@ export function availableActions(state: Agreement | null, council: Council, acto
       if (before) add("appeal","Appeal and freeze award",zero,n,true);
       else add("execute",i.award === 1 ? "Execute Client refund" : "Execute Freelancer payment",i.deposited,n);
     }
-    if (i.phase === "inactive" && !before) add("escalate","Escalate for supervisor review",zero,n);
+    if (i.phase === "inactive" && !before) add("escalate","Escalate to arbitration review",zero,n);
   });
   return choices;
 }

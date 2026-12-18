@@ -2,6 +2,27 @@
 
 Updated: 2026-12-14 (Asia/Kolkata)
 
+## Phase 5 local state — 2026-12-18
+
+The pinned disposable `ProofFlowMvp` stack is healthy at its documented loopback API and DB endpoints. Read-only inspection confirms all 12 repository migrations, `202611070001` through `202612170003`, are applied locally. There were no pending migrations to apply. The full local pgTAP suite passes 56/56. This only proves local state. No authenticated production SQL tool/session is attached, and no production query or write was attempted during Phase 5. Production history, schema, RLS and migration risks remain unclassified until authenticated read-only access is available.
+
+The ordered repository set for the eventual read-only comparison is:
+
+1. `202611070001_profiles_auth.sql`
+2. `202611080001_projects_and_milestones.sql`
+3. `202611080002_applications_invitations.sql`
+4. `202611080003_milestone_execution.sql`
+5. `202612020001_wallet_registration.sql`
+6. `202612020002_wallet_verification_functions.sql`
+7. `202612040001_escrow_database_foundation.sql`
+8. `202612140001_finalized_escrow_reconciliation.sql`
+9. `202612140002_fix_reconciliation_least.sql`
+10. `202612170001_evaluation_history.sql`
+11. `202612170002_local_lifecycle.sql`
+12. `202612170003_qualify_lifecycle_status.sql`
+
+The production plan must classify applicability and risk for each file, especially local lifecycle indexing, before any proposed deployment order is approved. Local history is not evidence that any production migration ran.
+
 ## Phase 3 read-only inventory — 2026-12-17
 
 Run the single SELECT in `supabase/preflight/phase3_catalog_inventory.sql` through a verified read-only session. For the disposable reference use `supabase db query --stack c750752f --read-only --file supabase/preflight/phase3_catalog_inventory.sql -o json` in WSL with native stacks enabled. The reference returned 556 fingerprints after ten migrations. A local count does not imply production parity.

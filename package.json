@@ -9,7 +9,7 @@
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "benchmark:ai": "node --experimental-strip-types scripts/ai/benchmark.mjs",
-    "test": "node --experimental-strip-types --test scripts/ai/pilot.test.mjs src/lib/ai/deliverable-evaluation.test.mjs src/lib/ai/evaluation-architecture.test.mjs src/lib/escrow/amounts.test.mjs src/lib/escrow/attestation.test.mjs src/lib/escrow/chain.test.mjs src/lib/escrow/lifecycle-options.test.mjs src/lib/escrow/transaction-verification.test.mjs src/lib/http/bounded-json.test.mjs",
+    "test": "node --experimental-strip-types --test scripts/ai/pilot.test.mjs scripts/devnet/preflight.test.mjs src/lib/ai/deliverable-evaluation.test.mjs src/lib/ai/evaluation-architecture.test.mjs src/lib/escrow/amounts.test.mjs src/lib/escrow/attestation.test.mjs src/lib/escrow/chain.test.mjs src/lib/escrow/lifecycle-options.test.mjs src/lib/escrow/transaction-verification.test.mjs src/lib/http/bounded-json.test.mjs",
     "test:escrow:e2e:local": "node scripts/local-escrow-e2e.mjs",
     "test:browser:local": "playwright test --config=playwright.config.ts",
     "validate": "npm run typecheck && npm run lint && npm run test && npm run build"

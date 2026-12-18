@@ -2,6 +2,16 @@
 
 Last updated on 2026-12-18 (Asia/Kolkata)
 
+## Phase 5 security and recovery progress — 2026-12-18
+
+The focused security review confirmed one high-severity lifecycle defect: a participant can appeal an arbitration award, but the current state machine has no replacement-panel or mutual-settlement instruction to resolve that allocation. Principal and agreement close can remain locked indefinitely. This matches a stated design limitation but is not a completed implementation. Do not claim appeals recoverable or production security certified. A fix needs a supervisor-approved contract state/account design; no payout authority was added in this milestone. See [Phase 5 security audit](PHASE5_SECURITY_AUDIT.md).
+
+Fixed inactivity escalation so it enters normal arbitration after the 30-day notice period and gives the other participant a final seven-day response window. Existing `REVIEW` accounts from the prior local program revision remain vote-resolvable. Rust regression coverage checks new and legacy paths. The application tests (63/63), typecheck, lint, Rust workspace (10/10), local pgTAP (56/56), and offline SBF build pass. SBF output went to a new temporary directory; the validator program was not replaced.
+
+The WSL diagnosis found sandboxed `wsl.exe` calls return `E_ACCESSDENIED`; read-only WSL inspection succeeds with a narrowly scoped elevated invocation. The existing WSL service and Ubuntu 24.04 distribution are running. The pinned Supabase stack is healthy, all 12 migrations are applied locally, and validator RPC 8999 reports healthy. Existing ledgers were not changed. Browser acceptance for time-delayed dispute, appeal and inactivity paths remains incomplete. Real Phantom interaction has not started; request renewed interactive permission immediately before extension use.
+
+Offline AI review of the preserved, untracked `scripts/ai/review.mjs` checked 20 fixed examples and found three draft-label disagreements (2, 5, 7). The deterministic benchmark scored 17/20, with zero external requests and zero cost. External AI remains disabled pending the private key and independent label review. No authenticated production SQL connection is attached, so production reconciliation is still unavailable and read-only only.
+
 ## Phase 4 local integration verified — 2026-12-18
 
 The isolated WSL environment was accessible with a narrowly scoped elevated command; no WSL installation, distribution, service configuration or existing ledger was changed. The original Supabase stack was restarted by its pinned ID. API health returned HTTP 200 and its DB port accepted TCP. All 12 repository migrations, including `202612170002` and `202612170003`, were already present in the local migration history; no migration was pending. The complete pgTAP suite passed 56/56.

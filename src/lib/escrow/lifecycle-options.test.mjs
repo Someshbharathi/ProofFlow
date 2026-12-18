@@ -41,3 +41,8 @@ test("a suspended council and participants seated as arbiters receive no panel v
   assert.deepEqual(choices(state,council,council.arbiters[0]),[]);
   assert.deepEqual(choices(state,panel({arbiters:[state.client,key(21),key(31)]}),state.client),[]);
 });
+
+test("legacy inactivity review remains resolvable by the registered panel", () => {
+  const state=agreement({items:[{...agreement().items[0],phase:"review",until:150n}]});
+  assert.deepEqual(choices(state,panel(),panel().arbiters[0]).map(x=>x.action),["voteRefund","voteRelease"]);
+});

@@ -1,10 +1,12 @@
 # AI feature plan
 
-Updated: 2026-12-17 (Asia/Kolkata)
+Updated: 2026-12-18 (Asia/Kolkata)
 
 ## Current status
 
 The local checklist is deterministic. External AI is disabled. Dashboard labels and sample values are illustrative. No model provider, API key, retrieval store, or production AI behavior has been verified.
+
+Phase 5 offline-only recheck: the preserved untracked `scripts/ai/review.mjs` checked all 20 synthetic cases and reported draft-label disagreements for IDs 2, 5 and 7. `npm.cmd run benchmark:ai` matched 17/20 draft labels, made zero external requests, and recorded zero API cost. These draft labels are not independently reviewed reference labels. Do not enable external AI until independent reviews and the private key are available; preserve the approved ₹10 cumulative cap, notify at ₹8, stop before ₹10, and do not configure automatic recharge or transmit private project data.
 
 ## Phase 3 operating boundary
 

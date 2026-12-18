@@ -2,6 +2,15 @@
 
 Phase 4 local DB, validator and browser acceptance is verified as of 2026-12-18; there is no active local-environment blocker. WSL needed narrowly scoped elevated command execution because sandboxed WSL calls returned `E_ACCESSDENIED`. The pinned Supabase stack is running; its 12 local migrations and 56 pgTAP assertions pass. Phase 4 acceptance used a new disposable ledger on loopback port 8999. Existing ledgers, including `phase4-lifecycle-02` and the original 8899 ledger, remain preserved. The full test used the Playwright wallet adapter, not the Phantom extension. External AI stayed offline.
 
+## Phase 5 active blockers
+
+- **Appeal settlement:** a timely appeal leaves principal permanently held because the contract has no mutually authorized settlement or replacement-panel transition. This is a confirmed high-severity lifecycle defect. A safe remedy changes the contract state/account model and needs supervisor approval before implementation. No backend, governor, or AI payout override is acceptable.
+- **Extended browser journey:** delayed arbitration, appeal and inactivity acceptance has not been completed. Current tests cover the state machine and legacy inactivity recovery, but not a browser-driven panel journey. A fresh paired validator ledger and explicit time advancement are required; preserve the existing 8999 and 8899 ledgers.
+- **Real Phantom:** no extension interaction has been performed. Request renewed interactive Computer Use permission immediately before opening or controlling the extension. Use only fresh disposable wallets, and never request recovery phrases or real keys.
+- **Production reconciliation:** no authenticated read-only production SQL session or Supabase SQL connector is available. The prior PRE1-PRE9 snapshot is partial; the complete 12-migration schema/history/RLS comparison and ordered migration plan remain pending.
+- **AI pilot:** external provider calls remain disabled. The preserved local review and deterministic benchmark disagree with draft labels on cases 2, 5 and 7; obtain independent label reviews and the private API key before any approved synthetic run. Preserve the approved cumulative ₹10 cap, notify at ₹8 and stop before exceeding ₹10.
+- **Local credential hygiene:** a read-only stack status command emitted ephemeral local Supabase auth/storage credential fields in tool output. No values were copied to files or Git. Pause authenticated browser acceptance against that stack until the supervisor decides whether to regenerate local runtime keys. `.env.local`, stack data and existing ledgers remain preserved.
+
 ## Phase 4 recovery limits
 
 Appeals, unavailable panel quorum, absent participants on unfunded items, unresolved inactivity, surplus and increased rent can strand funds or rent. Do not bypass them with administrative transfers. Require a separately approved recovery policy, independent key custody and review before any public deployment.

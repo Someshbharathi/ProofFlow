@@ -499,7 +499,12 @@ impl Agreement {
                 }
             }
             7 | 8 => {
-                require!(i.phase == DISPUTE && now >= i.until, PolicyError::Window);
+                // REVIEW is the terminal phase used by the previous local program
+                // revision. Retain the vote path so an upgrade can recover those holds.
+                require!(
+                    matches!(i.phase, DISPUTE | REVIEW) && now >= i.until,
+                    PolicyError::Window
+                );
                 let choice = x.op - 6;
                 require!(
                     x.amount == i.deposited && (choice == 1 || i.deposited == i.amount),
@@ -540,7 +545,10 @@ impl Agreement {
             }
             12 => {
                 require!(i.phase == INACTIVE && now >= i.until, PolicyError::Window);
-                i.phase = REVIEW;
+                // Escalation starts an ordinary arbitration review after the inactivity
+                // notice period. Keep one final response window before the panel votes.
+                i.phase = DISPUTE;
+                i.until = now.checked_add(WEEK).ok_or(PolicyError::Window)?;
             }
             14 => {
                 require!(
@@ -811,10 +819,45 @@ mod tests {
         run(&mut a, &c, p, 11, 0, 0, 100).unwrap();
         assert!(run(&mut a, &c, p, 12, 0, 0, 100 + MONTH - 1).is_err());
         run(&mut a, &c, f, 12, 0, 0, 100 + MONTH).unwrap();
-        assert_eq!(a.items[0].phase, REVIEW);
+        assert_eq!(a.items[0].phase, DISPUTE);
+        assert_eq!(a.items[0].until, 100 + MONTH + WEEK);
         assert_eq!(a.principal().unwrap(), 5);
         run(&mut a, &c, f, 5, 1, 0, 100 + MONTH).unwrap();
         assert!(run(&mut a, &c, c.arbiters[0], 8, 1, 1, 100 + MONTH + WEEK).is_err());
+        assert!(run(&mut a, &c, c.arbiters[0], 7, 0, 4, 100 + MONTH + WEEK - 1).is_err());
+        run(&mut a, &c, f, 6, 0, 0, 100 + MONTH + WEEK - 1).unwrap();
+        run(&mut a, &c, c.arbiters[0], 7, 0, 4, 100 + MONTH + WEEK).unwrap();
+        run(&mut a, &c, c.arbiters[1], 7, 0, 4, 100 + MONTH + WEEK).unwrap();
+        assert_eq!(a.items[0].phase, PROPOSED);
+        assert_eq!(
+            run(&mut a, &c, p, 10, 0, 4, 100 + MONTH + 2 * WEEK).unwrap(),
+            Flow::Refund(4)
+        );
+        assert_eq!(a.principal().unwrap(), 1);
+
+        // A prior revision wrote REVIEW after inactivity escalation. The current
+        // program must still allow the registered panel to resolve that allocation.
+        let (mut legacy, c) = fixture();
+        let legacy_freelancer = legacy.freelancer;
+        legacy.items[0].phase = REVIEW;
+        legacy.items[0].until = 100 + MONTH;
+        for arbiter in [c.arbiters[0], c.arbiters[1]] {
+            run(&mut legacy, &c, arbiter, 7, 0, 4, 100 + MONTH).unwrap();
+        }
+        assert_eq!(legacy.items[0].phase, PROPOSED);
+        assert_eq!(
+            run(
+                &mut legacy,
+                &c,
+                legacy_freelancer,
+                10,
+                0,
+                4,
+                100 + MONTH + WEEK
+            )
+            .unwrap(),
+            Flow::Refund(4)
+        );
     }
     #[test]
     fn governors_cannot_pay_or_bypass_rotation_delay() {
