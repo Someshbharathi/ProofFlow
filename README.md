@@ -5,10 +5,10 @@ ProofFlow is a local-first milestone workflow and escrow MVP for Solana. It incl
 ## Verified status
 
 - The seven-receipt local browser journey passed on synthetic users and a disposable Solana validator. It covered agreement open/accept, deposit, approved milestone release, mutual cancellation, Client refund, exact rent return, replay rejection and receipt reconciliation.
-- Local migration history contains all 12 SQL migrations; pgTAP passes 56/56. Application tests pass 63/63, Rust contract tests 10/10, TypeScript typecheck and ESLint pass.
-- Dispute, 2-of-3 arbitration, inactivity escalation and signer governance exist in the isolated Anchor program. Extended browser acceptance is still pending. Timely appeals currently have no settlement path and can keep principal locked indefinitely; do not use this as a production escrow or claim production security certification.
-- Real Phantom extension use and Devnet deployment are not verified. No public transaction or deployment was performed. The existing local lifecycle action uses the Playwright test wallet adapter, not Phantom.
-- The app's offline deterministic checklist is advisory, makes no financial decisions, and is not an AI model. External AI requests remain disabled pending independent labels, private credentials and approval.
+- The pinned disposable local stack has all 13 SQL migrations applied; pgTAP passes 59/59. Application tests pass 65/65, Rust passes 10 unit and 2 program tests, and typecheck, lint and optimized build pass.
+- Dispute, 2-of-3 arbitration, inactivity escalation and signer governance exist in the isolated Anchor program. Appeal filing remains within seven days and is limited to one round; resolution requires unanimous three-arbiter quorum within 14 days. Failed quorum records `UNRESOLVED` without moving funds, so principal remains held pending a separate financial policy. Extended browser acceptance is still pending. This is not a production escrow and is not production security certification.
+- Real Phantom extension use and Devnet deployment are not verified. Phantom cannot connect to a custom local validator; local escrow acceptance uses the Playwright adapter. No public transaction or deployment was performed.
+- The offline deterministic checklist is advisory and is not an AI model. External AI requests remain disabled pending independent label review, private credentials and approval. AI cannot authorize financial actions.
 
 The current user-facing demo is local-only. Illustrative dashboard balances and earnings are not chain accounting; only finalized, verified receipts count as escrow settlement.
 
@@ -53,13 +53,13 @@ The client, freelancer, and admin overview routes use the same `DashboardLayout`
 
 ## Supabase setup
 
-This section is for a disposable local stack only. The verified local stack already has all 12 repository migrations applied; do not replay them there. Do not apply these files or create migration history on a production/linked project. Production schema and migration history remain unverified and require separate approval before any write. For the verified setup, use the pinned stack instructions in [DEMO_RUNBOOK.md](docs/ai/DEMO_RUNBOOK.md).
+This section is for a disposable local stack only. The verified local stack already has all 13 repository migrations applied; do not replay them there. Do not apply these files or create migration history on a production/linked project. Production schema and migration history remain unverified and require authenticated read-only reconciliation before any proposed write. For the verified setup, use the pinned stack instructions in [DEMO_RUNBOOK.md](docs/ai/DEMO_RUNBOOK.md).
 
 1. Resume the pinned disposable local stack using [DEMO_RUNBOOK.md](docs/ai/DEMO_RUNBOOK.md). Verify loopback API/DB endpoints before starting the app.
-2. The existing local database already has all 12 ordered migrations through `202612170003`; there are no pending local migrations. Do not replay them.
+2. The existing local database already has all 13 ordered migrations through `202612180001`; there are no pending local migrations. Do not replay them.
 3. Do not link a production project or apply any repository migration to production. Production schema and history reconciliation are pending authenticated read-only access and separate approval.
 4. Optional external Google OAuth/provider settings are not part of the verified demo. Keep service-role and Supabase secret keys server-side and out of source, browser bundles, logs and chat.
-5. Preserve `.env.local` and existing credentials. Restart the app only after a reviewed local environment change.
+5. Preserve `.env.local`; it targets production and must not be used for local acceptance. Do not start the app against that file. Local authenticated browser acceptance is paused until disposable Supabase runtime credential rotation is completed through a supported path. Keep test credentials process-only.
 Public signup supports Client and Freelancer only. The profile trigger ignores any other requested role; Admin promotion is an operator-only action in Supabase SQL after verifying the user's auth ID, for example: `update public.profiles set role = 'admin', role_confirmed = true where id = '<verified-auth-user-uuid>';`. Never expose that operation through a public client endpoint. Authenticated users can read only their own profile and update only their own full name/avatar fields. Dashboard role layouts verify the Supabase user and profile on the server; middleware refreshes SSR cookies. OAuth callback role values are allow-listed to Client/Freelancer, and existing confirmed roles are preserved.
 
 Google OAuth and live account/session tests require the external Supabase and Google provider setup above. This repository does not contain credentials and does not claim those provider settings are configured.
@@ -90,7 +90,9 @@ If the address has no Devnet SOL, the balance may correctly read `0 SOL`. To see
 ```bash
 npm run dev
 npm run lint
+npm run test
+npm run validate
 npm run build
 ```
 
-The Anchor workspace contains a local v2 lifecycle program and a legacy escrow path. The verified browser harness connects synthetic Supabase users and the local test wallet adapter to the v2 local validator flow for agreement open/accept, funding, approved release, mutual cancellation/refund, finalized receipt indexing, and close. Dispute, arbitration, inactivity and governance paths have contract tests; extended browser acceptance remains pending. Appeal has no resolution path and can leave principal locked indefinitely. The app deliberately fails closed outside its configured local lifecycle endpoint. The separate dashboard balance display remains read-only Devnet data and is not evidence of escrow settlement. Real Phantom and Devnet deployment have not been verified.
+The Anchor workspace contains a local v2 lifecycle program and a legacy escrow path. The completed Phase 4 browser harness connects synthetic Supabase users and the local test wallet adapter to the v2 local validator flow for agreement open/accept, funding, approved release, mutual cancellation/refund, finalized receipt indexing, and close. Dispute, arbitration, inactivity, governance and appeal behavior have contract tests; extended browser acceptance remains pending. If appeal quorum fails, principal remains held until a separate policy is approved and implemented. The app deliberately fails closed outside its configured local lifecycle endpoint. The separate dashboard balance display remains read-only Devnet data and is not evidence of escrow settlement. Real Phantom and Devnet deployment have not been verified.

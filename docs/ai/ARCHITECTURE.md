@@ -31,7 +31,7 @@ flowchart LR
 3. The Client, Freelancer or eligible arbiter signs with the connected wallet. The program independently checks the signer, account addresses, active lifecycle phase, amount, deadline, revision, epoch, short expiry, quorum, rent reserve and transfer destination.
 4. Only finalized RPC transaction data and matching post-state are reconciled into `lifecycle_receipts`. Retries index the same signature; stale revisions and duplicates fail closed.
 
-The current integrated acceptance path is strictly local and uses a Playwright test wallet adapter. It is not a Phantom extension or Devnet escrow deployment. The program still has a known appeal hold defect; see [Phase 5 audit](PHASE5_SECURITY_AUDIT.md).
+The current integrated acceptance path is strictly local and uses a Playwright test wallet adapter. It is not a Phantom extension or Devnet escrow deployment. Appeal review is bounded to one 14-day unanimous panel round after the seven-day filing window. If unanimous quorum fails, the allocation becomes `UNRESOLVED` and principal stays locked until a separately approved recovery policy is implemented; no automatic payout or administrator override exists. See [Phase 5 audit](PHASE5_SECURITY_AUDIT.md).
 
 ## Data and financial invariants
 
@@ -47,6 +47,6 @@ The current integrated acceptance path is strictly local and uses a Playwright t
 - **Verified:** disposable local Supabase stack, local validator, synthetic users, local test keys, local migrations and tests.
 - **Prepared, not deployed:** separate Devnet program identity/configuration, attestor governance, transaction-domain checks, cost estimation and recovery plan in [PHANTOM_DEVNET.md](PHANTOM_DEVNET.md).
 - **Read-only pending access:** production schema, RLS and migration-history comparison in [MIGRATION_READINESS.md](MIGRATION_READINESS.md).
-- **Unverified:** real Phantom extension acceptance, mobile wallets, Devnet deployment, production data, production operations and appeal settlement.
+- **Unverified:** real Phantom extension acceptance, mobile wallets, Devnet deployment, production data, production operations and recovery after appeal quorum failure.
 
 No production security certification is claimed.
