@@ -1,6 +1,6 @@
 # Project status
 
-Last updated on 2026-12-18 (Asia/Kolkata)
+Last updated on 2026-12-19 (Asia/Kolkata)
 
 ## Mutual settlement implementation — 2026-12-18
 
@@ -8,9 +8,9 @@ The approved unresolved-appeal fallback is implemented locally: either recorded 
 
 Governance suspension now blocks direct arbiter votes at the contract boundary. Application tests pass 73/73, `npm run typecheck`, lint and optimized build pass, and Rust passes 14 unit plus 2 program tests. Partial settlement no longer blocks later funding or release. The SQL migration and pgTAP suite are authored but not applied or executed. Browser acceptance for dispute, appeal, failed quorum, mutual settlement and inactivity is still pending.
 
-The old disposable Supabase stack was stopped through its pinned ID; its volume and records were retained. Ports 56321 and 56322 are closed. The old disposable runtime credentials were not rotated and remain in the preserved stack data. A separate fresh stack config uses ports 56421/56422, but native and Podman startup both exited unsuccessfully. CLI status was not queried because automatic approval review rejected that operation as it could emit runtime credentials. No fresh credentials, database migration or Auth browser acceptance is verified. Do not claim rotation or fresh-stack recovery. Existing validator RPC 8999 remains untouched. `scripts/ai/review.mjs` remains unmodified and untracked.
+The old disposable Supabase stack was stopped through its pinned ID; its volume and records were retained. Ports 56321 and 56322 are closed. The old disposable runtime credentials were not rotated and remain in the preserved stack data. The fresh stack config targets ports 56421/56422 and validates. Infra diagnosis confirms Ubuntu 24.04 WSL works with scoped elevated access, Podman 4.9.3 rootless and its API socket work, the CLI is 3.6.0, all 12 locked images install, and configured ports/resources are available. Nevertheless `supabase stack start` and DB-only start exit 1 before any fresh container/network event. No fresh runtime credentials, database migrations or Auth browser acceptance are verified. Do not claim rotation or fresh-stack recovery. Existing validator RPC 8999 remains untouched. `scripts/ai/review.mjs` remains unmodified and untracked.
 
-Recovery follow-up: WSL again returned `E_ACCESSDENIED` without scoped elevation; a read-only elevated inspection succeeded. The fresh Podman start with all output discarded exited 1 and its ports remain closed. Automatic review rejected capturing startup diagnostics and relying on regex redaction; no workaround was attempted. The host must provide a diagnostic path that exposes only service status and sanitized exit reason. Offline review of the preserved AI review script found synthetic-only checks and no network or write operations; no file changes were made.
+Recovery follow-up (2026-12-19): host confirmation says Ubuntu 24.04 WSL 2 is healthy; ordinary sandbox WSL invocation still gets `E_ACCESSDENIED`, while scoped elevated commands work. Podman 4.9.3 rootless API ping passes, Supabase CLI 3.6.0 config validation and frozen artifact install pass, and all 12/12 locked images are present. Disk/memory are ample and configured ports are free. Full and DB-only starts still exit 1 before any new container or network event. The exact CLI failure is not known. Do not capture raw startup output or logs; request a host-provided sanitized CLI error category (no command, env, credential values or connection strings) before trying another correction. The offline review of the preserved AI script found synthetic-only checks and no network or write operations; it remains unchanged.
 
 ## Phase 5 security and recovery progress — 2026-12-18
 
