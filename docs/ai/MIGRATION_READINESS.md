@@ -1,10 +1,16 @@
 # Supabase migration readiness
 
+## Phase 5 read-only production gate — 2026-12-18
+
+The disposable local stack is pinned by ID `c750752f…`; its `supabase migration list` shows all 13 repository versions, through `202612180001`, applied locally. `supabase test db` passes 59/59. The latest migration adds only local lifecycle receipt support for the `finalizeNoQuorum` operation and `unresolved` phase. This local evidence does not establish production migration history or authorize production changes.
+
+The exact repository order now ends with `202612180001_bounded_appeal_lifecycle.sql`. Production inspection is blocked because no authenticated read-only SQL Editor session or connector is attached. Required supervisor step: open the intended production Supabase project's Dashboard SQL Editor in an authenticated browser session and make that read-only session available to this workspace, or supply a read-only schema snapshot through an approved secure channel. Do not paste credentials into chat. No production query or write was made in this phase.
+
 Updated: 2026-12-14 (Asia/Kolkata)
 
 ## Phase 5 local state — 2026-12-18
 
-The pinned disposable `ProofFlowMvp` stack is healthy at its documented loopback API and DB endpoints. Read-only inspection confirms all 12 repository migrations, `202611070001` through `202612170003`, are applied locally. There were no pending migrations to apply. The full local pgTAP suite passes 56/56. This only proves local state. No authenticated production SQL tool/session is attached, and no production query or write was attempted during Phase 5. Production history, schema, RLS and migration risks remain unclassified until authenticated read-only access is available.
+The pinned disposable `ProofFlowMvp` stack is healthy at its documented loopback API and DB endpoints. Read-only inspection confirms all 13 repository migrations, `202611070001` through `202612180001`, are applied locally. The full local pgTAP suite passes 59/59. This only proves local state. No authenticated production SQL tool/session is attached, and no production query or write was attempted during this continuation. Production history, schema, RLS and migration risks remain unclassified until authenticated read-only access is available.
 
 The ordered repository set for the eventual read-only comparison is:
 
@@ -20,6 +26,7 @@ The ordered repository set for the eventual read-only comparison is:
 10. `202612170001_evaluation_history.sql`
 11. `202612170002_local_lifecycle.sql`
 12. `202612170003_qualify_lifecycle_status.sql`
+13. `202612180001_bounded_appeal_lifecycle.sql`
 
 The production plan must classify applicability and risk for each file, especially local lifecycle indexing, before any proposed deployment order is approved. Local history is not evidence that any production migration ran.
 
