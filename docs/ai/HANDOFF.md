@@ -10,7 +10,7 @@ The path `~/.cache/proofflow/phase4-lifecycle-02` already existed, so it was pre
 
 The first browser run confirmed a lifecycle UI defect: a transaction signature was discarded when the API returned 202 while awaiting finality. The Client could still see revision 0 after the transaction had been submitted. `LocalLifecycleActions` now saves that public signature in session storage, retries reconciliation through finality and disables other actions while reconciliation is pending. The browser rerun passed.
 
-Regression: `npm.cmd run validate` passed typecheck, lint, 60/60 tests and optimized build; offline `cargo test --workspace --locked` passed 10 tests (8 unit and 2 program tests); pgTAP 56/56; lifecycle validator and browser acceptance passed. Existing Anchor `unexpected cfg` warnings remain. No public cluster, production service, live funds, deployment or external AI evaluation was used. The Phase 4 integration and recovery fix were reviewed, committed and pushed to `development/proofflow-mvp`.
+Regression: `npm.cmd run validate` passed typecheck, lint, 60/60 tests and optimized build; offline `cargo test --workspace --locked` passed 10 tests (8 unit and 2 program tests); pgTAP 56/56; lifecycle validator and browser acceptance passed. Existing Anchor `unexpected cfg` warnings remain. `supabase test db` emitted a PostHog telemetry delivery warning after the assertions passed; the browser runner disables Supabase CLI telemetry. No AI provider, public cluster, production service, live funds or deployment was used. The Phase 4 integration and recovery fix were reviewed, committed and pushed to `development/proofflow-mvp`.
 
 ### Git result
 
