@@ -37,9 +37,11 @@ export function availableActions(state: Agreement | null, council: Council, acto
   }
   state.items.forEach((i,n) => {
     const before = now < i.until;
-    if (!council.suspended && seat >= 0 && !participant && ["disputed", "review"].includes(i.phase) && !before && !i.votes[seat]) {
-      add("voteRefund","Vote to refund Client",i.deposited,n,true);
-      if (i.amount === i.deposited) add("voteRelease","Vote to pay Freelancer",i.amount,n,true);
+    const appealReview = i.phase === "appealed";
+    const voteWindow = appealReview ? before : ["disputed", "review"].includes(i.phase) && !before;
+    if (!council.suspended && seat >= 0 && !participant && voteWindow && !i.votes[seat]) {
+      add("voteRefund",appealReview ? "Appeal panel: vote to refund Client" : "Vote to refund Client",i.deposited,n,true);
+      if (i.amount === i.deposited) add("voteRelease",appealReview ? "Appeal panel: vote to pay Freelancer" : "Vote to pay Freelancer",i.amount,n,true);
     }
     if (!participant || !state.accepted) return;
     if (i.phase === "pending" && i.deposited > zero) {
@@ -50,10 +52,16 @@ export function availableActions(state: Agreement | null, council: Council, acto
     if (["inactive","disputed"].includes(i.phase) && before && !i.opener.equals(actor) && !i.response.some(Boolean))
       add("respond","Respond to case",zero,n,true);
     if (i.phase === "proposed") {
-      if (before) add("appeal","Appeal and freeze award",zero,n,true);
-      else add("execute",i.award === 1 ? "Execute Client refund" : "Execute Freelancer payment",i.deposited,n);
+      if (before) {
+        if (!i.appealed) add("appeal","Appeal and freeze award",zero,n,true);
+      } else {
+        add("execute",i.award === 1
+          ? (i.appealed ? "Execute final appeal award: refund Client" : "Execute Client refund")
+          : (i.appealed ? "Execute final appeal award: pay Freelancer" : "Execute Freelancer payment"),i.deposited,n);
+      }
     }
     if (i.phase === "inactive" && !before) add("escalate","Escalate to arbitration review",zero,n);
+    if (i.phase === "appealed" && !before) add("finalizeNoQuorum","Close appeal review without a transfer",zero,n);
   });
   return choices;
 }

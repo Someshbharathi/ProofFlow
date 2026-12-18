@@ -9,6 +9,11 @@ use solana_curve25519::edwards::{validate_edwards, PodEdwardsPoint};
 
 const WEEK: i64 = 7 * 86400;
 const MONTH: i64 = 30 * 86400;
+const APPEAL_RESOLUTION: i64 = 14 * 86400;
+// The high bit is reserved in the existing serialized award byte so that
+// already-created Agreement accounts retain their Borsh layout.
+const APPEAL_USED: u8 = 0x80;
+const AWARD_MASK: u8 = 0x7f;
 const COUNCIL: &[u8] = b"council-v2";
 const VAULT: &[u8] = b"vault-v2";
 
@@ -179,6 +184,7 @@ const PROPOSED: u8 = 4;
 const APPEAL: u8 = 5;
 const INACTIVE: u8 = 6;
 const REVIEW: u8 = 7;
+const UNRESOLVED: u8 = 8;
 
 #[account]
 #[derive(InitSpace)]
@@ -501,8 +507,13 @@ impl Agreement {
             7 | 8 => {
                 // REVIEW is the terminal phase used by the previous local program
                 // revision. Retain the vote path so an upgrade can recover those holds.
+                let appeal_review = i.phase == APPEAL;
                 require!(
-                    matches!(i.phase, DISPUTE | REVIEW) && now >= i.until,
+                    if appeal_review {
+                        now < i.until
+                    } else {
+                        matches!(i.phase, DISPUTE | REVIEW) && now >= i.until
+                    },
                     PolicyError::Window
                 );
                 let choice = x.op - 6;
@@ -513,7 +524,16 @@ impl Agreement {
                 let seat = voter.ok_or(PolicyError::Unauthorized)?;
                 require!(i.votes[seat] == 0, PolicyError::DuplicateVote);
                 i.votes[seat] = choice;
-                if i.votes.iter().filter(|vote| **vote == choice).count() >= 2 {
+                let votes_for_choice = i.votes.iter().filter(|vote| **vote == choice).count();
+                if appeal_review {
+                    // Appeal review is deliberately unanimous. A split panel or an
+                    // unavailable arbiter cannot turn the original award into a transfer.
+                    if votes_for_choice == 3 {
+                        i.phase = PROPOSED;
+                        i.award = choice | APPEAL_USED;
+                        i.until = now;
+                    }
+                } else if votes_for_choice >= 2 {
                     i.phase = PROPOSED;
                     i.award = choice;
                     i.until = now.checked_add(WEEK).ok_or(PolicyError::Window)?;
@@ -521,20 +541,30 @@ impl Agreement {
             }
             9 => {
                 require!(
-                    i.phase == PROPOSED && now < i.until && x.commitment != [0; 32],
+                    i.phase == PROPOSED
+                        && now < i.until
+                        && x.commitment != [0; 32]
+                        && i.award & APPEAL_USED == 0,
                     PolicyError::Window
                 );
+                i.award |= APPEAL_USED;
+                i.votes = [0; 3];
                 i.phase = APPEAL;
+                i.until = now
+                    .checked_add(APPEAL_RESOLUTION)
+                    .ok_or(PolicyError::Window)?;
             }
             10 => {
                 require!(i.phase == PROPOSED && now >= i.until, PolicyError::Window);
+                let award = i.award & AWARD_MASK;
                 require!(
                     x.amount == i.deposited
-                        && (i.award == 1 || i.award == 2)
-                        && i.votes.iter().filter(|vote| **vote == i.award).count() >= 2,
+                        && (award == 1 || award == 2)
+                        && i.votes.iter().filter(|vote| **vote == award).count()
+                            >= if i.award & APPEAL_USED != 0 { 3 } else { 2 },
                     PolicyError::WrongAmount
                 );
-                if i.award == 1 {
+                if award == 1 {
                     i.phase = RETURNED;
                     flow = Flow::Refund(i.deposited);
                 } else {
@@ -542,6 +572,17 @@ impl Agreement {
                     i.phase = PAID;
                     flow = Flow::Pay(i.amount);
                 }
+            }
+            15 => {
+                require!(i.phase == APPEAL && now >= i.until, PolicyError::Window);
+                require!(
+                    i.votes.iter().filter(|vote| **vote == 1).count() != 3
+                        && i.votes.iter().filter(|vote| **vote == 2).count() != 3,
+                    PolicyError::InvalidState
+                );
+                // Fail closed: record that quorum failed without changing principal
+                // ownership or enabling a governor/admin transfer.
+                i.phase = UNRESOLVED;
             }
             12 => {
                 require!(i.phase == INACTIVE && now >= i.until, PolicyError::Window);
@@ -773,16 +814,17 @@ mod tests {
         }
     }
     #[test]
-    fn dispute_quorum_scope_and_appeal() {
+    fn dispute_quorum_and_bounded_unanimous_appeal() {
         for choice in [7, 8] {
             let (mut a, c) = fixture();
             let (p, f) = (a.client, a.freelancer);
             let [one, two, three] = c.arbiters;
+            // A previously completed allocation is immutable through a later appeal.
+            a.items[0].phase = PAID;
             run(&mut a, &c, f, 5, 1, 0, 0).unwrap();
             assert!(run(&mut a, &c, p, 2, 1, 6, 1).is_err());
             assert!(run(&mut a, &c, p, 3, 0, 10, 1).is_err());
             assert!(run(&mut a, &c, p, 13, 0, 0, 1).is_err());
-            run(&mut a, &c, p, 2, 0, 4, 1).unwrap();
             assert!(run(&mut a, &c, one, choice, 1, 6, WEEK - 1).is_err());
             run(&mut a, &c, p, 6, 1, 0, WEEK - 1).unwrap();
             assert!(run(&mut a, &c, p, 6, 1, 0, WEEK).is_err());
@@ -793,21 +835,90 @@ mod tests {
             run(&mut a, &c, three, 15 - choice, 1, 6, WEEK).unwrap();
             assert!(run(&mut a, &c, p, 10, 1, 6, MONTH).is_err());
             run(&mut a, &c, two, choice, 1, 6, WEEK).unwrap();
-            assert!(run(&mut a, &c, f, 10, 1, 6, 2 * WEEK - 1).is_err());
-            let mut challenged = Agreement::try_from_slice(&a.try_to_vec().unwrap()).unwrap();
-            run(&mut challenged, &c, p, 9, 1, 0, 2 * WEEK - 1).unwrap();
-            assert!(run(&mut challenged, &c, p, 10, 1, 6, MONTH).is_err());
-            assert!(run(&mut a, &c, p, 9, 1, 0, 2 * WEEK).is_err());
+            let appeal_at = 2 * WEEK - 1;
+            let principal_before_appeal = a.principal().unwrap();
+            run(&mut a, &c, p, 9, 1, 0, appeal_at).unwrap();
+            assert_eq!(a.items[1].phase, APPEAL);
+            assert_eq!(a.items[1].until, appeal_at + APPEAL_RESOLUTION);
+            assert_eq!(a.items[1].votes, [0; 3]);
+            assert_ne!(a.items[1].award & APPEAL_USED, 0);
+            assert_eq!(a.items[0].phase, PAID);
+            assert_eq!(a.principal().unwrap(), principal_before_appeal);
+            assert!(run(&mut a, &c, p, 9, 1, 0, appeal_at + 1).is_err());
+            assert!(run(&mut a, &c, f, 7, 1, 6, appeal_at + 1).is_err());
+            let final_choice = 15 - choice;
+            run(&mut a, &c, one, final_choice, 1, 6, appeal_at + 1).unwrap();
+            assert!(run(&mut a, &c, one, final_choice, 1, 6, appeal_at + 1).is_err());
+            run(&mut a, &c, two, final_choice, 1, 6, appeal_at + 2).unwrap();
+            assert_eq!(a.items[1].phase, APPEAL);
+            assert!(run(&mut a, &c, f, 10, 1, 6, appeal_at + 2).is_err());
+            run(&mut a, &c, three, final_choice, 1, 6, appeal_at + 3).unwrap();
+            assert_eq!(a.items[1].phase, PROPOSED);
+            assert_eq!(a.items[1].until, appeal_at + 3);
+            assert_eq!(a.items[1].award & AWARD_MASK, final_choice - 6);
+            assert_ne!(a.items[1].award & APPEAL_USED, 0);
+            assert!(run(&mut a, &c, p, 9, 1, 0, appeal_at + 3).is_err());
             assert_eq!(
-                run(&mut a, &c, f, 10, 1, 6, 2 * WEEK).unwrap(),
+                run(&mut a, &c, f, 10, 1, 6, appeal_at + 3).unwrap(),
                 if choice == 7 {
-                    Flow::Refund(6)
-                } else {
                     Flow::Pay(6)
+                } else {
+                    Flow::Refund(6)
                 }
             );
-            assert!(run(&mut a, &c, f, 10, 1, 6, MONTH).is_err());
+            assert_eq!(
+                a.items[0].phase, PAID,
+                "appeal settlement must preserve a completed payment"
+            );
+            assert_eq!(a.principal().unwrap(), 0);
         }
+    }
+
+    #[test]
+    fn failed_appeal_quorum_becomes_non_transferring_unresolved_hold() {
+        let (mut a, c) = fixture();
+        let (p, f) = (a.client, a.freelancer);
+        let [one, two, _] = c.arbiters;
+        run(&mut a, &c, f, 5, 1, 0, 0).unwrap();
+        for arbiter in [one, two] {
+            run(&mut a, &c, arbiter, 7, 1, 6, WEEK).unwrap();
+        }
+        run(&mut a, &c, p, 9, 1, 0, 2 * WEEK - 1).unwrap();
+        let appeal_deadline = a.items[1].until;
+        let principal = a.principal().unwrap();
+        run(&mut a, &c, one, 7, 1, 6, 2 * WEEK).unwrap();
+        assert!(run(&mut a, &c, f, 15, 1, 0, appeal_deadline - 1).is_err());
+        assert!(run(&mut a, &c, f, 10, 1, 6, appeal_deadline).is_err());
+        assert_eq!(
+            run(&mut a, &c, p, 15, 1, 0, appeal_deadline).unwrap(),
+            Flow::None
+        );
+        assert_eq!(a.items[1].phase, UNRESOLVED);
+        assert_eq!(a.principal().unwrap(), principal);
+        assert!(run(&mut a, &c, f, 9, 1, 0, appeal_deadline + 1).is_err());
+        assert!(run(&mut a, &c, p, 13, 0, 0, appeal_deadline + 1).is_err());
+        assert!(run(&mut a, &c, one, 8, 1, 6, appeal_deadline + 1).is_err());
+    }
+
+    #[test]
+    fn split_appeal_panel_never_awards_on_a_two_member_coalition() {
+        let (mut a, c) = fixture();
+        let (p, f) = (a.client, a.freelancer);
+        let [one, two, three] = c.arbiters;
+        run(&mut a, &c, f, 5, 1, 0, 0).unwrap();
+        for arbiter in [one, two] {
+            run(&mut a, &c, arbiter, 7, 1, 6, WEEK).unwrap();
+        }
+        run(&mut a, &c, p, 9, 1, 0, 2 * WEEK - 1).unwrap();
+        let decision_time = 2 * WEEK;
+        let principal = a.principal().unwrap();
+        run(&mut a, &c, one, 8, 1, 6, decision_time).unwrap();
+        run(&mut a, &c, two, 8, 1, 6, decision_time + 1).unwrap();
+        run(&mut a, &c, three, 7, 1, 6, decision_time + 2).unwrap();
+        assert_eq!(a.items[1].phase, APPEAL);
+        assert_eq!(a.principal().unwrap(), principal);
+        assert!(run(&mut a, &c, f, 10, 1, 6, decision_time + 2).is_err());
+        assert_eq!(a.items[1].votes, [2, 2, 1]);
     }
     #[test]
     fn partial_award_expiry_and_inactivity() {

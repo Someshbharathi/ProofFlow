@@ -1,5 +1,11 @@
 # End-to-end demonstration runbook
 
+## Phase 5 acceptance status
+
+The local appeal state machine now allows one appeal during the seven-day award window and a unanimous three-arbiter resolution within 14 days. If the panel splits or a vote is unavailable, the demo action records `UNRESOLVED` and makes no transfer; the principal remains held pending a separate financial policy. Do not present this as recovered or settled funds. No administrator or AI override exists.
+
+Migration `202612180001` is applied locally and pgTAP passes 59/59; application tests pass 65/65; Rust passes 10 unit and 2 program tests. The extended browser dispute/appeal/inactivity/governance journey is still pending. Do not run Authenticated browser acceptance against the local stack until disposable runtime credentials are rotated through a supported method. Existing ledgers and local database records must be preserved.
+
 Updated: 2026-12-18 (Asia/Kolkata)
 
 For extension and public test readiness see [Phantom and Devnet](PHANTOM_DEVNET.md). The current demonstration remains local. Never use the future deployment templates during the presentation.
@@ -10,7 +16,7 @@ Sandboxed WSL calls return `E_ACCESSDENIED`; a narrowly scoped elevated call can
 
 The local Solana RPC at `127.0.0.1:8999` returns `getHealth=ok`. Keep WSL RPC and faucet endpoints private to the test host, do not forward them, and never substitute a public endpoint in local acceptance. All existing validator ledgers remain preserved. The updated Rust code passes the contract tests and the SBF build output was written to a fresh temporary path; no program was deployed in this verification.
 
-Phase 5 adds a normal arbitration path after inactivity escalation and retains voting for legacy `REVIEW` accounts. Timely appeals still enter a permanently held state because no replacement-panel/mutual-settlement instruction exists. Do not demonstrate appeals as recoverable or use a production chain. See the [Phase 5 audit](PHASE5_SECURITY_AUDIT.md) and [blockers](BLOCKERS.md).
+Phase 5 adds a normal arbitration path after inactivity escalation and retains voting for legacy `REVIEW` accounts. Appeal review now has a bounded unanimous panel round; no-quorum outcomes remain held pending a financial policy. Do not demonstrate appeals as recovered where no quorum forms or use a production chain. See the [Phase 5 audit](PHASE5_SECURITY_AUDIT.md) and [blockers](BLOCKERS.md).
 
 AI review and benchmark are offline only: 20 synthetic examples, 17 matched draft labels, three disagreements (2, 5, 7), zero provider requests and zero cost. Keep external AI disabled. This does not count as independent human label review.
 

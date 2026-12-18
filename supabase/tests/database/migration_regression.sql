@@ -1,11 +1,31 @@
 begin;
 
-select plan(56);
+select plan(59);
 
 select is(
   (select count(*)::integer from supabase_migrations.schema_migrations),
-  12,
-  'all twelve repository migrations are applied to the local database'
+  13,
+  'all thirteen repository migrations are applied to the local database'
+);
+
+select ok(
+  exists (select 1 from supabase_migrations.schema_migrations where version = '202612180001'),
+  'the bounded appeal lifecycle migration is recorded locally'
+);
+
+select ok(
+  position('finalizeNoQuorum' in pg_catalog.pg_get_constraintdef(
+    (select oid from pg_catalog.pg_constraint where conrelid='public.lifecycle_receipts'::regclass
+      and conname='lifecycle_receipts_operation_check')
+  )) > 0,
+  'receipt operation allowlist includes the no-quorum hold transition'
+);
+
+select ok(
+  position('unresolved' in pg_catalog.pg_get_functiondef(
+    'public.index_local_lifecycle(uuid,bigint,text,bigint,text,jsonb,bigint)'::regprocedure
+  )) > 0,
+  'receipt writer recognizes unresolved holds'
 );
 
 select ok(

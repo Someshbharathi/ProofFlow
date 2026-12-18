@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
     const arbiter = panel.arbiters.some(k => k.equals(actor));
     if (participant === arbiter) return error(403);
     const state = record && decodeAgreement(record.data);
-    if (arbiter && !state?.items.some(i => ["disputed","proposed","appealed","released","refunded"].includes(i.phase)
+    if (arbiter && !state?.items.some(i => ["disputed","proposed","appealed","unresolved","released","refunded"].includes(i.phase)
         && i.claim.some(Boolean))) return error(403);
     // Verify both recorded participants even for a panel request. Panel access is checked separately.
     const candidates = profiles.data.filter(row => ids.includes(row.id));

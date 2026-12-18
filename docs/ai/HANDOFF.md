@@ -1,5 +1,15 @@
 # Engineering handoff
 
+## Phase 5 appeal milestone — 2026-12-18
+
+Implemented the supervisor-approved bounded appeal round locally. Appeal filing remains limited to the original seven-day window; each allocation can be appealed once; three of three registered arbiters must agree within 14 days; completed allocations remain immutable; and final appeal awards cannot be appealed again. Operation 15 marks split or unavailable quorum `UNRESOLVED` without moving principal. This prevents a deadline-reset loop and unauthorized transfer, but does not resolve long-term principal availability. Supervisor policy decision remains required: recommended joint settlement signed by both recorded participants to participant-only destinations, or a separately appointed independent panel. Automatic fallback payouts are not implemented.
+
+Migration `202612180001` is applied only to local stack `c750752f…`. Migration ledger: 13/13. Validation: application suite 65/65, typecheck/lint/optimized build passed, Rust workspace 10 unit + 2 program tests passed, pgTAP 59/59 passed. Initial pgTAP run caught a stale declared plan count (60 versus 59 assertions); corrected and rerun successfully. Anchor `unexpected_cfgs` warnings remain. No new SBF validator deployment or extended browser acceptance occurred.
+
+Security review of the scoped patch found no confirmed exploitable issue in authorization, accounting, participant destination, replay, or phase handling. The locked `UNRESOLVED` principal is a High financial availability limitation by design. This review is not a production security certification.
+
+Local credential rotation is blocked: `supabase stack` help exposes no dedicated rotation command. Automatic approval rejected the existing env-inspection helper because it prints local credentials. Do not rerun or bypass that helper. No local credential was rotated, and browser Auth acceptance is paused. Existing volumes, records, `.env.local`, and validator ledgers remain preserved. No authenticated production DB session or SQL connector is attached; read-only reconciliation has not started. Phantom interaction has not started. External AI remains disabled; preserved `scripts/ai/review.mjs` remains unmodified and unstaged.
+
 ## Phase 5 synchronization — 2026-12-18
 
 Validated milestone commit `9823f8c1dca2fe879a617f89e800d006666731ea` (`fix(security): recover inactivity arbitration holds`) was pushed normally to `origin/development/proofflow-mvp`. Remote ref matches local HEAD. `origin/main` remains `feaace6718c2d45131f9909b033ce89a38e302bf`. No force push or deployment occurred. The pre-existing untracked `scripts/ai/review.mjs` remains unmodified and excluded.

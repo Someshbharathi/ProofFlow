@@ -4,8 +4,9 @@ import { ESCROW_PROGRAM_ID as programId, INSTRUCTIONS_SYSVAR_ID, deriveProjectEs
 import { buildEd25519AttestationInstruction, signLocalAttestation } from "./attestation.ts";
 
 export const operations = ["accept", "deposit", "release", "propose", "confirm", "dispute", "respond",
-  "voteRefund", "voteRelease", "appeal", "execute", "challenge", "escalate", "close", "withdrawProposal"] as const;
-export const phases = ["pending", "released", "refunded", "disputed", "proposed", "appealed", "inactive", "review"] as const;
+  "voteRefund", "voteRelease", "appeal", "execute", "challenge", "escalate", "close", "withdrawProposal",
+  "finalizeNoQuorum"] as const;
+export const phases = ["pending", "released", "refunded", "disputed", "proposed", "appealed", "inactive", "review", "unresolved"] as const;
 export type Action = typeof operations[number] | "open";
 export const hash = (...parts: Uint8Array[]) => createHash("sha256").update(Buffer.concat(parts)).digest();
 export const discriminator = (name: string) => hash(Buffer.from(name)).subarray(0,8);
@@ -50,10 +51,11 @@ export function decodeAgreement(data: Buffer) {
   if (!count || count > 32) throw new Error("Invalid allocation count.");
   const items = Array.from({ length: count }, () => {
     const amount = r.value(), deposited = r.value(), phase = phases[r.byte()];
-    const until = r.value(), opener = r.key(), claim = r.take(32), votes = [...r.take(3)], award = r.byte(), response = r.take(32);
+    const until = r.value(), opener = r.key(), claim = r.take(32), votes = [...r.take(3)], rawAward = r.byte(), response = r.take(32);
+    const award = rawAward & 0x7f, appealed = (rawAward & 0x80) !== 0;
     if (!phase || !amount || deposited > amount || (phase === "released" && deposited !== amount) ||
         award > 2 || votes.some(v => v > 2)) throw new Error("Invalid lifecycle allocation.");
-    return { amount, deposited, phase, until, opener, claim, votes, award, response };
+    return { amount, deposited, phase, until, opener, claim, votes, award, appealed, response };
   });
   const sum = (fn: (i: typeof items[number]) => bigint) => items.reduce((n, i) => n + fn(i), BigInt(0));
   const total = sum(i => i.amount), deposited = sum(i => i.deposited);
