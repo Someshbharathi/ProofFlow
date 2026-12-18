@@ -10,7 +10,11 @@ The path `~/.cache/proofflow/phase4-lifecycle-02` already existed, so it was pre
 
 The first browser run confirmed a lifecycle UI defect: a transaction signature was discarded when the API returned 202 while awaiting finality. The Client could still see revision 0 after the transaction had been submitted. `LocalLifecycleActions` now saves that public signature in session storage, retries reconciliation through finality and disables other actions while reconciliation is pending. The browser rerun passed.
 
-Regression: `npm.cmd run validate` passed typecheck, lint, 60/60 tests and optimized build; offline `cargo test --workspace --locked` passed 10 tests (8 unit and 2 program tests); pgTAP 56/56; lifecycle validator and browser acceptance passed. Existing Anchor `unexpected cfg` warnings remain. No public cluster, production service, live funds, deployment or external AI evaluation was used. The new Phase 4 integration files and recovery fix are ready for review and a milestone commit; verify remote refs before normal push to `development/proofflow-mvp`.
+Regression: `npm.cmd run validate` passed typecheck, lint, 60/60 tests and optimized build; offline `cargo test --workspace --locked` passed 10 tests (8 unit and 2 program tests); pgTAP 56/56; lifecycle validator and browser acceptance passed. Existing Anchor `unexpected cfg` warnings remain. No public cluster, production service, live funds, deployment or external AI evaluation was used. The Phase 4 integration and recovery fix were reviewed, committed and pushed to `development/proofflow-mvp`.
+
+### Git result
+
+Commit `f1b3edfbbe71fdaba19e3778d30d226e85435558` (`feat(escrow): integrate finalized lifecycle receipts`) was pushed normally to the verified `origin/development/proofflow-mvp` branch. Remote verification returned the same commit; `origin/main` remains `feaace6718c2d45131f9909b033ce89a38e302bf`. No force push, merge or deploy occurred. The unrelated untracked `scripts/ai/review.mjs` remains unstaged and unchanged.
 
 ## Phase 4 local contract — 2026-12-17
 
