@@ -22,7 +22,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $repoRoot "node_modules/playwright-c
 
 # Native stack names can repeat across branches. Pin the original local volume.
 $stackId = "c750752fdb633abc52d8f5cc6f01d30f83786712c4a5b20a65d7d788683a4148"
-$runtimeLines = & wsl.exe -d Ubuntu-24.04 -- env SUPABASE_EXPERIMENTAL_STACK_ENABLED=1 /home/somesh/.local/bin/supabase stack status --stack $stackId --env 2>$null
+$runtimeLines = & wsl.exe -d Ubuntu-24.04 -- env SUPABASE_TELEMETRY_DISABLED=1 SUPABASE_EXPERIMENTAL_STACK_ENABLED=1 /home/somesh/.local/bin/supabase stack status --stack $stackId --env 2>$null
 if ($LASTEXITCODE -ne 0) { throw "The isolated local Supabase runtime settings could not be read." }
 
 $runtimeValues = @{}
@@ -45,12 +45,16 @@ try {
   $env:NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = $runtimeValues.PUBLISHABLE_KEY
   $env:NEXT_PUBLIC_SUPABASE_ANON_KEY = $runtimeValues.PUBLISHABLE_KEY
   $env:SUPABASE_SECRET_KEY = $runtimeValues.SECRET_KEY
-  $env:PROOFFLOW_ESCROW_RPC_URL = "http://127.0.0.1:8899"
-  $env:NEXT_PUBLIC_PROOFFLOW_ESCROW_RPC_URL = "http://127.0.0.1:8899"
+  $env:PROOFFLOW_ESCROW_RPC_URL = "http://127.0.0.1:8999"
+  $env:NEXT_PUBLIC_PROOFFLOW_ESCROW_RPC_URL = "http://127.0.0.1:8999"
   $env:PROOFFLOW_LOCAL_ESCROW_ATTESTOR_SECRET_BASE64 = [Convert]::ToBase64String($attestorBytes)
   $env:PROOFFLOW_BROWSER_ACCEPTANCE = "1"
   $env:PLAYWRIGHT_BROWSERS_PATH = "0"
-  npm.cmd run test:browser:local -- @PlaywrightArguments
+  if ($PlaywrightArguments.Count -eq 0) {
+    npm.cmd run test:browser:local -- tests/browser/lifecycle-acceptance.spec.ts
+  } else {
+    npm.cmd run test:browser:local -- @PlaywrightArguments
+  }
   exit $LASTEXITCODE
 } finally {
   foreach ($name in @("NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_SECRET_KEY", "PROOFFLOW_ESCROW_RPC_URL", "NEXT_PUBLIC_PROOFFLOW_ESCROW_RPC_URL", "PROOFFLOW_LOCAL_ESCROW_ATTESTOR_SECRET_BASE64", "PROOFFLOW_BROWSER_ACCEPTANCE", "PLAYWRIGHT_BROWSERS_PATH")) {

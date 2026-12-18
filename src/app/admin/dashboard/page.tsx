@@ -12,6 +12,7 @@ const nav: DashboardNavItem[] = [
   { label: "Escrow Monitoring", href: "/admin/dashboard/escrow-monitoring", icon: "Shield" },
   { label: "Transactions", href: "/admin/dashboard/transactions", icon: "ReceiptText" },
   { label: "Disputes", href: "/admin/dashboard/disputes", icon: "Scale" },
+  { label: "Lifecycle governance", href: "/admin/dashboard/lifecycle", icon: "Shield" },
   { label: "Analytics", href: "/admin/dashboard/analytics", icon: "ChartNoAxesCombined" },
   { label: "Settings", href: "/admin/dashboard/settings", icon: "Settings2" },
 ];

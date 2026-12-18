@@ -8,7 +8,7 @@ const baseURL = "http://localhost:3111";
 const localRpc = process.env.PROOFFLOW_ESCROW_RPC_URL!;
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 
-export async function initializeBrowserProject(browser: Browser, interrupt = false) {
+export async function initializeBrowserProject(browser: Browser, interrupt = false, lifecycleAcceptance = false) {
   const unique = randomBytes(8).toString("hex");
   const projectTitle = `Browser escrow acceptance ${unique}`;
   const clientName = `Local Client ${unique}`;
@@ -64,6 +64,13 @@ export async function initializeBrowserProject(browser: Browser, interrupt = fal
     await client.getByPlaceholder("What will be delivered? (optional)").fill("Build a responsive mobile page with keyboard navigation, visible focus states, product highlights, and a contact section.");
     await client.getByLabel("Amount (SOL)").fill("0.01");
     await client.getByLabel("Due date").fill(deadline);
+    if (lifecycleAcceptance) {
+      await client.getByRole("button", { name: "Add milestone" }).click();
+      await client.getByLabel("Title", { exact: true }).nth(1).fill("Final delivery");
+      await client.getByPlaceholder("What will be delivered? (optional)").nth(1).fill("Hand over the approved source and final assets.");
+      await client.getByLabel("Amount (SOL)").nth(1).fill("0.01");
+      await client.getByLabel("Due date").nth(1).fill(deadline);
+    }
     await client.getByRole("button", { name: "Publish project" }).click();
     await expect(client.getByText("Project saved successfully.")).toBeVisible();
     await client.getByRole("link", { name: "View project" }).click();
@@ -80,11 +87,16 @@ export async function initializeBrowserProject(browser: Browser, interrupt = fal
     await expect(freelancer.getByText("Response recorded")).toBeVisible();
 
     await client.reload();
-    await expect(client.getByRole("heading", { name: "Local escrow · validator testing" })).toBeVisible();
-    await expect(client.getByRole("button", { name: "Initialize local escrow" })).toBeEnabled();
-    if (interrupt) await client.route("**/api/escrow/reconcile", route => route.abort("failed"));
-    await client.getByRole("button", { name: "Initialize local escrow" }).click();
-    await expect(client.getByRole("status").filter({ hasText: interrupt ? "Settlement is unverified" : "awaiting finality" })).toBeVisible({ timeout: 90_000 });
+    if (lifecycleAcceptance) {
+      await expect(client.getByRole("heading", { name: /Escrow lifecycle/ })).toBeVisible();
+      await expect(client.getByRole("status").filter({ hasText: "Finalized status loaded." })).toBeVisible({ timeout: 30_000 });
+    } else {
+      await expect(client.getByRole("heading", { name: "Local escrow · validator testing" })).toBeVisible();
+      await expect(client.getByRole("button", { name: "Initialize local escrow" })).toBeEnabled();
+      if (interrupt) await client.route("**/api/escrow/reconcile", route => route.abort("failed"));
+      await client.getByRole("button", { name: "Initialize local escrow" }).click();
+      await expect(client.getByRole("status").filter({ hasText: interrupt ? "Settlement is unverified" : "awaiting finality" })).toBeVisible({ timeout: 90_000 });
+    }
     // Keep credentials inside this fixture. The participant can see the submission,
     // but cannot see the Client's private checks or forge a provider event.
     const verifyHistoryPrivacy = async () => {

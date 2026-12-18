@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { PublicKey } from "@solana/web3.js";
+import { availableActions } from "./lifecycle-options.ts";
+
+const key = n => new PublicKey(Uint8Array.from({length:32},(_,i)=>(n+i+1)%255));
+const panel = (overrides = {}) => ({
+  governors:[key(1),key(2),key(3)], arbiters:[key(11),key(21),key(31)], signer:key(41), pending:PublicKey.default,
+  epoch:1n, suspended:false, readyTime:0n, readySlot:0n, ...overrides,
+});
+const agreement = (overrides = {}) => ({
+  project:new Uint8Array(32), client:key(51), freelancer:key(61), deadline:100n, reserve:500n, revision:2n,
+  accepted:true, closed:false, cancellation:PublicKey.default, total:1000n, deposited:1000n, released:0n,
+  refunded:0n, outstanding:1000n,
+  items:[{amount:1000n,deposited:1000n,phase:"disputed",until:150n,opener:key(51),claim:new Uint8Array(32),
+    votes:[0,0,0],award:0,response:new Uint8Array(32)}], ...overrides,
+});
+const choices = (state, council, actor, now=151n, approved=[]) => availableActions(
+  state,council,actor,state.client,state.deadline,now,approved,0n);
+
+test("only a participant can open, accept, fund, cancel, or close", () => {
+  const council=panel(), client=key(51), freelancer=key(61);
+  assert.deepEqual(availableActions(null,council,client,client,100n,1n,[],0n).map(x=>x.action),["open"]);
+  assert.deepEqual(availableActions(null,council,freelancer,client,100n,1n,[],0n),[]);
+  const notAccepted=agreement({accepted:false,items:[]});
+  assert.deepEqual(choices(notAccepted,council,freelancer,1n).map(x=>x.action),["accept"]);
+  assert.deepEqual(choices(agreement({items:[],outstanding:0n}),council,client).map(x=>x.action),["close"]);
+});
+
+test("only an unvoted panel member can vote on an expired disputed allocation", () => {
+  const state=agreement(), council=panel(), arbiter=council.arbiters[0];
+  assert.deepEqual(choices(state,council,arbiter).map(x=>x.action),["voteRefund","voteRelease"]);
+  assert.deepEqual(choices(state,council,arbiter,149n),[]);
+  const voted=agreement({items:[{...state.items[0],votes:[1,0,0]}]});
+  assert.deepEqual(choices(voted,council,arbiter),[]);
+  assert.deepEqual(choices(state,council,state.client),[]);
+});
+
+test("a suspended council and participants seated as arbiters receive no panel vote", () => {
+  const state=agreement(), council=panel({suspended:true});
+  assert.deepEqual(choices(state,council,council.arbiters[0]),[]);
+  assert.deepEqual(choices(state,panel({arbiters:[state.client,key(21),key(31)]}),state.client),[]);
+});

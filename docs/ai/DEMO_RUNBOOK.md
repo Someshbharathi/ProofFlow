@@ -1,8 +1,18 @@
 # End-to-end demonstration runbook
 
-Updated: 2026-12-17 (Asia/Kolkata)
+Updated: 2026-12-18 (Asia/Kolkata)
 
 For extension and public test readiness see [Phantom and Devnet](PHANTOM_DEVNET.md). The current demonstration remains local. Never use the future deployment templates during the presentation.
+
+## Phase 4 acceptance — 2026-12-18
+
+The pinned local Supabase stack was restarted and verified: API health returned HTTP 200, DB TCP was available, and the local migration ledger showed all 12 repository migrations through `202612170003`. No migration was pending. The complete pgTAP suite passed 56/56.
+
+The dedicated Phase 4 validator ran on loopback RPC 8999 and faucet 9999 using a new ext4 ledger at `~/.cache/proofflow/phase4-lifecycle-recovery-20261218`. The existing `phase4-lifecycle-02` and 8899 ledgers were preserved. The local upgrade-authority test key received a finalized 5 SOL airdrop from the new validator's faucet. `node --experimental-strip-types scripts/lifecycle-local.mjs` passed its governance, rejection, cancellation, refund, close and surplus checks.
+
+Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-local-browser-acceptance.ps1` for the Phase 4 browser test. It creates synthetic Client/Freelancer accounts, assigns a two-milestone project, opens and accepts terms, funds both allocations, releases an approved milestone, mutually cancels the remaining allocation, refunds the Client, and closes the vault with the exact rent return. It validates seven finalized immutable receipts, role authorization, stale replay rejection and idempotent close replay. The passing run recorded 20,000,000 lamports deposited, 10,000,000 released, 10,000,000 refunded and the full reserved rent returned. A pending public transaction signature is preserved and retried until finalized reconciliation. The Playwright test wallet adapter is not the Phantom extension.
+
+Regression evidence: pgTAP 56/56; application validation 60/60 plus typecheck, lint and optimized build; offline Rust tests 10/10; lifecycle validator checks passed; Phase 4 browser acceptance passed. No external AI, public cluster, production service, live funds or deployment was used.
 
 ## Phase 4 validator checks
 
@@ -59,7 +69,7 @@ Never use production user records, production migration credentials, a productio
 
 1. In Ubuntu-24.04 WSL, identify the original native stack by ID prefix `c750752f`. If stopped, use `SUPABASE_EXPERIMENTAL_STACK_ENABLED=1 supabase stack restart --stack c750752f`. Starting by name on another branch can select a different volume. Check API port 56321 and DB port 56322 on 127.0.0.1. Keep the runtime environment private.
 2. If stopped, resume the existing ledger in WSL with `solana-test-validator --ledger ~/.cache/proofflow/validator-ext4-20261214 --bind-address 127.0.0.1 --rpc-port 8899 --faucet-port 9900`. Never reset the ledger. Keep WSL NAT isolated. RPC, WebSocket and faucet sockets still bind wildcard addresses inside WSL. Do not forward these ports. Use only loopback RPC. Require a finalized synthetic airdrop before relying on transaction processing.
-3. From the repository root run `powershell.exe -NoProfile -File .\scripts\run-local-browser-acceptance.ps1` in a child process. It needs the existing ignored local attestor and project-local Playwright Chromium. The runner reads the pinned stack settings into memory, checks the endpoint and starts Next on port 3111 with local overrides. Preserve `.env.local`. Devnet requests are intercepted with a 503.
+3. For Phase 4 acceptance, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-local-browser-acceptance.ps1` in a child process. It defaults to the lifecycle acceptance spec, reads pinned stack settings into memory with CLI telemetry disabled, checks the loopback endpoint, and starts Next on port 3111. Preserve `.env.local`. Browser network requests outside loopback are blocked, including Devnet.
 4. The full test creates unique synthetic accounts, verifies wallet ownership, creates the sample project and assignment, initializes and funds an escrow on the loopback validator, submits the sample deliverable, runs the deterministic checklist, records Client review, releases the approved milestone, and checks finalized database transaction rows and accounting.
 5. Present deterministic evaluation as local text matching, not an AI model. Present the wallet as a test adapter, not Phantom. Present signatures as local-validator evidence, not Devnet or Mainnet transactions.
 

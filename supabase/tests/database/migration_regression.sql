@@ -1,11 +1,11 @@
 begin;
 
-select plan(49);
+select plan(56);
 
 select is(
   (select count(*)::integer from supabase_migrations.schema_migrations),
-  10,
-  'all ten repository migrations are applied to the local database'
+  12,
+  'all twelve repository migrations are applied to the local database'
 );
 
 select ok(
@@ -265,6 +265,14 @@ select throws_ok(
   '42501','Participant access required','writer rejects unknown participants');
 select is((select count(*)::int from information_schema.columns where table_schema='public'
   and table_name='evaluation_history'), 8, 'only eight metadata columns');
+select has_table('public','lifecycle_receipts','v2 receipts are installed');
+select ok((select relrowsecurity from pg_class where oid='public.lifecycle_receipts'::regclass),'v2 RLS enabled');
+select ok(not has_table_privilege('anon','public.lifecycle_receipts','SELECT'),'anonymous reads denied');
+select ok(not has_table_privilege('authenticated','public.lifecycle_receipts','INSERT,UPDATE,DELETE,TRUNCATE'),'cannot forge receipts');
+select ok(not has_function_privilege('authenticated','public.index_local_lifecycle(uuid,bigint,text,bigint,text,jsonb,bigint)','EXECUTE'),'client writer denied');
+select ok(has_function_privilege('service_role','public.index_local_lifecycle(uuid,bigint,text,bigint,text,jsonb,bigint)','EXECUTE'),'server verifier writer');
+select throws_ok($$select public.index_local_lifecycle(gen_random_uuid(),2,'invalid',1,'release','[]',1)$$,
+ 'P0002','query returned no rows','orphan reconciliation rejected');
 select * from finish();
 
 rollback;

@@ -1,6 +1,14 @@
 # Project status
 
-Last updated on 2026-12-17 (Asia/Kolkata)
+Last updated on 2026-12-18 (Asia/Kolkata)
+
+## Phase 4 local integration verified — 2026-12-18
+
+The isolated WSL environment was accessible with a narrowly scoped elevated command; no WSL installation, distribution, service configuration or existing ledger was changed. The original Supabase stack was restarted by its pinned ID. API health returned HTTP 200 and its DB port accepted TCP. All 12 repository migrations, including `202612170002` and `202612170003`, were already present in the local migration history; no migration was pending. The complete pgTAP suite passed 56/56.
+
+A new disposable validator ledger at `~/.cache/proofflow/phase4-lifecycle-recovery-20261218` ran on loopback port 8999 with its local faucet on 9999. The pre-existing `phase4-lifecycle-02`, the 8899 ledger and all other ledgers were preserved. `scripts/lifecycle-local.mjs` passed its governance, rejection, cancellation, refund, close and surplus checks. The Phase 4 browser journey passed: it finalized open, accept, deposit, milestone release, mutual cancellation, Client refund and vault close; verified seven receipt revisions, exact 20,000,000 lamports deposited, 10,000,000 released, 10,000,000 refunded, exact rent return, participant denial and replay handling. The pending-signature recovery fix retains the submitted public signature and retries reconciliation through finality.
+
+Latest validation: `npm.cmd run validate` passed typecheck, lint, 60/60 tests and optimized build; offline Rust workspace tests passed 10/10; local pgTAP passed 56/56; lifecycle validator and Phase 4 browser acceptance passed. External AI evaluation remained offline. Production databases, public clusters, live funds and deployments were not used.
 
 ## Phase 4 isolated program
 

@@ -1,5 +1,7 @@
 ﻿# Blockers
 
+Phase 4 local DB, validator and browser acceptance is verified as of 2026-12-18; there is no active local-environment blocker. WSL needed narrowly scoped elevated command execution because sandboxed WSL calls returned `E_ACCESSDENIED`. The pinned Supabase stack is running; its 12 local migrations and 56 pgTAP assertions pass. Phase 4 acceptance used a new disposable ledger on loopback port 8999. Existing ledgers, including `phase4-lifecycle-02` and the original 8899 ledger, remain preserved. The full test used the Playwright wallet adapter, not the Phantom extension. External AI stayed offline.
+
 ## Phase 4 recovery limits
 
 Appeals, unavailable panel quorum, absent participants on unfunded items, unresolved inactivity, surplus and increased rent can strand funds or rent. Do not bypass them with administrative transfers. Require a separately approved recovery policy, independent key custody and review before any public deployment.
