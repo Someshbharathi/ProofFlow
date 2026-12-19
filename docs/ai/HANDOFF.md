@@ -1,5 +1,11 @@
 # Engineering handoff
 
+## Phase 6 production comparison attempt — 2026-12-19
+
+Continued from `bda705a` on `development/proofflow-mvp`. The supervisor reported that the authenticated production SQL Editor would be made available, but the Windows Computer Use helper failed twice with `native pipe is unavailable`; a separate browser inventory returned `The browser access host is unavailable`. No production SQL was executed. The only production evidence remains the historical, partial PRE1–PRE9 snapshot described in `MIGRATION_READINESS.md`; it found PostgreSQL 17.11, no migration history relation, expected base/wallet objects and no inspected escrow objects. That old snapshot is not a current migration-by-migration comparison.
+
+Added `supabase/preflight/phase6_production_read_only_inventory.sql`; all executable statements are SELECT-only and return schema/security metadata plus aggregate data compatibility checks, not row contents. Added `PRODUCTION_MIGRATION_PLAN.md`, which inventories all 16 migrations, flags the Storage bucket upsert and local/Devnet-specific migration scope, preserves existing application data, details backup/validation/recovery gates and gives an explicit production **NO-GO**. A local-reference validation attempt stopped before executing because the CLI submits the file as one prepared statement and rejects multiple commands; run one SELECT at a time via CLI. The next required step is restoring an accessible authenticated read-only Dashboard session or attaching an approved read-only connector. Do not provide credentials in chat. No production state was changed.
+
 ## Phase 6 readiness handoff — 2026-12-19
 
 Current branch starts from `3fbbb89` on `development/proofflow-mvp`; Phase 5 acceptance is preserved. Local stack, 16 migrations, pgTAP 64/64, application 75/75, Rust, Anchor and six Playwright browser tests remain as previously recorded. No Phase 5 lifecycle implementation was repeated.

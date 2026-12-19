@@ -16,6 +16,8 @@ The current user-facing demo is local-only. Illustrative dashboard balances and 
 
 Phase 6 readiness, compromised temporary validator-key handling, controlled-clock test limits, current AI prerequisites, Devnet gates and production read-only access steps are recorded in [the Phase 6 readiness guide](docs/ai/PHASE6_READINESS.md). The local Supabase setup uses functions inspector port 28083 because 18083 is reserved; see the [demo runbook](docs/ai/DEMO_RUNBOOK.md#recreate-the-isolated-supabase-project-configuration). Timed dispute and appeal browser acceptance remains pending; external AI and public Devnet operations remain disabled.
 
+The production reconciliation is still **NO-GO** pending accessible authenticated read-only SQL inspection. See the [16-migration evidence and recovery plan](docs/ai/PRODUCTION_MIGRATION_PLAN.md) and [SELECT-only inventory](supabase/preflight/phase6_production_read_only_inventory.sql). No production query or change was made in the current access attempt.
+
 ## Stack
 
 - Next.js App Router with TypeScript and the `src/` directory

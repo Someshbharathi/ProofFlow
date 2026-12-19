@@ -9,6 +9,10 @@
 - Production read-only reconciliation covers all 16 local migrations but awaits an authenticated read-only Dashboard SQL Editor session or connector. No production query or mutation occurred.
 - Hackathon demonstration remains local, synthetic and clearly offline for AI. The complete runbook and limitations are maintained; real Phantom still requires an accessible browser.
 
+## Phase 6 production reconciliation attempt — 2026-12-19
+
+The authenticated SQL Editor was not exposed to an accessible session: the native Computer Use helper failed twice and the browser host reported unavailable. No production query ran. The historical PRE1–PRE9 snapshot remains partial and is not treated as a migration-by-migration result. A SELECT-only inventory pack and an evidence-labelled 16-migration plan now record the prior snapshot, risks, backup gates, recovery steps, and **NO-GO** recommendation. Resume the actual reconciliation when the authenticated read-only session or connector is reachable.
+
 ## Final local acceptance checkpoint - 2026-12-19
 
 Verified: isolated Supabase ports 56421/56422/28083; 16 migrations; pgTAP 64/64; application validation 75/75; Rust 14 unit + 5 program; Anchor 29/29; lifecycle harness; six Playwright tests across recovery, finalized payment, cancellation/refund/closure, dispute response and responsive layouts. Current-code browser tests use a new disposable validator ledger on loopback RPC 27997; RPC 8999 and its ledger remain unchanged. The old Supabase stack volume and records remain preserved and its credentials are not rotated.

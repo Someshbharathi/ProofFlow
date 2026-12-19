@@ -7,6 +7,7 @@
 - **AI pilot:** official current model/pricing and run controls are documented in `PHASE6_READINESS.md`. Two independent synthetic-label reviews, private key injection and INR-aware cap/alert enforcement are still prerequisites. Zero Phase 6 API calls; offline evaluation remains active.
 - **Phantom/Devnet:** no accessible browser is currently available for extension acceptance. No public request/deploy occurred. A separate Devnet program identity/database and exact preflight estimate are outstanding; deployment/test transaction needs separate operation-specific approval.
 - **Production schema:** all 16 local migrations are inventoried; production read-only comparison waits on an authenticated Dashboard SQL Editor session shared read-only with this workspace or an approved read-only connector. Supervisor must not send credentials in chat. No production query or mutation occurred.
+- **Dashboard host availability:** current access attempt failed with Windows Computer Use `native pipe is unavailable` on two reads; browser inventory says `The browser access host is unavailable`. Make the authenticated SQL Editor accessible to the browser host or attach the approved read-only connector. Exact SELECT-only inventory and NO-GO migration plan are in `supabase/preflight/phase6_production_read_only_inventory.sql` and `docs/ai/PRODUCTION_MIGRATION_PLAN.md`.
 
 ## Final local acceptance status - 2026-12-19
 

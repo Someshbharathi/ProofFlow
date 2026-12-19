@@ -1,10 +1,10 @@
 # Supabase migration readiness
 
-## Phase 6 production access gate — 2026-12-19
+## Phase 6 production read-only reconciliation — 2026-12-19
 
-The current disposable stack has all 16 ordered repository migrations through `202612190002_supported_lifecycle_receipt_shape.sql` applied locally and pgTAP passes 64/64. The prior production comparison is only a partial/older catalog snapshot and cannot classify the later lifecycle migrations or reconstruct missing migration history.
+The current disposable stack has all 16 ordered repository migrations through `202612190002_supported_lifecycle_receipt_shape.sql` applied locally and pgTAP passes 64/64. The production comparison was not run because the Windows Computer Use helper failed twice with `native pipe is unavailable`, and the independent browser host inventory reported `The browser access host is unavailable`. No production SQL was executed in this continuation. Do not treat the historical PRE1-PRE9 snapshot below as a current or complete reconciliation.
 
-Required supervisor step: open the intended production Supabase project in an authenticated Dashboard session and expose the SQL Editor session read-only to this workspace, or attach an approved read-only connector. Do not send credentials in chat. Only then run the prepared catalog SELECTs to compare each of the 16 migration expectations across schema, migration history, RLS/policies, triggers, grants and function security metadata. Classify missing history as unknown; do not create, repair or apply it. No production query was made in Phase 6 and production writes remain unauthorized.
+Required supervisor step: make the intended production Dashboard SQL Editor accessible to the browser host or attach an approved read-only database connector. Do not send credentials in chat. The [Phase 6 SELECT-only inventory](../../supabase/preflight/phase6_production_read_only_inventory.sql) covers catalog, object grants and role memberships, RLS, Storage and aggregate compatibility checks. The [production migration plan](PRODUCTION_MIGRATION_PLAN.md) records the historical evidence, 16-migration order, risks and NO-GO disposition. Classify absent migration history and hidden metadata as unknown; do not create, repair or apply it. Production writes remain unauthorized.
 
 ## Phase 5 read-only production gate — 2026-12-18
 

@@ -8,7 +8,7 @@ Time-dependent lifecycle transitions remain covered by supported ProgramTest clo
 
 AI remains offline and cumulative API spend is unchanged. Current official docs list `gpt-6-luna` at Standard short rates of $0.10/M input and $0.50/M output; independent review of the 20 synthetic labels, secure process-only key injection and a hard INR-aware cost stop remain prerequisites. No external model request was made.
 
-Devnet and Phantom are preparation-only. Local program identity is not isolated for Devnet; the release manifest, separate authority/payer/attestor, exact current SOL estimate, isolated database and accessible browser are required before any separately approved public operation. Production comparison remains read-only and unavailable pending an authenticated Dashboard SQL Editor session or read-only connector. The exact steps and limitations are in [Phase 6 readiness](PHASE6_READINESS.md).
+Devnet and Phantom are preparation-only. Local program identity is not isolated for Devnet; the release manifest, separate authority/payer/attestor, exact current SOL estimate, isolated database and accessible browser are required before any separately approved public operation. Production read-only comparison was attempted but blocked: the Windows Computer Use helper had no native pipe and the browser host reported unavailable. No production query was run. A SELECT-only inventory pack and migration-specific NO-GO plan are in [production migration readiness](PRODUCTION_MIGRATION_PLAN.md) and [the SQL inventory](../../supabase/preflight/phase6_production_read_only_inventory.sql).
 
 ## Final local acceptance checkpoint - 2026-12-19
 
