@@ -12,6 +12,8 @@ Commit `66075aec1f14091e764201797d445260d79f4f28` (`test(escrow): complete local
 
 The reproducible runner now supports `-AllBrowserAcceptance`; the combined run passed 6/6 tests in 8.7 minutes against the isolated stack and RPC 27997. The new [hackathon guide](HACKATHON_GUIDE.md) covers feature inventory, architecture/security explanation, setup and deployment gates, three- and five-minute scripts, judge Q&A, limitations and roadmap. README now points to the guide and reflects the current verified test baseline.
 
+Commit `b98502fc915fa883698b74d4bdfe1f3367ca417c` (`docs(demo): prepare hackathon presentation guide`) was pushed normally to `origin/development/proofflow-mvp`; the remote ref matched. `scripts/ai/review.mjs` remains untouched, untracked and excluded.
+
 Security/operations: no production or public-chain mutation, deployment, personal wallet, or external AI request was used. AI remains offline and `scripts/ai/review.mjs` remains untracked and preserved. Phantom needs an accessible browser and renewed Computer Use permission immediately before interaction; production reconciliation needs authenticated read-only access. Bilateral settlement remains unavailable if a participant refuses. A failed local validator upgrade attempt earlier in this session printed a temporary CLI buffer recovery phrase in tool output; it was not reused, the associated local intermediate account was not closed, and no project/runtime/production credential or real fund was involved. The 8999 ledger was not changed by that attempt.
 
 ## Fresh stack recovery and acceptance — 2026-12-19
