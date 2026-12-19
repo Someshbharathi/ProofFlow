@@ -10,6 +10,10 @@ Timed browser acceptance remains limited. Existing controlled-clock ProgramTest 
 
 OpenAI research confirms `gpt-6-luna` is currently listed for Chat Completions and Responses; standard short rates are $0.10/M input and $0.50/M output. Full review, key and cost gates are in `PHASE6_READINESS.md`. No API calls were made and cumulative spend is unchanged. AI remains advisory/offline.
 
+Phase 6 validation: `cargo test --locked --workspace` passed 14 unit and 5 ProgramTest tests (including controlled-time lifecycle and malicious CPI checks); `npm.cmd run benchmark:ai` passed all 20 local deterministic cases, matched 17/20 draft labels and made zero requests at $0 cost; `node --check scripts/security/inspect-local-loader-accounts.mjs`, both loopback loader scans and `git diff --check` passed. Rust emitted existing Anchor `unexpected_cfgs` warnings. The Phase 6 helper and docs were secret-scanned; no credential pattern was found. Full app, pgTAP and browser regressions were already green at the preserved Phase 5 checkpoint and were not repeated because Phase 6 changes do not touch application/database code.
+
+Commit `3bc05f3` (`docs(security): record phase 6 readiness gates`) was pushed to verified `origin/development/proofflow-mvp`. The remote branch was at `3fbbb89` before push; `main` was verified at `feaace6` and was not changed. The original untracked `scripts/ai/review.mjs` remains unchanged and excluded.
+
 The production read-only comparison covers all 16 local migrations, but production authentication is not attached. Exact supervisor action: open the intended production project's authenticated Supabase Dashboard SQL Editor and expose that session read-only to this workspace, or attach an approved read-only SQL connector. Do not send credentials in chat. No production query/mutation occurred. Phantom interaction awaits an accessible browser; Devnet deployment/public transactions remain separately gated. See `PHASE6_READINESS.md` and `DEMO_RUNBOOK.md`.
 
 ## Final local acceptance - 2026-12-19
