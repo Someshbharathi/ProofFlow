@@ -1,5 +1,17 @@
 ﻿# Blockers
 
+## Final local acceptance status - 2026-12-19
+
+- The fresh isolated stack is healthy: API 56421, DB 56422, functions inspector 28083; migration history is 16/16 and pgTAP is 64/64. Port 18083 failed because it falls in the reserved native-service range; the disposable generated config now uses 28083. The old stack and its volume remain stopped and preserved, with old credentials unrotated.
+- Six Playwright tests across five specs pass against current code and loopback validator 27997. Coverage includes signature recovery, explicit Client approval and finalized payment, seven-receipt refund/closure, dispute response, replay and responsive layouts. RPC 8999 remains untouched and runs an older deployed program; see the runbook for the fresh ledger setup.
+- ProgramTest, Anchor 29/29, application 75/75, optimized build, lifecycle harness and pgTAP have passed. Time-delayed appeal/quorum, inactivity and governance-recovery cases have controlled-clock Rust fixtures but do not yet have browser acceptance. The live RPC has no clock-warp method. A separate-ledger CLI `--warp-slot` restart did not become RPC-ready in over four minutes; its fixture ledger was preserved when stopped. No browser shortcut was added, and on-chain deadlines remain enforced.
+- Real Phantom interaction needs an accessible browser and renewed Computer Use permission immediately before extension interaction. Use disposable wallets only.
+- Production catalog/RLS reconciliation needs authenticated read-only production access. No production mutation is authorized.
+- Devnet configuration is preparation only. Public transactions or deployment require separate approval identifying the operation and test-SOL cost.
+- External AI stays offline until its private key and independent review prerequisites are available. Preserve the cumulative INR 10 limit and notify at INR 8; `scripts/ai/review.mjs` remains untracked and untouched.
+
+No production security certification is claimed. Mutual settlement requires both original participants to sign the same allocation, destinations and exact amounts; if either refuses, unresolved principal remains held.
+
 ## Current blockers — 2026-12-19
 
 - **Fresh local stack:** resolved. Supabase rejected public functions inspector port 18083 because it falls within reserved 10000–19999. The ignored fresh config now uses verified free port 28083. Stack `5ced1e0f` is healthy at API 56421 and DB 56422; 16/16 migrations are applied and pgTAP passes 64/64. The old stack remains stopped and preserved; its disposable credentials were not rotated.

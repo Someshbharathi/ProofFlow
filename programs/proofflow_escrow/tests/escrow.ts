@@ -1,6 +1,7 @@
 import * as anchor from "@coral-xyz/anchor";
 import { Program } from "@coral-xyz/anchor";
 import { expect } from "chai";
+import fs from "node:fs";
 import {
   Ed25519Program,
   Keypair,
@@ -12,6 +13,7 @@ import {
   TransactionInstruction,
 } from "@solana/web3.js";
 import { randomBytes } from "crypto";
+import path from "node:path";
 import nacl from "tweetnacl";
 
 const releaseDomain = Buffer.from("PROOFFLOW::ESCROW::RELEASE_MILESTONE::V1\0", "utf8");
@@ -39,17 +41,35 @@ type ProtocolConfigData = {
 };
 
 describe("proofflow_escrow", () => {
+  if (!process.env.ANCHOR_PROVIDER_URL || !process.env.ANCHOR_WALLET) {
+    throw new Error("Anchor integration tests require an explicit loopback RPC and disposable local wallet.");
+  }
   const provider = anchor.AnchorProvider.env();
+  const endpoint = new URL(provider.connection.rpcEndpoint);
+  if (endpoint.protocol !== "http:" || !["127.0.0.1", "localhost", "::1"].includes(endpoint.hostname)) {
+    throw new Error("Anchor integration tests are restricted to an HTTP loopback validator.");
+  }
+  const walletPath = path.resolve(process.env.ANCHOR_WALLET);
+  const disposableKeyRoot = `${path.resolve(__dirname, "../../../supabase/.temp")}${path.sep}`;
+  if (!walletPath.toLowerCase().startsWith(disposableKeyRoot.toLowerCase())) {
+    throw new Error("Anchor integration tests require a wallet under the project-scoped disposable key directory.");
+  }
   anchor.setProvider(provider);
   const workspace = anchor.workspace as unknown as Record<string, Program<anchor.Idl>>;
   const program = workspace.ProofflowEscrow;
   const accountClients = program.account as unknown as {
     escrow: { fetch(address: PublicKey): Promise<EscrowAccountData> };
-    protocolConfig: { fetch(address: PublicKey): Promise<ProtocolConfigData> };
+    protocolConfig: {
+      fetch(address: PublicKey): Promise<ProtocolConfigData>;
+      fetchNullable(address: PublicKey): Promise<ProtocolConfigData | null>;
+    };
   };
   const client = provider.wallet.publicKey;
-  // Test-only keypair, generated in memory. The matching public key is stored in each fixture escrow.
-  let releaseAuthority = Keypair.generate();
+  // Reuse the disposable local backend attestor so this suite never leaves a random signer in a persistent test ledger.
+  const initialReleaseAuthority = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(
+    fs.readFileSync(path.resolve(__dirname, "../../../supabase/.temp/flow-mvp/keys/attestor.json"), "utf8"),
+  )));
+  let releaseAuthority = initialReleaseAuthority;
 
   function configPda() {
     return PublicKey.findProgramAddressSync([Buffer.from("config")], program.programId)[0];
@@ -72,6 +92,12 @@ describe("proofflow_escrow", () => {
   }
 
   before(async () => {
+    const currentConfig = await accountClients.protocolConfig.fetchNullable(configPda());
+    if (currentConfig) {
+      expect(currentConfig.initializedBy.equals(client)).to.equal(true);
+      expect(currentConfig.trustedReleaseAuthority.equals(initialReleaseAuthority.publicKey)).to.equal(true);
+      return;
+    }
     const unauthorizedInitializer = Keypair.generate();
     const airdrop = await provider.connection.requestAirdrop(
       unauthorizedInitializer.publicKey,
@@ -649,5 +675,20 @@ describe("proofflow_escrow", () => {
     await sendRelease(release);
     const escrow = await accountClients.escrow.fetch(existingEscrow.escrow);
     expect("complete" in escrow.status).to.equal(true);
+
+    await program.methods.proposeReleaseAuthorityRotation(initialReleaseAuthority.publicKey)
+      .accounts(governanceAccounts())
+      .rpc();
+    const configBeforeRestore = await accountClients.protocolConfig.fetch(configPda());
+    while ((await provider.connection.getSlot("confirmed")) < configBeforeRestore.rotationNotBeforeSlot.toNumber()) {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+    await program.methods.executeReleaseAuthorityRotation()
+      .accounts(governanceAccounts())
+      .rpc();
+    const restoredConfig = await accountClients.protocolConfig.fetch(configPda());
+    expect(restoredConfig.trustedReleaseAuthority.equals(initialReleaseAuthority.publicKey)).to.equal(true);
+    expect(restoredConfig.pendingReleaseAuthority.equals(PublicKey.default)).to.equal(true);
+    releaseAuthority = initialReleaseAuthority;
   });
 });

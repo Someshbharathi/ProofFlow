@@ -1,5 +1,15 @@
 # Project status
 
+## Final local acceptance checkpoint - 2026-12-19
+
+The isolated Supabase stack `5ced1e0f` is healthy on loopback API 56421 and DB 56422; its generated functions inspector uses 28083 after correcting the reserved 18083 port. All 16 repository migrations are applied and pgTAP passes 64/64. The old stopped stack, its volume and records, `.env.local`, and validator RPC 8999 are preserved; the old stack credentials were not rotated.
+
+Current-code browser acceptance passes 6/6 tests across five specs using synthetic users and Playwright test-wallet adapters on disposable validator RPC 27997: signature recovery after browser restart; client and freelancer onboarding, funding, advisory-only offline evaluation, explicit Client approval and finalized milestone payment; seven-receipt cancellation/refund/vault closure; dispute/response with held principal and replay denial; and finalized account accounting at 320/390/768 px. The validator at 27997 uses fresh ledger `~/.cache/proofflow/phase5-acceptance-20261219-03`; RPC 8999 remains unchanged because its deployed program is an older binary. These tests are local acceptance, not Phantom extension tests.
+
+`npm.cmd run validate` passes typecheck, ESLint, 75/75 application tests and optimized production build. Rust passes 14 unit and 5 program tests; Anchor integration passes 29/29; lifecycle local harness passes; pgTAP passes 64/64. ProgramTest controlled-clock fixtures cover delayed arbitration, one-time appeal, failed quorum hold, bilateral settlement, inactivity and governance constraints. Those deadline-dependent scenarios have not been accepted through the browser. A separate-ledger CLI `--warp-slot` restart did not become RPC-ready in over four minutes; its fixture ledger was preserved when stopped. No application deadline bypass was added. This is not production security certification.
+
+External AI remains offline; the untracked `scripts/ai/review.mjs` is preserved. Phantom extension acceptance, authenticated read-only production reconciliation and public Devnet deployment remain blocked or unapproved. See the latest handoff, blockers and demo runbook for commands, limits and remaining gates.
+
 Last updated on 2026-12-19 (Asia/Kolkata)
 
 ## Current verified Phase 5 checkpoint — 2026-12-19

@@ -1,5 +1,17 @@
 # Phase 5 security and financial audit
 
+## Updated local evidence - 2026-12-19
+
+The control-area review below covers contract signer/account constraints, tracked principal conservation and participant destinations, appeal/quorum authority, suspension and rotation, replay/reconciliation, API auth, Supabase RLS/private deliverables, wallet signatures, secret handling and AI prompt/financial-authority isolation. It is a source-level local review with regression tests, not a production audit or security certification. No new confirmed vulnerability was found in the reviewed implementation.
+
+Verified local regression: 75/75 application tests, typecheck, lint, optimized build; Rust 14 unit + 5 program tests; Anchor 29/29; pgTAP 64/64; lifecycle harness; six browser tests across recovery, funded milestone approval/payment, refund/closure, dispute response, replay and responsive layouts. Browser tests use synthetic accounts, disposable wallets and a current-code local validator. They do not cover elapsed-time appeal, failed quorum, inactivity or governance recovery; controlled-clock ProgramTest fixtures cover those states. The old RPC 8999 ledger is preserved and was not upgraded. No production or public-cluster state was read or changed during this local acceptance.
+
+## Updated local evidence - 2026-12-19
+
+The control-area review below covers contract signer/account constraints, tracked principal conservation and participant destinations, appeal/quorum authority, suspension and rotation, replay/reconciliation, API auth, Supabase RLS/private deliverables, wallet signatures, secret handling and AI prompt/financial-authority isolation. It is a source-level local review with regression tests, not a production audit or security certification. No new confirmed vulnerability was found in the reviewed implementation.
+
+Verified local regression: 75/75 application tests, typecheck, lint, optimized build; Rust 14 unit + 5 program tests; Anchor 29/29; pgTAP 64/64; lifecycle harness; six browser tests across recovery, funded milestone approval/payment, refund/closure, dispute response, replay and responsive layouts. Browser tests use synthetic accounts, disposable wallets and a current-code local validator. They do not cover elapsed-time appeal, failed quorum, inactivity or governance recovery; controlled-clock ProgramTest fixtures cover those states. The old RPC 8999 ledger is preserved and was not upgraded. No production or public-cluster state was read or changed during this local acceptance.
+
 Updated: 2026-12-18 (Asia/Kolkata)
 
 This is a source and local-test audit. It is not a production security certification, independent audit opinion, or deployment approval.

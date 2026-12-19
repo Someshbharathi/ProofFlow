@@ -1,4 +1,10 @@
-# uoadmap
+# Roadmap
+
+## Final local acceptance checkpoint - 2026-12-19
+
+Verified: isolated Supabase ports 56421/56422/28083; 16 migrations; pgTAP 64/64; application validation 75/75; Rust 14 unit + 5 program; Anchor 29/29; lifecycle harness; six Playwright tests across recovery, finalized payment, cancellation/refund/closure, dispute response and responsive layouts. Current-code browser tests use a new disposable validator ledger on loopback RPC 27997; RPC 8999 and its ledger remain unchanged. The old Supabase stack volume and records remain preserved and its credentials are not rotated.
+
+Still open: browser acceptance for delayed arbitration/appeal/no-quorum, inactivity and governance recovery. These cases have controlled-clock ProgramTest coverage. The live validator RPC has no clock-warp method; a separate-ledger CLI `--warp-slot` restart did not become RPC-ready in over four minutes. Production deadlines remain unchanged. Phantom, authenticated production read-only comparison, Devnet deployment and external AI remain gated as recorded in [blockers](BLOCKERS.md).
 
 ## Verified current Phase 5 checkpoint — 2026-12-19
 

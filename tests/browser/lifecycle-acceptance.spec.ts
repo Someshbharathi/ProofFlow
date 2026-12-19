@@ -37,6 +37,12 @@ test("Phase 4 browser lifecycle finalizes payment, refund, rent return and repla
     expect(denied).toBe(409);
     await freelancerPanel.getByRole("button", { name: "Accept terms" }).click();
     await waitForRevision(freelancer, 2);
+    for (const page of [client, freelancer]) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const widths = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+      expect(widths.content, "the escrow workflow must fit a 390px mobile viewport without horizontal scrolling").toBeLessThanOrEqual(widths.viewport);
+      await page.setViewportSize({ width: 1280, height: 800 });
+    }
 
     await client.goto(projectUrl);
     await clientPanel.getByRole("button", { name: /Fund remaining milestones/ }).click();

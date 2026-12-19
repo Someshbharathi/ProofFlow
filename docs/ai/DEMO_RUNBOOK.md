@@ -1,14 +1,48 @@
 # End-to-end demonstration runbook
 
+## Final local acceptance - 2026-12-19
+
+Use the fresh stack `5ced1e0f` at API 56421 and DB 56422 with functions inspector 28083. Its generated config was corrected from reserved port 18083 to available 28083; the repeatable project-scoped correction is below. All 16 migrations and pgTAP 64/64 pass. Do not use or alter the old stopped stack.
+
+For current program browser acceptance, use disposable ledger RPC 27997 and pass `-ValidatorRpcUrl http://127.0.0.1:27997` to `scripts/run-local-browser-acceptance.ps1`. The existing RPC 8999 ledger is preserved but has an older deployed program. The current ledger path and launch details are recorded in [HANDOFF.md](HANDOFF.md). Tests use Playwright synthetic-wallet adapters, not Phantom.
+
+Verified browser scenarios: authenticated signature recovery after restart; client/freelancer project, funding and submission; deterministic offline checklist clearly marked advisory; separate Client milestone approval; finalized payment and receipt accounting; mutual cancellation, refund and exact-rent vault closure; dispute/response with principal held, participant refund denial and replay denial; responsive checks at 320/390/768 px. Delayed appeal/quorum, no-quorum, inactivity and governance browser acceptance remain open; controlled-clock ProgramTest fixtures cover contract transitions without changing production deadlines. Failed quorum plus participant refusal keeps principal held.
+
+The fresh stack runtime settings are loaded only into the isolated runner process. The previous stopped stack's credentials were not rotated. Keep AI offline, do not enter personal wallet material, and do not use a public cluster or real funds. No production security certification is implied.
+
+## Final local acceptance - 2026-12-19
+
+Use the fresh stack `5ced1e0f` at API 56421 and DB 56422 with functions inspector 28083. Its generated config was corrected from reserved port 18083 to available 28083; the repeatable project-scoped correction is below. All 16 migrations and pgTAP 64/64 pass. Do not use or alter the old stopped stack.
+
+For current program browser acceptance, use disposable ledger RPC 27997 and pass `-ValidatorRpcUrl http://127.0.0.1:27997` to `scripts/run-local-browser-acceptance.ps1`. The existing RPC 8999 ledger is preserved but has an older deployed program. The current ledger path and launch details are recorded in [HANDOFF.md](HANDOFF.md). Tests use Playwright synthetic-wallet adapters, not Phantom.
+
+Verified browser scenarios: authenticated signature recovery after restart; client/freelancer project, funding and submission; deterministic offline checklist clearly marked advisory; separate Client milestone approval; finalized payment and receipt accounting; mutual cancellation, refund and exact-rent vault closure; dispute/response with principal held, participant refund denial and replay denial; responsive checks at 320/390/768 px. Delayed appeal/quorum, no-quorum, inactivity and governance browser acceptance remain open; controlled-clock ProgramTest fixtures cover contract transitions without changing production deadlines. Failed quorum plus participant refusal keeps principal held.
+
+The fresh stack runtime settings are loaded only into the isolated runner process. The previous stopped stack's credentials were not rotated. Keep AI offline, do not enter personal wallet material, and do not use a public cluster or real funds. No production security certification is implied.
+
 ## Current Phase 5 local acceptance — 2026-12-19
 
 Fresh disposable Supabase stack `5ced1e0f` uses API `127.0.0.1:56421`, DB `127.0.0.1:56422`, and inspector port 28083. Startup root cause was the reserved inspector port 18083. API health and DB connectivity pass. All 16 migrations are applied and pgTAP passes 64/64. Do not use the old stopped stack as an active test target; its data is preserved and credentials are not rotated.
 
-The seven-receipt lifecycle and dispute/response browser acceptances pass against the fresh stack and local validator RPC 8996. They use the Playwright test-wallet adapter, not Phantom. The dispute journey checks held principal, participant vote denial, replay rejection and receipt accounting. The receipt writer was fixed by forward-only migration `202612190002_supported_lifecycle_receipt_shape.sql`; exact JSON object equality remains enforced. Full app validation passes (typecheck, lint, 75/75 tests, optimized build); Rust passes 14 unit and 3 program tests; the lifecycle validator harness passes.
+The seven-receipt lifecycle and dispute/response browser acceptances pass against the fresh stack and local validator RPC 8999. They use the Playwright test-wallet adapter, not Phantom. The dispute journey checks held principal, participant vote denial, replay rejection and receipt accounting. The receipt writer was fixed by forward-only migration `202612190002_supported_lifecycle_receipt_shape.sql`; exact JSON object equality remains enforced. Full app validation passes (typecheck, lint, 75/75 tests, optimized build); Rust passes 14 unit and 3 program tests; the lifecycle validator harness passes.
 
 Dispute quorum, one-time 14-day appeal resolution, no-quorum hold, inactivity, governance suspension and mutual-settlement positive/negative cases have Rust state-machine coverage, but time-delayed browser acceptance for those flows is still pending. Keep unresolved principal held when quorum fails and either participant will not consent. Do not imply a full browser result or production security certification.
 
-Updated: 2026-12-19 (Asia/Kolkata). The local acceptance runner defaults to the fresh stack and validator 8996 and reads fresh runtime settings only into process memory. Existing RPC 8999, old volumes/ledgers and `.env.local` remain preserved. AI stays offline. See [current handoff](HANDOFF.md) and [blockers](BLOCKERS.md).
+Updated: 2026-12-19 (Asia/Kolkata). The local acceptance runner defaults to fresh stack `5ced1e0f` and validator RPC 8999; runtime settings are read only into process memory. The old Supabase volume and validator ledgers are preserved, and the old stack credentials were not rotated. AI stays offline. See [current handoff](HANDOFF.md) and [blockers](BLOCKERS.md).
+
+### Recreate the isolated Supabase project configuration
+
+The repository’s standard `supabase/config.jsonc` uses inspector port 8083. The disposable stack project copy adds a 10000 port offset, which turns that into reserved port 18083. After generating the project-scoped copy, correct its source config before starting the stack:
+
+```powershell
+$configPath = 'supabase/.temp/phase5-fresh-20261219/project/supabase/config.jsonc'
+$configText = [IO.File]::ReadAllText($configPath)
+$corrected = [regex]::Replace($configText, '("inspector_port"\s*:\s*)18083', '${1}28083')
+if ($corrected -eq $configText) { throw 'Expected generated inspector port 18083 was not found.' }
+[IO.File]::WriteAllText($configPath, $corrected, [Text.UTF8Encoding]::new($false))
+```
+
+Confirm 28083 is free, inspect every configured public port to ensure none is in 10000–19999, run `supabase config validate` from the copied project, then start or resume only stack ID `5ced1e0f`. Verify API 56421 and DB 56422 on loopback. Keep the root config unchanged; the corrected value belongs to the isolated generated project copy.
 
 Historical checkpoint; use the current local acceptance section above for verified stack, migration and browser results.
 

@@ -1,5 +1,15 @@
 # Engineering handoff
 
+## Final local acceptance - 2026-12-19
+
+Continued from `01a5bec` on `development/proofflow-mvp`. Fresh stack `5ced1e0f` is healthy on API 56421, DB 56422 and inspector 28083; all 16 migrations and pgTAP 64/64 are verified. The generated config port correction is documented in [DEMO_RUNBOOK.md](DEMO_RUNBOOK.md). The stopped old Supabase stack and its volume remain preserved; credentials were not rotated. `.env.local`, pre-existing validator ledgers and RPC 8999 were not changed.
+
+Six browser tests passed across five specs against synthetic accounts and current program code on disposable loopback validator RPC 27997: origin/auth boundary; browser-restart finalized-signature reconciliation; client/freelancer funded milestone with deterministic offline checklist, explicit approval and finalized payment; seven-receipt cancellation/refund/exact rent return/closure; dispute response with held principal and replay denial; finalized accounting and 320/390/768 px layout. The fresh validator ledger is `~/.cache/proofflow/phase5-acceptance-20261219-03`. RPC 8999 contains a stale deployed binary and was kept intact.
+
+Regression evidence: `npm.cmd run validate` passed typecheck, ESLint, 75/75 tests and optimized build; Rust passed 14 unit + 5 program tests; Anchor 29/29; lifecycle harness passed; pgTAP 64/64. The current browser suite does not cover time-delayed appeal/quorum, failed quorum, inactivity escalation, governance suspension/recovery or mutual settlement. Rust controlled-clock ProgramTest fixtures cover those contract paths. The live RPC has no clock-warp method; a separate-ledger CLI `--warp-slot` restart did not become RPC-ready in over four minutes and its fixture ledger was preserved when stopped. No test-only deadline bypass was added. This limitation is still open; this is not production security certification.
+
+Security/operations: no production or public-chain mutation, deployment, personal wallet, or external AI request was used. AI remains offline and `scripts/ai/review.mjs` remains untracked and preserved. Phantom needs an accessible browser and renewed Computer Use permission immediately before interaction; production reconciliation needs authenticated read-only access. Bilateral settlement remains unavailable if a participant refuses. A failed local validator upgrade attempt earlier in this session printed a temporary CLI buffer recovery phrase in tool output; it was not reused, the associated local intermediate account was not closed, and no project/runtime/production credential or real fund was involved. The 8999 ledger was not changed by that attempt.
+
 ## Fresh stack recovery and acceptance — 2026-12-19
 
 **Root cause:** the fresh Supabase project configured the functions inspector public port as 18083, which Supabase reserves because the range 10000–19999 is allocated to native service backends. The generated project config now uses 28083 after confirming it was available; all configured public ports were checked for the reserved range. No production config, old stack, volume, `.env.local`, validator ledger or RPC 8999 was changed.

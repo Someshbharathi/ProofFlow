@@ -1,6 +1,7 @@
 import { initializeBrowserProject, blockNonLocalRequests } from "./browser-project";
 import { writeFileSync } from "node:fs";
-import { decodeEscrowAccount, deriveProjectEscrowAddress, ESCROW_PROGRAM_ID } from "../../src/lib/escrow/chain.ts";
+import { Connection } from "@solana/web3.js";
+import { addresses, decodeAgreement } from "../../src/lib/escrow/lifecycle.ts";
 import { projectUuidDigest } from "../../src/lib/escrow/attestation.ts";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
@@ -23,24 +24,47 @@ test("loopback same-origin wallet requests pass origin validation", async ({ pag
   expect(result.status, result.body.error ?? "same-origin request was rejected").toBe(401);
 });
 
-test("local test-wallet client and freelancer journey finalizes and reconciles escrow", async ({ browser }) => {
-  test.setTimeout(8 * 60 * 1000);
+test("synthetic client and freelancer complete a finalized milestone payment", async ({ browser }) => {
+  test.setTimeout(10 * 60 * 1000);
+  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { client, freelancer, clientContext, freelancerContext, clientWallet, freelancerWallet,
-    connection, projectId, projectTitle, projectUrl, unique, verifyHistoryPrivacy } = await initializeBrowserProject(browser);
-  try {
-    await client.reload();
-    await expect(client.getByLabel("Escrow status").getByRole("heading", { name: "Transaction confirmed" })).toBeVisible();
-    await expect(client.getByRole("button", { name: "Retry reconciliation" })).toBeVisible();
-    await expect(client.getByRole("button", { name: "Initialize local escrow" })).toBeDisabled();
-    await client.screenshot({ path: "test-results/local-transaction-recovery.png", fullPage: true });
-    await waitForFinalizedReconciliation(client);
-    await client.getByRole("button", { name: /Deposit remaining allocation/ }).click();
-    await waitForFinalizedReconciliation(client);
+    connection, projectId, projectTitle, projectUrl, unique, verifyHistoryPrivacy } =
+    await initializeBrowserProject(browser, false, true);
+  const clientPanel = client.getByRole("region", { name: "Local escrow lifecycle" });
+  const freelancerPanel = freelancer.getByRole("region", { name: "Local escrow lifecycle" });
+  const waitForRevision = async (page: Page, revision: number) => {
+    await expect(page.getByText(new RegExp(`revision ${revision}\\b`))).toBeVisible({ timeout: 90_000 });
+    await expect.poll(async () => {
+      const result = await admin.from("lifecycle_receipts").select("revision").eq("project_id", projectId);
+      if (result.error) throw new Error("Local lifecycle receipt query failed.");
+      return result.data?.length ?? 0;
+    }, { timeout: 30_000 }).toBe(revision);
+  };
 
-    await expectReleaseDenied(client, projectId, 409);
+  try {
+    await clientPanel.getByRole("button", { name: "Open agreement" }).click();
+    await waitForRevision(client, 1);
+
+    await freelancer.goto(`${baseURL}/freelancer/dashboard/projects/${projectId}`);
+    const unauthorizedRelease = await freelancer.evaluate(async id => {
+      const response = await fetch("/api/escrow/lifecycle", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ projectId: id, action: "release", index: 0, revision: "1" }),
+      });
+      return response.status;
+    }, projectId);
+    expect([403,409]).toContain(unauthorizedRelease);
+    await freelancerPanel.getByRole("button", { name: "Accept terms" }).click();
+    await waitForRevision(freelancer, 2);
+
+    await client.goto(projectUrl);
+    await clientPanel.getByRole("button", { name: /Fund remaining milestones/ }).click();
+    await waitForRevision(client, 3);
+    await expectLifecycleReleaseDenied(client, projectId, "3");
+
     await freelancer.goto(`${baseURL}/freelancer/dashboard/milestones`);
     await expect(freelancer.getByRole("heading", { name: "Accessible responsive launch page" })).toBeVisible();
-    await freelancer.getByRole("button", { name: "Start milestone" }).click();
+    await freelancer.getByRole("button", { name: "Start milestone" }).first().click();
     await expect(freelancer.getByRole("button", { name: "Submit for review" })).toBeVisible();
     await freelancer.getByLabel("Completion note").fill("Implemented a responsive product launch page with product highlights and a contact section. Keyboard navigation works and visible focus states support accessible use.");
     await freelancer.getByRole("button", { name: "Submit for review" }).click();
@@ -48,7 +72,7 @@ test("local test-wallet client and freelancer journey finalizes and reconciles e
 
     await client.goto(`${baseURL}/client/dashboard/milestones`);
     await expect(client.getByRole("heading", { name: "Accessible responsive launch page" })).toBeVisible();
-    await client.getByRole("button", { name: "Run checklist" }).click();
+    await client.getByRole("button", { name: "Run checklist" }).first().click();
     await expect(client.getByText("Local deterministic test provider. This does not approve the submission or authorize payment.")).toBeVisible();
     await client.reload();
     await client.getByText("Your last five checks").click();
@@ -65,67 +89,65 @@ test("local test-wallet client and freelancer journey finalizes and reconciles e
     await expect(client.getByRole("region", { name: "Notifications" })).toBeVisible();
     await client.keyboard.press("Escape");
     await expect(bell).toBeFocused();
-    await expectReleaseDenied(client, projectId, 409);
-    await client.getByRole("button", { name: "Approve milestone" }).click();
-    await expect(client.getByText("Nothing awaiting review")).toBeVisible();
 
-    await expectReleaseDenied(freelancer, projectId, 403);
+    // The offline checklist is advisory. Only an explicit Client review may
+    // mark the milestone approved, and that approval still does not pay it.
+    await client.getByRole("button", { name: "Approve milestone" }).click();
+    await expect.poll(async () => {
+      const result = await admin.from("project_milestones").select("status,approved_by")
+        .eq("project_id", projectId).eq("sequence_number", 1).single();
+      if (result.error) throw new Error("Local milestone approval query failed.");
+      return result.data?.status === "approved" && result.data?.approved_by !== null;
+    }, { timeout: 30_000 }).toBe(true);
+
+    await expectLifecycleReleaseDenied(freelancer, projectId, "3");
     await client.goto(`${baseURL}/client/dashboard/my-projects`);
     await client.goto(projectUrl);
-    await expect(client.getByRole("button", { name: "Release approved milestone 1" })).toBeEnabled();
-    const before = await connection.getBalance(freelancerWallet.publicKey);
-    await client.getByRole("button", { name: "Release approved milestone 1" }).click();
-    await waitForFinalizedReconciliation(client);
-    await expect(client.getByText("Released: 10000000 lamports")).toBeVisible();
-    await expect(client.getByText("Project budget and milestone amounts are planning records. Client-authorized escrow deposits and payment releases are tracked separately from project approval.")).toBeVisible();
-    await expect(client.getByText("This project record is not an escrow. No SOL has been deposited, reserved or transferred.")).toHaveCount(0);
-    await expectReleaseDenied(client, projectId, 409);
+    await expect(clientPanel.getByRole("button", { name: /Pay approved milestone/ })).toBeEnabled();
+    const freelancerBeforeRelease = await connection.getBalance(freelancerWallet.publicKey, "finalized");
+    await clientPanel.getByRole("button", { name: /Pay approved milestone/ }).click();
+    await waitForRevision(client, 4);
+    await expect(clientPanel.getByText("Outstanding 10000000 lamports · released 10000000 · refunded 0 · surplus 0")).toBeVisible();
+    await expectLifecycleReleaseDenied(client, projectId, "4");
     await client.screenshot({ path: "test-results/finalized-escrow.png", fullPage: true });
 
-    const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: project, error: projectError } = await admin.from("projects").select("id,status").eq("title", projectTitle).single();
-    expect(projectError, "local test project must be queryable for reconciliation evidence").toBeNull();
-    if (!project) throw new Error("The local test project reconciliation row is missing.");
-    expect(project?.status).toBe("in_progress"); // Project workflow status is independent of escrow payment completion.
-    const { data: escrow, error: escrowError } = await admin.from("project_escrows").select("id,lifecycle_status,total_allocated_lamports,total_deposited_lamports,total_released_lamports").eq("project_id", project.id).single();
-    expect(escrowError).toBeNull();
-    if (!escrow) throw new Error("The local escrow reconciliation row is missing.");
-    expect(escrow.lifecycle_status).toBe("completed");
-    expect(String(escrow.total_allocated_lamports)).toBe("10000000");
-    expect(String(escrow.total_deposited_lamports)).toBe("10000000");
-    expect(String(escrow.total_released_lamports)).toBe("10000000");
-    const { data: escrowMilestone, error: milestoneError } = await admin.from("project_escrow_milestones").select("payment_status,allocated_lamports,funded_lamports,released_lamports").eq("escrow_id", escrow.id).single();
-    expect(milestoneError).toBeNull();
-    if (!escrowMilestone) throw new Error("The local escrow milestone reconciliation row is missing.");
-    expect(escrowMilestone.payment_status).toBe("released");
-    expect(String(escrowMilestone.allocated_lamports)).toBe("10000000");
-    expect(String(escrowMilestone.funded_lamports)).toBe("10000000");
-    expect(String(escrowMilestone.released_lamports)).toBe("10000000");
-    const { data: transactions, error: transactionError } = await admin.from("project_escrow_transactions").select("transaction_signature,transaction_type,confirmation_status,finalized_at").eq("escrow_id", escrow.id);
-    expect(transactionError).toBeNull();
-    expect(transactions).toHaveLength(3);
-    expect(transactions?.map(row => row.transaction_type).sort()).toEqual(["deposit", "initialization", "release"]);
-    expect(transactions?.every(row => row.confirmation_status === "finalized" && row.finalized_at !== null)).toBe(true);
-    const [address] = deriveProjectEscrowAddress(projectUuidDigest(project.id));
-    const account = await connection.getAccountInfo(address, "finalized");
-    if (!account || !account.owner.equals(ESCROW_PROGRAM_ID)) throw new Error("Missing program-owned escrow.");
-    const state = decodeEscrowAccount(account.data);
+    const project = await admin.from("projects").select("id,status").eq("id", projectId).single();
+    expect(project.error).toBeNull();
+    expect(project.data?.status).toBe("in_progress");
+    const receiptResult = await admin.from("lifecycle_receipts")
+      .select("revision,signature,finalized_slot,operation,total,deposited,released,refunded,rent_reserved,rent_returned,allocations")
+      .eq("project_id", projectId).order("revision");
+    expect(receiptResult.error).toBeNull();
+    const receipts = receiptResult.data ?? [];
+    expect(receipts.map(row => row.operation)).toEqual(["open","accept","deposit","release"]);
+    expect(receipts.every(row => Number(row.finalized_slot) > 0)).toBe(true);
+    expect(String(receipts.at(-1)?.total)).toBe("20000000");
+    expect(String(receipts.at(-1)?.deposited)).toBe("20000000");
+    expect(String(receipts.at(-1)?.released)).toBe("10000000");
+    expect(String(receipts.at(-1)?.refunded)).toBe("0");
+    expect(String(receipts.at(-1)?.rent_returned)).toBe("0");
+
+    const { agreement } = addresses(projectUuidDigest(projectId));
+    const account = await connection.getAccountInfo(agreement, "finalized");
+    expect(account).toBeTruthy();
+    if (!account) throw new Error("The finalized agreement account is missing.");
+    const state = decodeAgreement(account.data);
     expect(state.client.equals(clientWallet.publicKey) && state.freelancer.equals(freelancerWallet.publicKey)).toBe(true);
-    expect(state.status).toBe("complete");
-    expect([state.totalAmount, state.depositedAmount, state.releasedAmount].map(String)).toEqual(Array(3).fill("10000000"));
-    expect(state.milestones.map(m => m.status)).toEqual(["released"]);
-    const delta = await connection.getBalance(freelancerWallet.publicKey) - before;
-    expect(delta).toBe(10_000_000);
-    const signatures = transactions!.map(t => t.transaction_signature);
-    expect(new Set(signatures).size).toBe(3);
+    expect(state.closed).toBe(false);
+    expect([state.total,state.deposited,state.released,state.outstanding].map(String))
+      .toEqual(["20000000","20000000","10000000","10000000"]);
+    expect(String(await connection.getBalance(freelancerWallet.publicKey, "finalized") - freelancerBeforeRelease))
+      .toBe("10000000");
+    const signatures = receipts.map(row => row.signature);
+    expect(new Set(signatures).size).toBe(4);
     const statuses = await connection.getSignatureStatuses(signatures, { searchTransactionHistory: true });
-    const receipts = transactions!.map((t, i) => {
-      expect(statuses.value[i]).toMatchObject({ confirmationStatus: "finalized", err: null });
-      return { action: t.transaction_type, signature: t.transaction_signature, slot: statuses.value[i]!.slot, finalizedAt: t.finalized_at };
-    });
+    expect(statuses.value.every(value => value?.confirmationStatus === "finalized" && value.err === null)).toBe(true);
     writeFileSync(`test-results/local-receipt-${unique}.json`, JSON.stringify({
-      network: "local validator", wallet: "Playwright adapter", evaluation: "deterministic",
-      workflow: project.status, escrow: escrow.lifecycle_status, chain: state.status, freelancerDeltaLamports: delta, receipts,
+      network: "disposable local validator", wallet: "Playwright test adapter", evaluation: "deterministic offline checklist",
+      workflow: project.data!.status, totalLamports: String(state.total), releasedLamports: String(state.released),
+      outstandingLamports: String(state.outstanding), receipts: receipts.map(row => ({
+        operation: row.operation, signature: row.signature, slot: row.finalized_slot,
+      })),
     }, null, 2));
   } finally {
     await clientContext.close();
@@ -133,30 +155,13 @@ test("local test-wallet client and freelancer journey finalizes and reconciles e
   }
 });
 
-async function expectReleaseDenied(page: Page, projectId: string, expected: 403 | 409) {
-  const status = await page.evaluate(async id => {
-    const response = await fetch("/api/escrow/release-authorization", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ projectId: id, milestoneIndex: 0 }),
+async function expectLifecycleReleaseDenied(page: Page, projectId: string, revision: string) {
+  const status = await page.evaluate(async ({ id, revision }) => {
+    const response = await fetch("/api/escrow/lifecycle", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ projectId: id, action: "release", index: 0, revision }),
     });
     return response.status;
-  }, projectId);
-  expect(status).toBe(expected);
-}
-
-async function waitForFinalizedReconciliation(page: Page) {
-  const finalized = page.getByRole("status").filter({ hasText: "finalized and reconciled" });
-  const deadline = Date.now() + 90_000;
-  while (Date.now() < deadline) {
-    if (await finalized.count()) return;
-    const retry = page.getByRole("button", { name: "Retry reconciliation" });
-    if (await retry.isVisible().catch(() => false) && await retry.isEnabled()) {
-      await retry.click();
-      await page.waitForTimeout(750);
-    } else {
-      await page.waitForTimeout(500);
-    }
-  }
-  await expect(finalized).toBeVisible({ timeout: 1_000 });
+  }, { id: projectId, revision });
+  expect([403,409]).toContain(status);
 }

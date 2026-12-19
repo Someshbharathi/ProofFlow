@@ -2,7 +2,7 @@ param(
   [string[]]$PlaywrightArguments = @(),
   [string]$StackId = "5ced1e0f",
   [string]$ExpectedApiUrl = "http://127.0.0.1:56421",
-  [string]$ValidatorRpcUrl = "http://127.0.0.1:8996",
+  [string]$ValidatorRpcUrl = "http://127.0.0.1:8999",
   [string]$SupabaseProjectPath = "supabase/.temp/phase5-fresh-20261219/project",
   [switch]$DisputeOnly
 )
