@@ -1,5 +1,15 @@
 # Project status
 
+## Phase 6 readiness checkpoint — 2026-12-19
+
+Read-only upgradeable-loader scans of loopback RPC 8999 and 27997 found no active Buffer accounts. This does not conclusively identify the account created by the earlier exposed temporary validator phrase. No phrase was reused, no account or ledger was closed/deleted, and all existing evidence remains preserved. The remaining attribution step needs only the public account address from the original sanitized output; never retrieve or share the phrase.
+
+Time-dependent lifecycle transitions remain covered by supported ProgramTest clock fixtures, but browser acceptance remains pending because the validator RPC has no reliable browser-facing clock control. A prior isolated `--warp-slot` startup exceeded four minutes without RPC readiness and was stopped with its ledger preserved. No deadline bypass was added.
+
+AI remains offline and cumulative API spend is unchanged. Current official docs list `gpt-6-luna` at Standard short rates of $0.10/M input and $0.50/M output; independent review of the 20 synthetic labels, secure process-only key injection and a hard INR-aware cost stop remain prerequisites. No external model request was made.
+
+Devnet and Phantom are preparation-only. Local program identity is not isolated for Devnet; the release manifest, separate authority/payer/attestor, exact current SOL estimate, isolated database and accessible browser are required before any separately approved public operation. Production comparison remains read-only and unavailable pending an authenticated Dashboard SQL Editor session or read-only connector. The exact steps and limitations are in [Phase 6 readiness](PHASE6_READINESS.md).
+
 ## Final local acceptance checkpoint - 2026-12-19
 
 The isolated Supabase stack `5ced1e0f` is healthy on loopback API 56421 and DB 56422; its generated functions inspector uses 28083 after correcting the reserved 18083 port. All 16 repository migrations are applied and pgTAP passes 64/64. The old stopped stack, its volume and records, `.env.local`, and validator RPC 8999 are preserved; the old stack credentials were not rotated.

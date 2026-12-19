@@ -1,5 +1,11 @@
 # Supabase migration readiness
 
+## Phase 6 production access gate — 2026-12-19
+
+The current disposable stack has all 16 ordered repository migrations through `202612190002_supported_lifecycle_receipt_shape.sql` applied locally and pgTAP passes 64/64. The prior production comparison is only a partial/older catalog snapshot and cannot classify the later lifecycle migrations or reconstruct missing migration history.
+
+Required supervisor step: open the intended production Supabase project in an authenticated Dashboard session and expose the SQL Editor session read-only to this workspace, or attach an approved read-only connector. Do not send credentials in chat. Only then run the prepared catalog SELECTs to compare each of the 16 migration expectations across schema, migration history, RLS/policies, triggers, grants and function security metadata. Classify missing history as unknown; do not create, repair or apply it. No production query was made in Phase 6 and production writes remain unauthorized.
+
 ## Phase 5 read-only production gate — 2026-12-18
 
 The disposable local stack is pinned by ID `c750752f…`; its `supabase migration list` shows all 13 repository versions, through `202612180001`, applied locally. `supabase test db` passes 59/59. The latest migration adds only local lifecycle receipt support for the `finalizeNoQuorum` operation and `unresolved` phase. This local evidence does not establish production migration history or authorize production changes.
@@ -27,6 +33,9 @@ The ordered repository set for the eventual read-only comparison is:
 11. `202612170002_local_lifecycle.sql`
 12. `202612170003_qualify_lifecycle_status.sql`
 13. `202612180001_bounded_appeal_lifecycle.sql`
+14. `202612180002_mutual_settlement_reconciliation.sql`
+15. `202612190001_fix_lifecycle_receipt_status_ambiguity.sql`
+16. `202612190002_supported_lifecycle_receipt_shape.sql`
 
 The production plan must classify applicability and risk for each file, especially local lifecycle indexing, before any proposed deployment order is approved. Local history is not evidence that any production migration ran.
 

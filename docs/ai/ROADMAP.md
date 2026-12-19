@@ -1,5 +1,14 @@
 # Roadmap
 
+## Phase 6 current checkpoint — 2026-12-19
+
+- Temporary validator phrase is treated as compromised. Public loader inventory found zero active Buffer accounts on RPC 8999 and 27997; precise incident-account attribution is still open pending its public address. Ledgers/evidence remain preserved; no close or deletion was attempted.
+- ProgramTest's fixture slot warp plus `Clock` sysvar control is the supported local method for deadline transitions. Existing tests cover arbitration, appeal, no-quorum hold, mutual settlement, inactivity and governance. Browser acceptance for those timed scenarios remains technically unverified; the prior `--warp-slot` RPC failure was not repeated.
+- OpenAI prep is documented in [Phase 6 readiness](PHASE6_READINESS.md). GPT-6 Luna is currently listed at Standard short rates $0.10/M input and $0.50/M output. Two independent label reviews, secure process-only key injection and cost controls are still absent; no API request or spend occurred.
+- Devnet preparation remains gated: separate cluster program identity/database, fresh disposable wallets, manifest and exact current fee/rent estimate required. No public request or deployment is approved.
+- Production read-only reconciliation covers all 16 local migrations but awaits an authenticated read-only Dashboard SQL Editor session or connector. No production query or mutation occurred.
+- Hackathon demonstration remains local, synthetic and clearly offline for AI. The complete runbook and limitations are maintained; real Phantom still requires an accessible browser.
+
 ## Final local acceptance checkpoint - 2026-12-19
 
 Verified: isolated Supabase ports 56421/56422/28083; 16 migrations; pgTAP 64/64; application validation 75/75; Rust 14 unit + 5 program; Anchor 29/29; lifecycle harness; six Playwright tests across recovery, finalized payment, cancellation/refund/closure, dispute response and responsive layouts. Current-code browser tests use a new disposable validator ledger on loopback RPC 27997; RPC 8999 and its ledger remain unchanged. The old Supabase stack volume and records remain preserved and its credentials are not rotated.

@@ -1,6 +1,6 @@
 # Hackathon demonstration guide
 
-Updated: 2026-12-18
+Updated: 2026-12-19
 
 This guide distinguishes verified local behavior from planned work. Run the demo only with synthetic accounts, the pinned disposable Supabase stack, and a disposable local validator. The Playwright wallet adapter is not the Phantom extension. Dashboard sample balances are illustrative. No production database, public cluster, live funds or external AI provider is part of the demo.
 
@@ -16,7 +16,7 @@ This guide distinguishes verified local behavior from planned work. Run the demo
 | Mutual cancellation, tracked Client refund, vault close and rent return | Verified locally with exact accounting assertions |
 | Stale replay and duplicate receipt rejection | Verified in contract, database and browser checks |
 | Dispute, 2-of-3 arbitration, inactivity and signer governance | Contract implementation and unit/program coverage; extended browser journey pending |
-| Appeal review | One appeal remains within seven days; 3-of-3 arbiters must resolve within 14 days. Failed quorum holds principal in `UNRESOLVED`; further settlement requires a financial policy decision |
+| Appeal review and recovery | One appeal remains within seven days; 3-of-3 arbiters must resolve within 14 days. Failed quorum holds principal in `UNRESOLVED`; bilateral participant settlement is implemented, but extended browser acceptance remains pending |
 | Deliverable evaluation | Deterministic offline advisory only; not an AI model and never financial authority |
 | Real Phantom extension and mobile wallet | Not verified; permission was renewed for disposable test wallets, but Computer Use currently has no available browser host |
 | Devnet deploy and production database rollout | Prepared as gated plans; neither has been executed |
@@ -40,7 +40,7 @@ An appeal now has a one-shot 14-day unanimous panel round. Failed quorum remains
 
 1. Use the existing isolated Ubuntu 24.04 WSL and Node 22 toolchains. Do not reinstall WSL or replace the pinned local stack.
 2. Install locked project dependencies with `npm ci` only when needed.
-3. Start or resume the exact disposable Supabase stack by the ID in [DEMO_RUNBOOK.md](ai/DEMO_RUNBOOK.md). Validate the API and DB endpoints are loopback. Do not use `.env.local` for local acceptance; it targets production. Local browser Auth is paused until runtime credentials are rotated through a supported method.
+3. Start or resume the exact fresh disposable Supabase stack by the ID in [DEMO_RUNBOOK.md](ai/DEMO_RUNBOOK.md). Validate API/DB endpoints are loopback. The fresh stack is healthy with process-scoped credentials; this is separate from the old stopped stack, whose credentials were not rotated. Do not use `.env.local` for local acceptance; it targets production.
 4. Start a separate disposable validator using a new ledger and a loopback endpoint. Never reset an existing ledger. Use only local test keypairs and local faucet funds.
 5. Start Next.js through `scripts/run-local-browser-acceptance.ps1`. It blocks non-local requests and uses a Playwright wallet adapter. Do not describe it as a Phantom test.
 6. Create synthetic Client/Freelancer accounts, assign a project, submit a sample deliverable, and run the deterministic checklist. Require human Client approval before local release.
@@ -54,7 +54,7 @@ npm.cmd test
 npm.cmd run build
 ```
 
-Run locked Rust and pgTAP commands as documented in [Anchor setup](ai/ANCHOR_SETUP.md) and the runbook. Current local evidence: application tests 65/65, Rust workspace 10 unit and 2 program tests, pgTAP 59/59, typecheck, lint and optimized build passed. See [DEMO_RUNBOOK.md](ai/DEMO_RUNBOOK.md) for exact fixture and ledger rules.
+Run locked Rust and pgTAP commands as documented in [Anchor setup](ai/ANCHOR_SETUP.md) and the runbook. Current local evidence: application tests 75/75, Rust workspace 14 unit and 5 program tests, Anchor integration 29/29, pgTAP 64/64, typecheck, lint and optimized build passed. Six current-code browser tests pass on the paired disposable stack and validator. Time-dependent appeal, failed quorum, inactivity, governance and mutual settlement acceptance remains contract-level only. See [DEMO_RUNBOOK.md](ai/DEMO_RUNBOOK.md) for exact fixture and ledger rules.
 
 ## Three-minute demonstration script
 
@@ -98,8 +98,8 @@ Run locked Rust and pgTAP commands as documented in [Anchor setup](ai/ANCHOR_SET
 ## Known limitations and next roadmap
 
 - Decide how to resolve failed appeal quorum; the current interim path intentionally holds principal without a transfer. Never add an Admin, backend or AI payout override.
-- Extend Playwright acceptance to dispute quorum, appeals, inactivity escalation and governance on a fresh paired disposable stack.
-- Complete read-only production comparison of all 13 migrations, RLS policies and migration history. No authenticated read-only session is currently attached.
+- Extend Playwright acceptance to arbitration quorum, appeals, failed quorum, inactivity escalation, governance recovery and mutual settlement with a supported controlled-time browser fixture.
+- Complete read-only production comparison of all 16 migrations, RLS policies and migration history. No authenticated read-only session is currently attached.
 - Complete real Phantom acceptance with fresh disposable wallets when the Computer Use browser host is available. Phantom cannot target the local validator; use Devnet only for separately approved public transactions.
 - Freeze a network-specific Devnet build, program ID, genesis, authority, attestor, deployment cost cap, verification manifest and recovery plan before a separately approved public transaction.
 - Obtain independent review of draft AI labels and preserve the approved cumulative ₹10 API budget, ₹8 notice and hard stop before ₹10.

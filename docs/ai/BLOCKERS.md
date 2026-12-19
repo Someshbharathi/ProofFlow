@@ -1,5 +1,13 @@
 ﻿# Blockers
 
+## Phase 6 outstanding gates — 2026-12-19
+
+- **Validator incident attribution:** public loader scans of RPC 8999 and 27997 found zero active Buffer accounts, so no live buffer account was observed. The exact exposed key/account cannot be matched without the public account address from the sanitized original output. Do not retrieve or reuse the phrase. Preserve both ledgers; no closure/deletion occurred. If attribution matters, supervisor supplies the public address only.
+- **Timed browser lifecycle:** supported ProgramTest clock fixtures cover the underlying arbitration, appeal, failed quorum, mutual settlement, inactivity and governance paths. Browser acceptance is pending. The earlier isolated `--warp-slot` startup remained unavailable after four minutes, so do not retry without new evidence or weaken production deadlines.
+- **AI pilot:** official current model/pricing and run controls are documented in `PHASE6_READINESS.md`. Two independent synthetic-label reviews, private key injection and INR-aware cap/alert enforcement are still prerequisites. Zero Phase 6 API calls; offline evaluation remains active.
+- **Phantom/Devnet:** no accessible browser is currently available for extension acceptance. No public request/deploy occurred. A separate Devnet program identity/database and exact preflight estimate are outstanding; deployment/test transaction needs separate operation-specific approval.
+- **Production schema:** all 16 local migrations are inventoried; production read-only comparison waits on an authenticated Dashboard SQL Editor session shared read-only with this workspace or an approved read-only connector. Supervisor must not send credentials in chat. No production query or mutation occurred.
+
 ## Final local acceptance status - 2026-12-19
 
 - The fresh isolated stack is healthy: API 56421, DB 56422, functions inspector 28083; migration history is 16/16 and pgTAP is 64/64. Port 18083 failed because it falls in the reserved native-service range; the disposable generated config now uses 28083. The old stack and its volume remain stopped and preserved, with old credentials unrotated.

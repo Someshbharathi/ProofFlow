@@ -1,5 +1,11 @@
 # End-to-end demonstration runbook
 
+## Phase 6 operation notes — 2026-12-19
+
+Use only the isolated ports above. The disposable generated Supabase project config must keep functions inspector on 28083 (port 18083 is reserved by native service backends). The original project root config is unchanged. Full instructions are under [local setup](#recreate-the-isolated-supabase-project-configuration).
+
+Timed lifecycle cases are currently contract-level demonstrations only. Use their deterministic ProgramTest fixtures; do not present browser acceptance for delayed arbitration, appeal, failed quorum, inactivity, governance recovery or mutual settlement as completed. The old temporary validator phrase is compromised. The read-only inventory command is `node scripts/security/inspect-local-loader-accounts.mjs http://127.0.0.1:8999` (or the current isolated RPC); it requires loopback and outputs public buffer metadata only. Do not retrieve/reuse the phrase, close an account, or change any ledger during the demo. See [Phase 6 readiness](PHASE6_READINESS.md).
+
 ## Final local acceptance - 2026-12-19
 
 Use the fresh stack `5ced1e0f` at API 56421 and DB 56422 with functions inspector 28083. Its generated config was corrected from reserved port 18083 to available 28083; the repeatable project-scoped correction is below. All 16 migrations and pgTAP 64/64 pass. Do not use or alter the old stopped stack.

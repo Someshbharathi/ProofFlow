@@ -1,5 +1,17 @@
 # Engineering handoff
 
+## Phase 6 readiness handoff — 2026-12-19
+
+Current branch starts from `3fbbb89` on `development/proofflow-mvp`; Phase 5 acceptance is preserved. Local stack, 16 migrations, pgTAP 64/64, application 75/75, Rust, Anchor and six Playwright browser tests remain as previously recorded. No Phase 5 lifecycle implementation was repeated.
+
+Incident check: `scripts/security/inspect-local-loader-accounts.mjs` uses a hard loopback-only RPC URL and prints only public buffer-account metadata. Its read-only scans of RPC 8999 and 27997 returned zero active upgradeable-loader buffers. No phrase was read/reused, no program or account was closed, and no ledger was changed. The original temporary account cannot be attributed until its public address is supplied from sanitized incident output; never supply the phrase. Future deployments require new disposable credentials. The old stopped Supabase stack's credentials remain unrotated.
+
+Timed browser acceptance remains limited. Existing controlled-clock ProgramTest fixtures use `warp_to_slot` plus test-bank Clock sysvar control and cover delayed arbitration/appeal/no-quorum/mutual settlement/inactivity/governance. The previous isolated CLI warp-slot launch did not become RPC-ready after four minutes; its ledger was retained. No further attempt or deadline bypass was made.
+
+OpenAI research confirms `gpt-6-luna` is currently listed for Chat Completions and Responses; standard short rates are $0.10/M input and $0.50/M output. Full review, key and cost gates are in `PHASE6_READINESS.md`. No API calls were made and cumulative spend is unchanged. AI remains advisory/offline.
+
+The production read-only comparison covers all 16 local migrations, but production authentication is not attached. Exact supervisor action: open the intended production project's authenticated Supabase Dashboard SQL Editor and expose that session read-only to this workspace, or attach an approved read-only SQL connector. Do not send credentials in chat. No production query/mutation occurred. Phantom interaction awaits an accessible browser; Devnet deployment/public transactions remain separately gated. See `PHASE6_READINESS.md` and `DEMO_RUNBOOK.md`.
+
 ## Final local acceptance - 2026-12-19
 
 Continued from `01a5bec` on `development/proofflow-mvp`. Fresh stack `5ced1e0f` is healthy on API 56421, DB 56422 and inspector 28083; all 16 migrations and pgTAP 64/64 are verified. The generated config port correction is documented in [DEMO_RUNBOOK.md](DEMO_RUNBOOK.md). The stopped old Supabase stack and its volume remain preserved; credentials were not rotated. `.env.local`, pre-existing validator ledgers and RPC 8999 were not changed.

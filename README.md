@@ -14,6 +14,8 @@ ProofFlow is a local-first milestone workflow and escrow MVP for Solana. It incl
 
 The current user-facing demo is local-only. Illustrative dashboard balances and earnings are not chain accounting; only finalized, verified receipts count as escrow settlement.
 
+Phase 6 readiness, compromised temporary validator-key handling, controlled-clock test limits, current AI prerequisites, Devnet gates and production read-only access steps are recorded in [the Phase 6 readiness guide](docs/ai/PHASE6_READINESS.md). The local Supabase setup uses functions inspector port 28083 because 18083 is reserved; see the [demo runbook](docs/ai/DEMO_RUNBOOK.md#recreate-the-isolated-supabase-project-configuration). Timed dispute and appeal browser acceptance remains pending; external AI and public Devnet operations remain disabled.
+
 ## Stack
 
 - Next.js App Router with TypeScript and the `src/` directory
