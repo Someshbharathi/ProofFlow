@@ -1,11 +1,13 @@
-use anchor_lang::{AccountSerialize, InstructionData};
+use anchor_lang::{AccountDeserialize, AccountSerialize, InstructionData};
 use proofflow_escrow::{
-    instruction, release_authorization_message, Escrow, EscrowStatus, Milestone,
-    MilestonePaymentStatus, ProtocolConfig, CONFIG_SEED, ESCROW_SEED,
+    instruction, release_authorization_message, Agreement, Allocation, Command, Council, Escrow,
+    EscrowStatus, Milestone, MilestonePaymentStatus, PrincipalVault, ProtocolConfig, CONFIG_SEED,
+    ESCROW_SEED,
 };
 use solana_program::{
     account_info::{next_account_info, AccountInfo},
     entrypoint::ProgramResult,
+    hash::hashv,
     instruction::{AccountMeta, Instruction},
     program::invoke,
     pubkey::Pubkey,
@@ -422,5 +424,337 @@ async fn release_rejects_invocation_through_malicious_cpi() {
             .unwrap()
             .lamports,
         before_escrow
+    );
+}
+
+#[tokio::test]
+async fn mutual_settlement_moves_only_unresolved_principal_to_recorded_participants() {
+    let mut test = program_test();
+    let client = Keypair::new();
+    let freelancer = Keypair::new();
+    let governor = Keypair::new();
+    let governors = [
+        governor.pubkey(),
+        Keypair::new().pubkey(),
+        Keypair::new().pubkey(),
+    ];
+    let arbiters = [
+        Keypair::new().pubkey(),
+        Keypair::new().pubkey(),
+        Keypair::new().pubkey(),
+    ];
+    let signer = Keypair::new().pubkey();
+    let project = [42; 32];
+    let reserve = Rent::default().minimum_balance(8);
+    let (council_key, _) = Pubkey::find_program_address(&[b"council-v2"], &proofflow_escrow::ID);
+    let agreement_key = derive_escrow(&proofflow_escrow::ID, &project);
+    let (vault_key, _) = Pubkey::find_program_address(
+        &[b"vault-v2", agreement_key.as_ref()],
+        &proofflow_escrow::ID,
+    );
+    let council = Council {
+        governors,
+        arbiters,
+        signer,
+        pending: Pubkey::default(),
+        epoch: 1,
+        suspended: false,
+        ready_time: 0,
+        ready_slot: 0,
+    };
+    let council_data = serialize_account(&council);
+    test.add_account(
+        council_key,
+        solana_sdk::account::Account {
+            lamports: Rent::default().minimum_balance(council_data.len()),
+            data: council_data,
+            owner: proofflow_escrow::ID,
+            executable: false,
+            rent_epoch: 0,
+        },
+    );
+
+    let agreement = Agreement {
+        project,
+        client: client.pubkey(),
+        freelancer: freelancer.pubkey(),
+        deadline: i64::MAX,
+        reserve,
+        revision: 20,
+        accepted: true,
+        closed: false,
+        cancellation: Pubkey::default(),
+        items: vec![
+            Allocation {
+                amount: 4,
+                deposited: 4,
+                phase: 1,
+                ..Default::default()
+            },
+            Allocation {
+                amount: 6,
+                deposited: 6,
+                phase: 8,
+                votes: [1, 1, 2],
+                award: 0x80,
+                ..Default::default()
+            },
+        ],
+    };
+    let agreement_data = serialize_account(&agreement);
+    test.add_account(
+        agreement_key,
+        solana_sdk::account::Account {
+            lamports: Rent::default().minimum_balance(agreement_data.len()),
+            data: agreement_data,
+            owner: proofflow_escrow::ID,
+            executable: false,
+            rent_epoch: 0,
+        },
+    );
+    let vault_data = serialize_account(&PrincipalVault {});
+    assert_eq!(vault_data.len(), 8);
+    test.add_account(
+        vault_key,
+        solana_sdk::account::Account {
+            lamports: reserve + 6,
+            data: vault_data,
+            owner: proofflow_escrow::ID,
+            executable: false,
+            rent_epoch: 0,
+        },
+    );
+    for wallet in [&client, &freelancer, &governor] {
+        test.add_account(
+            wallet.pubkey(),
+            solana_sdk::account::Account {
+                lamports: 10_000_000_000,
+                data: vec![],
+                owner: system_program::ID,
+                executable: false,
+                rent_epoch: 0,
+            },
+        );
+    }
+
+    let mut context = test.start_with_context().await;
+    let client_before = context
+        .banks_client
+        .get_account(client.pubkey())
+        .await
+        .unwrap()
+        .unwrap()
+        .lamports;
+    let freelancer_before = context
+        .banks_client
+        .get_account(freelancer.pubkey())
+        .await
+        .unwrap()
+        .unwrap()
+        .lamports;
+    let vault_before = context
+        .banks_client
+        .get_account(vault_key)
+        .await
+        .unwrap()
+        .unwrap()
+        .lamports;
+    let terms_digest = |client_amount: u64, freelancer_amount: u64| {
+        let client_bytes = client_amount.to_le_bytes();
+        let freelancer_bytes = freelancer_amount.to_le_bytes();
+        hashv(&[
+            b"PROOFFLOW::MUTUAL_SETTLEMENT::V1",
+            proofflow_escrow::ID.as_ref(),
+            agreement_key.as_ref(),
+            &project,
+            &[1],
+            client.pubkey().as_ref(),
+            &client_bytes,
+            freelancer.pubkey().as_ref(),
+            &freelancer_bytes,
+        ])
+        .to_bytes()
+    };
+    let action = |actor: Pubkey, command: Command| Instruction {
+        program_id: proofflow_escrow::ID,
+        accounts: vec![
+            AccountMeta::new(actor, true),
+            AccountMeta::new_readonly(council_key, false),
+            AccountMeta::new(agreement_key, false),
+            AccountMeta::new(vault_key, false),
+            AccountMeta::new(client.pubkey(), false),
+            AccountMeta::new(freelancer.pubkey(), false),
+            AccountMeta::new_readonly(system_program::ID, false),
+            AccountMeta::new_readonly(instructions_sysvar::ID, false),
+        ],
+        data: instruction::LifecycleAction { command }.data(),
+    };
+    let command = |revision, op, client_amount, freelancer_amount, commitment| Command {
+        revision,
+        epoch: 1,
+        op,
+        index: 1,
+        amount: 0,
+        settlement_client_amount: client_amount,
+        settlement_freelancer_amount: freelancer_amount,
+        commitment,
+        valid_until: 150,
+    };
+    let offer = action(client.pubkey(), command(20, 16, 2, 4, terms_digest(2, 4)));
+    assert!(context
+        .banks_client
+        .get_account(governor.pubkey())
+        .await
+        .unwrap()
+        .is_some());
+    submit(&mut context, &[offer], &[&client]).await.unwrap();
+    assert_eq!(
+        context
+            .banks_client
+            .get_account(vault_key)
+            .await
+            .unwrap()
+            .unwrap()
+            .lamports,
+        vault_before
+    );
+    assert_eq!(
+        context
+            .banks_client
+            .get_account(client.pubkey())
+            .await
+            .unwrap()
+            .unwrap()
+            .lamports,
+        client_before
+    );
+    assert_eq!(
+        context
+            .banks_client
+            .get_account(freelancer.pubkey())
+            .await
+            .unwrap()
+            .unwrap()
+            .lamports,
+        freelancer_before
+    );
+
+    let confirm_wrong = action(
+        freelancer.pubkey(),
+        command(21, 17, 3, 3, terms_digest(3, 3)),
+    );
+    assert!(submit(&mut context, &[confirm_wrong], &[&freelancer])
+        .await
+        .is_err());
+    let admin_confirm = action(governor.pubkey(), command(21, 17, 2, 4, terms_digest(2, 4)));
+    assert!(submit(&mut context, &[admin_confirm], &[&governor])
+        .await
+        .is_err());
+    let confirm = action(
+        freelancer.pubkey(),
+        command(21, 17, 2, 4, terms_digest(2, 4)),
+    );
+    submit(&mut context, &[confirm.clone()], &[&freelancer])
+        .await
+        .unwrap();
+    assert_eq!(
+        context
+            .banks_client
+            .get_account(client.pubkey())
+            .await
+            .unwrap()
+            .unwrap()
+            .lamports,
+        client_before + 2
+    );
+    assert_eq!(
+        context
+            .banks_client
+            .get_account(freelancer.pubkey())
+            .await
+            .unwrap()
+            .unwrap()
+            .lamports,
+        freelancer_before + 4
+    );
+    assert_eq!(
+        context
+            .banks_client
+            .get_account(vault_key)
+            .await
+            .unwrap()
+            .unwrap()
+            .lamports,
+        reserve
+    );
+
+    let mut replay = command(21, 17, 2, 4, terms_digest(2, 4));
+    replay.valid_until = 149; // make a fresh transaction carrying the stale revision
+    assert!(
+        submit(
+            &mut context,
+            &[action(freelancer.pubkey(), replay)],
+            &[&freelancer]
+        )
+        .await
+        .is_err(),
+        "a newly signed settlement replay must fail on stale revision"
+    );
+    let mut redirected = action(
+        freelancer.pubkey(),
+        command(21, 17, 2, 4, terms_digest(2, 4)),
+    );
+    redirected.accounts[5].pubkey = governor.pubkey();
+    assert!(
+        submit(&mut context, &[redirected], &[&freelancer])
+            .await
+            .is_err(),
+        "the destination is bound to the recorded freelancer"
+    );
+
+    let close = action(client.pubkey(), command(22, 13, 0, 0, [0; 32]));
+    let rent_before_close = context
+        .banks_client
+        .get_account(client.pubkey())
+        .await
+        .unwrap()
+        .unwrap()
+        .lamports;
+    submit(&mut context, &[close], &[&client]).await.unwrap();
+    assert_eq!(
+        context.banks_client.get_account(vault_key).await.unwrap(),
+        None
+    );
+    assert_eq!(
+        context
+            .banks_client
+            .get_account(client.pubkey())
+            .await
+            .unwrap()
+            .unwrap()
+            .lamports,
+        rent_before_close + reserve
+    );
+    let final_agreement = context
+        .banks_client
+        .get_account(agreement_key)
+        .await
+        .unwrap()
+        .unwrap();
+    let decoded = Agreement::try_deserialize(&mut final_agreement.data.as_slice()).unwrap();
+    assert!(decoded.closed);
+    assert_eq!(
+        decoded.items[0].phase, 1,
+        "the earlier completed allocation remains unchanged"
+    );
+    assert_eq!(decoded.items[1].phase, 9);
+    assert_eq!(
+        decoded
+            .items
+            .iter()
+            .filter(|item| ![1, 2, 9].contains(&item.phase))
+            .map(|item| item.deposited)
+            .sum::<u64>(),
+        0
     );
 }

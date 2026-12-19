@@ -1,5 +1,18 @@
 ﻿# Blockers
 
+## Current blockers — 2026-12-19
+
+- **Fresh local stack:** resolved. Supabase rejected public functions inspector port 18083 because it falls within reserved 10000–19999. The ignored fresh config now uses verified free port 28083. Stack `5ced1e0f` is healthy at API 56421 and DB 56422; 16/16 migrations are applied and pgTAP passes 64/64. The old stack remains stopped and preserved; its disposable credentials were not rotated.
+- **Receipt reconciliation:** resolved locally with forward-only migration `202612190002_supported_lifecycle_receipt_shape.sql`. PostgreSQL lacked `jsonb_object_length`; exact JSONB equality continues to enforce the expected receipt shape. Authenticated seven-receipt browser acceptance passes on validator RPC 8996.
+- **Extended browser acceptance:** still open for multi-day arbitration/appeal/no-quorum, inactivity escalation, governance suspension and mutual settlement end-to-end. Rust state-machine tests and the lifecycle validator harness pass; these time-dependent flows are not verified in the browser.
+- **Real Phantom:** extension interaction has not started because no accessible browser surface is available. Permission is limited to isolated disposable wallets. Never use personal wallets, recovery phrases or real funds.
+- **Production comparison:** authenticated read-only schema access is unavailable. Supervisor must expose the intended authenticated production SQL editor/session or an approved read-only connector. No production mutation is authorized.
+- **Devnet:** configuration/readiness only. No deployment or public transaction is approved. Obtain separate approval naming the program, operation and estimated test SOL.
+- **External AI:** remains offline pending the private key and independent label review. Preserve the ₹10 cap, notify at ₹8, and never allow AI to authorize financial transactions.
+- **Old local credentials:** the preserved stopped stack's runtime credentials were not rotated. Fresh stack credentials are separate and used only in the process-scoped local browser runner. No credential values are recorded here.
+
+Historical checkpoint notes below describe earlier states and are superseded where they conflict with this current section.
+
 At the Phase 4 checkpoint on 2026-12-18, the local DB, validator and browser acceptance passed. WSL needed narrowly scoped elevated command execution because sandboxed WSL calls returned `E_ACCESSDENIED`. The pinned stack then had all 13 migrations applied and pgTAP passed 59 assertions. The old Supabase stack is now stopped as recorded below. Phase 4 acceptance used a new disposable ledger on loopback port 8999. Existing ledgers, including `phase4-lifecycle-02` and the original 8899 ledger, remain preserved. The full test used the Playwright wallet adapter, not the Phantom extension. External AI stayed offline.
 
 ## Current Phase 5 blocker update — 2026-12-18

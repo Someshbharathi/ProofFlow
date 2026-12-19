@@ -1,18 +1,28 @@
 param(
   [string[]]$PlaywrightArguments = @(),
-  [string]$StackId = "c750752fdb633abc52d8f5cc6f01d30f83786712c4a5b20a65d7d788683a4148",
-  [string]$ExpectedApiUrl = "http://127.0.0.1:56321"
+  [string]$StackId = "5ced1e0f",
+  [string]$ExpectedApiUrl = "http://127.0.0.1:56421",
+  [string]$ValidatorRpcUrl = "http://127.0.0.1:8996",
+  [string]$SupabaseProjectPath = "supabase/.temp/phase5-fresh-20261219/project"
 )
 
 $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $attestorPath = Join-Path $repoRoot "supabase/.temp/flow-mvp/keys/attestor.json"
+$dotenvNames = @()
+$dotenvPath = Join-Path $repoRoot ".env.local"
+if (Test-Path -LiteralPath $dotenvPath) {
+  foreach ($line in [System.IO.File]::ReadLines($dotenvPath)) {
+    if ($line -match '^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=') { $dotenvNames += $Matches[1] }
+  }
+}
 
 function Assert-LoopbackHttp([string]$value, [string]$label) {
   $parsed = $null
   if (-not [Uri]::TryCreate($value, [UriKind]::Absolute, [ref]$parsed) -or
       $parsed.Scheme -ne "http" -or
-      $parsed.Host -notin @("127.0.0.1", "localhost", "::1")) {
+      $parsed.Host -notin @("127.0.0.1", "localhost", "::1") -or
+      $parsed.UserInfo -or $parsed.AbsolutePath -ne "/" -or $parsed.Query -or $parsed.Fragment) {
     throw "$label must be an HTTP loopback URL."
   }
 }
@@ -24,8 +34,21 @@ if (-not (Test-Path -LiteralPath (Join-Path $repoRoot "node_modules/playwright-c
   throw "Project-local Playwright Chromium is not installed."
 }
 
-# Native stack names can repeat across branches. Pin the intended local volume by ID.
-$runtimeLines = & wsl.exe -d Ubuntu-24.04 -- env SUPABASE_TELEMETRY_DISABLED=1 SUPABASE_EXPERIMENTAL_STACK_ENABLED=1 /home/somesh/.local/bin/supabase stack status --stack $StackId --env 2>$null
+$supabaseProject = (Resolve-Path -LiteralPath (Join-Path $repoRoot $SupabaseProjectPath)).Path
+$rootPrefix = $repoRoot.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+if (-not $supabaseProject.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+  throw "The isolated Supabase project must remain inside the repository workspace."
+}
+if ($StackId -notmatch '^(?:[a-f0-9]{8}|[a-f0-9]{64})$' -or
+    $SupabaseProjectPath -notmatch '^[A-Za-z0-9._\\/-]+$' -or $SupabaseProjectPath -match '(^|[\\/])\.\.([\\/]|$)') {
+  throw "The isolated Supabase stack or project path is invalid."
+}
+$drive = $repoRoot.Substring(0,1).ToLowerInvariant()
+$linuxRoot = "/mnt/$drive/" + $repoRoot.Substring(3).Replace("\", "/")
+$relativeProject = $SupabaseProjectPath.Replace("\", "/")
+$linuxProject = "$linuxRoot/$relativeProject"
+# Native stack names can repeat across branches. Pin the intended local volume by ID and its project config.
+$runtimeLines = & wsl.exe -d Ubuntu-24.04 -- bash -lc "cd -- '$linuxProject' && env SUPABASE_TELEMETRY_DISABLED=1 SUPABASE_EXPERIMENTAL_STACK_ENABLED=1 /home/somesh/.local/bin/supabase stack status --stack '$StackId' --env" 2>$null
 if ($LASTEXITCODE -ne 0) { throw "The isolated local Supabase runtime settings could not be read." }
 
 $runtimeValues = @{}
@@ -38,22 +61,36 @@ if (-not $runtimeValues.API_URL -or -not $runtimeValues.PUBLISHABLE_KEY -or -not
 }
 Assert-LoopbackHttp $runtimeValues.API_URL "Supabase API URL"
 if ($runtimeValues.API_URL.TrimEnd('/') -ne $ExpectedApiUrl.TrimEnd('/')) { throw "Unexpected local stack endpoint." }
+Assert-LoopbackHttp $ValidatorRpcUrl "Solana validator URL"
 
 $attestorBytes = [byte[]](Get-Content -LiteralPath $attestorPath -Raw | ConvertFrom-Json)
 if ($attestorBytes.Length -ne 64) { throw "The local-only attestor key is invalid." }
 
 Push-Location $repoRoot
 try {
+  # Next.js loads .env.local automatically. Remove inherited app/runtime variables
+  # and predefine its keys as empty before setting only this disposable stack's values.
+  $runtimeKeys = @("NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_SECRET_KEY", "PROOFFLOW_ESCROW_RPC_URL", "NEXT_PUBLIC_PROOFFLOW_ESCROW_RPC_URL", "PROOFFLOW_LOCAL_ESCROW_ATTESTOR_SECRET_BASE64", "PROOFFLOW_BROWSER_SUPABASE_URL", "PROOFFLOW_BROWSER_ACCEPTANCE", "PLAYWRIGHT_BROWSERS_PATH", "NEXT_TELEMETRY_DISABLED")
+  $systemKeys = @("PATH", "PATHEXT", "SystemRoot", "WINDIR", "TEMP", "TMP", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "APPDATA", "LOCALAPPDATA", "COMSPEC", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432")
+  foreach ($entry in Get-ChildItem Env:) {
+    if ($entry.Name -notin $systemKeys -and $entry.Name -notin $runtimeKeys) {
+      Remove-Item -Path "Env:$($entry.Name)" -ErrorAction SilentlyContinue
+    }
+  }
+  foreach ($name in $dotenvNames) {
+    if ($name -notin $systemKeys) { [Environment]::SetEnvironmentVariable($name, "", "Process") }
+  }
   $env:NEXT_PUBLIC_SUPABASE_URL = $runtimeValues.API_URL
   $env:PROOFFLOW_BROWSER_SUPABASE_URL = $ExpectedApiUrl.TrimEnd('/')
   $env:NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = $runtimeValues.PUBLISHABLE_KEY
   $env:NEXT_PUBLIC_SUPABASE_ANON_KEY = $runtimeValues.PUBLISHABLE_KEY
   $env:SUPABASE_SECRET_KEY = $runtimeValues.SECRET_KEY
-  $env:PROOFFLOW_ESCROW_RPC_URL = "http://127.0.0.1:8999"
-  $env:NEXT_PUBLIC_PROOFFLOW_ESCROW_RPC_URL = "http://127.0.0.1:8999"
+  $env:PROOFFLOW_ESCROW_RPC_URL = $ValidatorRpcUrl.TrimEnd('/')
+  $env:NEXT_PUBLIC_PROOFFLOW_ESCROW_RPC_URL = $ValidatorRpcUrl.TrimEnd('/')
   $env:PROOFFLOW_LOCAL_ESCROW_ATTESTOR_SECRET_BASE64 = [Convert]::ToBase64String($attestorBytes)
   $env:PROOFFLOW_BROWSER_ACCEPTANCE = "1"
   $env:PLAYWRIGHT_BROWSERS_PATH = "0"
+  $env:NEXT_TELEMETRY_DISABLED = "1"
   if ($PlaywrightArguments.Count -eq 0) {
     npm.cmd run test:browser:local -- tests/browser/lifecycle-acceptance.spec.ts
   } else {

@@ -1,5 +1,21 @@
 # Engineering handoff
 
+## Fresh stack recovery and acceptance — 2026-12-19
+
+**Root cause:** the fresh Supabase project configured the functions inspector public port as 18083, which Supabase reserves because the range 10000–19999 is allocated to native service backends. The generated project config now uses 28083 after confirming it was available; all configured public ports were checked for the reserved range. No production config, old stack, volume, `.env.local`, validator ledger or RPC 8999 was changed.
+
+Fresh stack `ProofFlowPhase5Fresh` (`5ced1e0f`) runs through WSL Ubuntu-24.04/Podman with API `127.0.0.1:56421` and DB `127.0.0.1:56422`. API Auth health returned HTTP 200; DB `pg_isready` and Windows loopback TCP checks passed. The stack has 16 repository migrations applied. The complete pgTAP suite passes 64/64.
+
+Browser reconciliation initially failed with SQLSTATE 42883. The receipt writer called unsupported PostgreSQL `jsonb_object_length`; strict `jsonb_build_object` equality already rejects extra or missing fields. Forward-only migration `202612190002_supported_lifecycle_receipt_shape.sql` removes that call while retaining exact shape validation. The authenticated local Playwright acceptance then passed the complete seven-receipt journey (open, accept, deposit, release, propose cancellation, confirm refund, close), exact accounting, finalized signatures, rent return, replay behavior and terminal closure against the fresh Supabase stack and disposable validator RPC 8996.
+
+`npm.cmd run validate` passed typecheck, lint, 75/75 application tests and optimized build. `cargo test --locked --workspace` passed 14 unit and 3 program tests, including an on-chain mutual settlement transfer/replay/destination/closure ProgramTest; expected Anchor `unexpected_cfgs` warnings remain. `scripts/lifecycle-local.mjs` passed its local governance rejection, consent race, refund, preserved release, case isolation, closure and surplus checks. The first duplicate-signature replay probe returned its cached result; the regression now uses a fresh transaction with the stale revision and proves rejection. SQL regression coverage is 64/64. The full Playwright test is a local test-wallet adapter, not Phantom extension acceptance.
+
+Time-delayed quorum/appeal/no-quorum, inactivity escalation, governance suspension and mutual settlement remain unverified in a complete browser journey. Rust state-machine coverage passes for dispute quorum, one bounded appeal, failed-quorum unresolved holds, mutual settlement consent and conservation, partial payouts, inactivity and governance constraints. This is not production security certification.
+
+Credential status: old disposable stack remains stopped with its volume/records preserved and its runtime credentials unrotated. Fresh runtime credentials are separate and were consumed only in the isolated runner process; values were not emitted. `.env.local`, old validator ledgers, RPC 8999 and `scripts/ai/review.mjs` were preserved. External AI stayed offline.
+
+Git milestone is not yet committed or pushed. Before commit, rerun/record diff checks and a staged secret scan; then push only to verified `origin/development/proofflow-mvp` and verify remote synchronization. Continue with extended acceptance and remaining security review. Phantom, authenticated read-only production inspection, Devnet deployment and public transactions remain blocked/unapproved.
+
 ## Mutual settlement worktree handoff — 2026-12-18
 
 Recovery continuation: the ordinary WSL call again failed with `E_ACCESSDENIED`; a narrowly scoped elevated invocation succeeded. A filtered container inventory showed no fresh-stack service running. The fresh-stack start was retried with all output discarded and exited 1; ports 56421/56422 remain closed. Automatic review rejected a subsequent attempt to capture raw error output and regex-redact it. Do not attempt another output-capture workaround. A host-supported startup diagnostic must return only service names, states and a sanitized exit reason, with no container command/config, environment, credential or log content. Validator RPC 8999 is open and unchanged. The `scripts/ai/review.mjs` read-only review found only synthetic cases and no network or write operations; it remains preserved/untracked.

@@ -1,5 +1,17 @@
 # End-to-end demonstration runbook
 
+## Current Phase 5 local acceptance — 2026-12-19
+
+Fresh disposable Supabase stack `5ced1e0f` uses API `127.0.0.1:56421`, DB `127.0.0.1:56422`, and inspector port 28083. Startup root cause was the reserved inspector port 18083. API health and DB connectivity pass. All 16 migrations are applied and pgTAP passes 64/64. Do not use the old stopped stack as an active test target; its data is preserved and credentials are not rotated.
+
+The seven-receipt browser acceptance passes against the fresh stack and local validator uPC 8996. It uses the Playwright test-wallet adapter, not Phantom. The receipt writer was fixed by forward-only migration `202612190002_supported_lifecycle_receipt_shape.sql`; exact JSON object equality remains enforced. Full app validation passes (typecheck, lint, 75/75 tests, optimized build); uust passes 14 unit and 2 program tests; the lifecycle validator harness passes.
+
+Dispute quorum, one-time 14-day appeal resolution, no-quorum hold, inactivity, governance suspension and mutual-settlement positive/negative cases have Rust state-machine coverage, but time-delayed browser acceptance for those flows is still pending. Keep unresolved principal held when quorum fails and either participant will not consent. Do not imply a full browser result or production security certification.
+
+Updated: 2026-12-19 (Asia/Kolkata). The local acceptance runner defaults to the fresh stack and validator 8996 and reads fresh runtime settings only into process memory. Existing RPC 8999, old volumes/ledgers and `.env.local` remain preserved. AI stays offline. See [current handoff](HANDOFF.md) and [blockers](BLOCKERS.md).
+
+Historical checkpoint; use the current local acceptance section above for verified stack, migration and browser results.
+
 ## Phase 5 acceptance status
 
 The approved mutual settlement screen lets either recorded participant offer or replace exact Client/Freelancer lamport shares for an unresolved allocation. The counterparty must sign the matching confirmation transaction; the agreement constrains destination accounts to the original participant keys. Offers do not transfer funds. Confirmation preserves completed payouts, accounts only unresolved principal, and allows closure only after all allocations are financially resolved. Non-cooperation leaves the disputed principal held. Appeals still have the original seven-day filing window and one 14-day unanimous panel round.

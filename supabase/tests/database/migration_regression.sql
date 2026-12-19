@@ -1,11 +1,18 @@
 begin;
 
-select plan(63);
+select plan(64);
 
 select is(
   (select count(*)::integer from supabase_migrations.schema_migrations),
-  14,
-  'all fourteen repository migrations are applied to the local database'
+  16,
+  'all sixteen repository migrations are applied to the local database'
+);
+
+select ok(
+  position('jsonb_object_length' in pg_catalog.pg_get_functiondef(
+    'public.index_local_lifecycle(uuid,bigint,text,bigint,text,jsonb,bigint)'::regprocedure
+  )) = 0,
+  'receipt writer uses supported JSON shape validation'
 );
 
 select ok(

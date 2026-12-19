@@ -7,7 +7,14 @@ import { addresses, councilAddress, decodeAgreement, decodeCouncil, discriminato
 import { ESCROW_PROGRAM_ID as programId } from "../src/lib/escrow/chain.ts";
 
 if (process.env.NODE_ENV === "production") throw new Error("Local tests only.");
-const rpc = new Connection("http://127.0.0.1:8999", "confirmed");
+const rpcUrl = process.env.PROOFFLOW_LIFECYCLE_TEST_RPC_URL;
+if (!rpcUrl) throw new Error("Set PROOFFLOW_LIFECYCLE_TEST_RPC_URL to an explicit loopback validator.");
+const endpoint = new URL(rpcUrl);
+if (endpoint.protocol !== "http:" || !["localhost", "127.0.0.1", "::1"].includes(endpoint.hostname) ||
+    endpoint.username || endpoint.password || endpoint.pathname !== "/" || endpoint.search || endpoint.hash) {
+  throw new Error("Lifecycle tests require a plain HTTP loopback validator URL.");
+}
+const rpc = new Connection(endpoint.toString(), "confirmed");
 function fixture(name, create = false) {
   const file = new URL("../supabase/.temp/flow-mvp/keys/" + name + ".json", import.meta.url);
   if (create && !existsSync(file)) writeFileSync(file, JSON.stringify([...Keypair.generate().secretKey]), { flag: "wx", mode: 0o600 });

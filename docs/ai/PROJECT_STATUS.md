@@ -2,6 +2,18 @@
 
 Last updated on 2026-12-19 (Asia/Kolkata)
 
+## Current verified Phase 5 checkpoint — 2026-12-19
+
+The fresh disposable Supabase stack `ProofFlowPhase5Fresh` (`5ced1e0f`) is running on API `127.0.0.1:56421` and DB `127.0.0.1:56422`. Startup failed because the generated functions inspector public port was 18083, inside the reserved 10000–19999 range. The ignored project config now uses available port 28083; all other configured public ports were checked for that range. API health returned HTTP 200 and the DB accepted `pg_isready` and Windows loopback TCP checks. The old stack remains stopped with its volume intact; its credentials were not rotated. `.env.local` and all existing validator ledgers were preserved.
+
+All 16 repository migrations are applied to the fresh stack; the complete pgTAP suite passes 64/64. A forward-only receipt-writer fix removes unsupported `jsonb_object_length` calls while preserving strict JSON object equality. The authenticated seven-receipt browser acceptance passed against the fresh stack and the new disposable validator on uPC 8996. It verified finalization, exact release/refund accounting, vault rent return, replay behavior and closure. Existing uPC 8999 was not used or changed.
+
+`npm.cmd run validate` passes typecheck, lint, 75/75 application tests and optimized build. Rust passes 14 unit and 2 program tests. The lifecycle-local validator harness passes. Rust state-machine tests cover dispute quorum, bounded one-time appeal, failed quorum hold, mutual settlement consent/conservation, inactivity and governance constraints. A full browser journey through time-delayed quorum, appeal, inactivity, suspension and mutual settlement has not yet been run. This is not production security certification. Phantom extension, authenticated production read-only schema reconciliation, Devnet deployment and external AI remain blocked or unapproved; AI requests remain offline.
+
+The latest recovery and test evidence is in [handoff](HANDOFF.md); next steps and limitations are in [blockers](BLOCKERS.md) and [demo runbook](DEMO_RUNBOOK.md).
+
+Historical snapshot from 2026-12-18; the current checkpoint above supersedes the infrastructure, migration and browser statuses here.
+
 ## Mutual settlement implementation — 2026-12-18
 
 The approved unresolved-appeal fallback is implemented locally: either recorded participant may offer or replace a split, and only the other recorded participant can confirm it. The signed command commits to the escrow, allocation, both participant destinations and exact Client/Freelancer shares. Destination accounts remain constrained by the agreement; no admin, arbiter or AI path can settle. Offers move no funds. Confirmation transfers only that unresolved allocation's tracked principal, preserves case evidence, votes and completed payments, and permits closure only when every allocation is terminal. If a participant refuses, the principal remains held. The seven-day appeal window and 14-day unanimous appeal quorum are unchanged.
