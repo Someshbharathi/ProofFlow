@@ -14,7 +14,7 @@ Time-delayed quorum/appeal/no-quorum, inactivity escalation, governance suspensi
 
 Credential status: old disposable stack remains stopped with its volume/records preserved and its runtime credentials unrotated. Fresh runtime credentials are separate and were consumed only in the isolated runner process; values were not emitted. `.env.local`, old validator ledgers, RPC 8999 and `scripts/ai/review.mjs` were preserved. External AI stayed offline.
 
-Git milestone is not yet committed or pushed. Before commit, rerun/record diff checks and a staged secret scan; then push only to verified `origin/development/proofflow-mvp` and verify remote synchronization. Continue with extended acceptance and remaining security review. Phantom, authenticated read-only production inspection, Devnet deployment and public transactions remain blocked/unapproved.
+Commit `d639b6a04448a20aca0dde3fbfba4c4c89b3801c` (`fix(local): recover isolated lifecycle acceptance`) is pushed to verified `origin/development/proofflow-mvp`; remote ref verification matches. No force push or main merge occurred. `git diff --check` passed and staged secret-pattern scan reported zero hits. `scripts/ai/review.mjs` remains untracked and excluded. Continue with extended acceptance and remaining security review. Phantom, authenticated read-only production inspection, Devnet deployment and public transactions remain blocked/unapproved.
 
 ## Mutual settlement worktree handoff — 2026-12-18
 
