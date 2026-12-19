@@ -3,7 +3,8 @@ param(
   [string]$StackId = "5ced1e0f",
   [string]$ExpectedApiUrl = "http://127.0.0.1:56421",
   [string]$ValidatorRpcUrl = "http://127.0.0.1:8996",
-  [string]$SupabaseProjectPath = "supabase/.temp/phase5-fresh-20261219/project"
+  [string]$SupabaseProjectPath = "supabase/.temp/phase5-fresh-20261219/project",
+  [switch]$DisputeOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -92,7 +93,11 @@ try {
   $env:PLAYWRIGHT_BROWSERS_PATH = "0"
   $env:NEXT_TELEMETRY_DISABLED = "1"
   if ($PlaywrightArguments.Count -eq 0) {
-    npm.cmd run test:browser:local -- tests/browser/lifecycle-acceptance.spec.ts
+    if ($DisputeOnly) {
+      npm.cmd run test:browser:local -- tests/browser/lifecycle-dispute-acceptance.spec.ts
+    } else {
+      npm.cmd run test:browser:local -- tests/browser/lifecycle-acceptance.spec.ts tests/browser/lifecycle-dispute-acceptance.spec.ts
+    }
   } else {
     npm.cmd run test:browser:local -- @PlaywrightArguments
   }

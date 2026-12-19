@@ -2,7 +2,7 @@
 
 ## Verified current Phase 5 checkpoint — 2026-12-19
 
-Fresh local infrastructure recovery is complete: reserved inspector port corrected from 18083 to 28083; API 56421 and DB 56422 are healthy; 16 migrations and pgTAP 64/64 pass. ueceipt reconciliation is repaired with a forward-only migration. The seven-receipt browser lifecycle passes on isolated local services. Application validation passes 75/75, Rust passes 14 unit + 2 program tests, and the lifecycle harness passes.
+Fresh local infrastructure recovery is complete: reserved inspector port corrected from 18083 to 28083; API 56421 and DB 56422 are healthy; 16 migrations and pgTAP 64/64 pass. Receipt reconciliation is repaired with a forward-only migration. The seven-receipt lifecycle and dispute/response browser journeys pass on isolated local services. Application validation passes 75/75, Rust passes 14 unit + 3 program tests, and the lifecycle harness passes.
 
 Next in priority: finish end-to-end dispute/appeal/no-quorum, inactivity, governance and mutual settlement acceptance; complete the scoped security review and regressions; then continue Phantom readiness, read-only production comparison, Devnet preparation and demo/documentation work. Phantom interaction requires an accessible browser. Production access requires an authenticated read-only session. No Devnet transaction or deployment is approved. External AI remains offline and financial authority stays with participants/authorized quorum only.
 
