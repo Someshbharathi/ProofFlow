@@ -4,23 +4,13 @@
 
 Use the fresh stack `5ced1e0f` at API 56421 and DB 56422 with functions inspector 28083. Its generated config was corrected from reserved port 18083 to available 28083; the repeatable project-scoped correction is below. All 16 migrations and pgTAP 64/64 pass. Do not use or alter the old stopped stack.
 
-For current program browser acceptance, use disposable ledger RPC 27997 and pass `-ValidatorRpcUrl http://127.0.0.1:27997` to `scripts/run-local-browser-acceptance.ps1`. The existing RPC 8999 ledger is preserved but has an older deployed program. The current ledger path and launch details are recorded in [HANDOFF.md](HANDOFF.md). Tests use Playwright synthetic-wallet adapters, not Phantom.
+For current program browser acceptance, use disposable ledger RPC 27997 and pass `-ValidatorRpcUrl http://127.0.0.1:27997` to `scripts/run-local-browser-acceptance.ps1`. Run all six browser tests with `-AllBrowserAcceptance`. The existing RPC 8999 ledger is preserved but has an older deployed program. The current ledger path and launch details are recorded in [HANDOFF.md](HANDOFF.md). Tests use Playwright synthetic-wallet adapters, not Phantom.
 
-Verified browser scenarios: authenticated signature recovery after restart; client/freelancer project, funding and submission; deterministic offline checklist clearly marked advisory; separate Client milestone approval; finalized payment and receipt accounting; mutual cancellation, refund and exact-rent vault closure; dispute/response with principal held, participant refund denial and replay denial; responsive checks at 320/390/768 px. Delayed appeal/quorum, no-quorum, inactivity and governance browser acceptance remain open; controlled-clock ProgramTest fixtures cover contract transitions without changing production deadlines. Failed quorum plus participant refusal keeps principal held.
-
-The fresh stack runtime settings are loaded only into the isolated runner process. The previous stopped stack's credentials were not rotated. Keep AI offline, do not enter personal wallet material, and do not use a public cluster or real funds. No production security certification is implied.
-
-## Final local acceptance - 2026-12-19
-
-Use the fresh stack `5ced1e0f` at API 56421 and DB 56422 with functions inspector 28083. Its generated config was corrected from reserved port 18083 to available 28083; the repeatable project-scoped correction is below. All 16 migrations and pgTAP 64/64 pass. Do not use or alter the old stopped stack.
-
-For current program browser acceptance, use disposable ledger RPC 27997 and pass `-ValidatorRpcUrl http://127.0.0.1:27997` to `scripts/run-local-browser-acceptance.ps1`. The existing RPC 8999 ledger is preserved but has an older deployed program. The current ledger path and launch details are recorded in [HANDOFF.md](HANDOFF.md). Tests use Playwright synthetic-wallet adapters, not Phantom.
-
-Verified browser scenarios: authenticated signature recovery after restart; client/freelancer project, funding and submission; deterministic offline checklist clearly marked advisory; separate Client milestone approval; finalized payment and receipt accounting; mutual cancellation, refund and exact-rent vault closure; dispute/response with principal held, participant refund denial and replay denial; responsive checks at 320/390/768 px. Delayed appeal/quorum, no-quorum, inactivity and governance browser acceptance remain open; controlled-clock ProgramTest fixtures cover contract transitions without changing production deadlines. Failed quorum plus participant refusal keeps principal held.
+All six browser tests pass: authenticated signature recovery after restart; client/freelancer project, funding and submission; deterministic offline checklist clearly marked advisory; separate Client milestone approval; finalized payment and receipt accounting; mutual cancellation, refund and exact-rent vault closure; dispute/response with principal held, participant refund denial and replay denial; responsive checks at 320/390/768 px. Delayed appeal/quorum, no-quorum, inactivity and governance browser acceptance remain open; controlled-clock ProgramTest fixtures cover contract transitions without changing production deadlines. Failed quorum plus participant refusal keeps principal held.
 
 The fresh stack runtime settings are loaded only into the isolated runner process. The previous stopped stack's credentials were not rotated. Keep AI offline, do not enter personal wallet material, and do not use a public cluster or real funds. No production security certification is implied.
 
-## Current Phase 5 local acceptance — 2026-12-19
+## Historical Phase 5 checkpoint — 2026-12-19
 
 Fresh disposable Supabase stack `5ced1e0f` uses API `127.0.0.1:56421`, DB `127.0.0.1:56422`, and inspector port 28083. Startup root cause was the reserved inspector port 18083. API health and DB connectivity pass. All 16 migrations are applied and pgTAP passes 64/64. Do not use the old stopped stack as an active test target; its data is preserved and credentials are not rotated.
 
@@ -28,7 +18,7 @@ The seven-receipt lifecycle and dispute/response browser acceptances pass agains
 
 Dispute quorum, one-time 14-day appeal resolution, no-quorum hold, inactivity, governance suspension and mutual-settlement positive/negative cases have Rust state-machine coverage, but time-delayed browser acceptance for those flows is still pending. Keep unresolved principal held when quorum fails and either participant will not consent. Do not imply a full browser result or production security certification.
 
-Updated: 2026-12-19 (Asia/Kolkata). The local acceptance runner defaults to fresh stack `5ced1e0f` and validator RPC 8999; runtime settings are read only into process memory. The old Supabase volume and validator ledgers are preserved, and the old stack credentials were not rotated. AI stays offline. See [current handoff](HANDOFF.md) and [blockers](BLOCKERS.md).
+Historical runner note: the script parameter default remains RPC 8999 for the preserved legacy ledger. Current-code acceptance must explicitly use loopback RPC 27997 as shown above. Runtime settings are process-scoped; old Supabase data and credentials remain preserved and unrotated. AI stays offline. See [current handoff](HANDOFF.md) and [blockers](BLOCKERS.md).
 
 ### Recreate the isolated Supabase project configuration
 
@@ -46,7 +36,7 @@ Confirm 28083 is free, inspect every configured public port to ensure none is in
 
 Historical checkpoint; use the current local acceptance section above for verified stack, migration and browser results.
 
-## Phase 5 acceptance status
+## Historical appeal and settlement status (superseded above)
 
 The approved mutual settlement screen lets either recorded participant offer or replace exact Client/Freelancer lamport shares for an unresolved allocation. The counterparty must sign the matching confirmation transaction; the agreement constrains destination accounts to the original participant keys. Offers do not transfer funds. Confirmation preserves completed payouts, accounts only unresolved principal, and allows closure only after all allocations are financially resolved. Non-cooperation leaves the disputed principal held. Appeals still have the original seven-day filing window and one 14-day unanimous panel round.
 
@@ -133,11 +123,11 @@ Never use production user records, production migration credentials, a productio
 
 ### Setup and repeat
 
-1. In Ubuntu-24.04 WSL, identify the original native stack by ID prefix `c750752f`. If stopped, use `SUPABASE_EXPERIMENTAL_STACK_ENABLED=1 supabase stack restart --stack c750752f`. Starting by name on another branch can select a different volume. Check API port 56321 and DB port 56322 on 127.0.0.1. Keep the runtime environment private.
-2. If stopped, resume the existing ledger in WSL with `solana-test-validator --ledger ~/.cache/proofflow/validator-ext4-20261214 --bind-address 127.0.0.1 --rpc-port 8899 --faucet-port 9900`. Never reset the ledger. Keep WSL NAT isolated. RPC, WebSocket and faucet sockets still bind wildcard addresses inside WSL. Do not forward these ports. Use only loopback RPC. Require a finalized synthetic airdrop before relying on transaction processing.
-3. For Phase 4 acceptance, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-local-browser-acceptance.ps1` in a child process. It defaults to the lifecycle acceptance spec, reads pinned stack settings into memory with CLI telemetry disabled, checks the loopback endpoint, and starts Next on port 3111. Preserve `.env.local`. Browser network requests outside loopback are blocked, including Devnet.
-4. The full test creates unique synthetic accounts, verifies wallet ownership, creates the sample project and assignment, initializes and funds an escrow on the loopback validator, submits the sample deliverable, runs the deterministic checklist, records Client review, releases the approved milestone, and checks finalized database transaction rows and accounting.
-5. Present deterministic evaluation as local text matching, not an AI model. Present the wallet as a test adapter, not Phantom. Present signatures as local-validator evidence, not Devnet or Mainnet transactions.
+1. Resume only fresh Supabase stack ID `5ced1e0f` from the generated project copy at `supabase/.temp/phase5-fresh-20261219/project`. Confirm loopback API 56421, DB 56422 and inspector 28083. If the copy must be regenerated, apply the port correction instructions above before startup. Do not restart the old stopped stack (`c750752f`) or print runtime settings.
+2. For current-code browser acceptance, resume ledger `~/.cache/proofflow/phase5-acceptance-20261219-03` on RPC 27997. It is separate from the preserved older RPC 8999 ledger. Do not reset either ledger. Keep RPC, WebSocket and faucet bound to loopback inside WSL; never forward them.
+3. Run the complete browser suite from PowerShell with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-local-browser-acceptance.ps1 -AllBrowserAcceptance -ValidatorRpcUrl http://127.0.0.1:27997`. The runner reads the pinned fresh-stack settings into its child process with telemetry disabled, checks loopback endpoints, and starts Next on port 3111. Preserve production-targeted `.env.local`. Browser requests outside loopback are blocked.
+4. Each run creates unique synthetic accounts, verifies wallet ownership, creates the sample project and assignment, initializes and funds escrow on the loopback validator, submits the sample deliverable, runs the deterministic checklist, records separate Client approval, releases an approved milestone and checks finalized receipt accounting.
+5. Present deterministic evaluation as offline text matching, not an AI model. Present the wallet as a Playwright test adapter, not Phantom. Present signatures as local-validator evidence, not Devnet or Mainnet transactions.
 
 ### Reset and recovery
 

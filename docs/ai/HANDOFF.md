@@ -10,6 +10,8 @@ Regression evidence: `npm.cmd run validate` passed typecheck, ESLint, 75/75 test
 
 Commit `66075aec1f14091e764201797d445260d79f4f28` (`test(escrow): complete local financial acceptance`) was pushed normally to verified `origin/development/proofflow-mvp`; `git ls-remote` matched the pushed hash. No force push or main merge occurred. The unrelated `scripts/ai/review.mjs` remains untracked and excluded.
 
+The reproducible runner now supports `-AllBrowserAcceptance`; the combined run passed 6/6 tests in 8.7 minutes against the isolated stack and RPC 27997. The new [hackathon guide](HACKATHON_GUIDE.md) covers feature inventory, architecture/security explanation, setup and deployment gates, three- and five-minute scripts, judge Q&A, limitations and roadmap. README now points to the guide and reflects the current verified test baseline.
+
 Security/operations: no production or public-chain mutation, deployment, personal wallet, or external AI request was used. AI remains offline and `scripts/ai/review.mjs` remains untracked and preserved. Phantom needs an accessible browser and renewed Computer Use permission immediately before interaction; production reconciliation needs authenticated read-only access. Bilateral settlement remains unavailable if a participant refuses. A failed local validator upgrade attempt earlier in this session printed a temporary CLI buffer recovery phrase in tool output; it was not reused, the associated local intermediate account was not closed, and no project/runtime/production credential or real fund was involved. The 8999 ledger was not changed by that attempt.
 
 ## Fresh stack recovery and acceptance — 2026-12-19

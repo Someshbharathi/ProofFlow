@@ -4,7 +4,8 @@ param(
   [string]$ExpectedApiUrl = "http://127.0.0.1:56421",
   [string]$ValidatorRpcUrl = "http://127.0.0.1:8999",
   [string]$SupabaseProjectPath = "supabase/.temp/phase5-fresh-20261219/project",
-  [switch]$DisputeOnly
+  [switch]$DisputeOnly,
+  [switch]$AllBrowserAcceptance
 )
 
 $ErrorActionPreference = "Stop"
@@ -92,7 +93,9 @@ try {
   $env:PROOFFLOW_BROWSER_ACCEPTANCE = "1"
   $env:PLAYWRIGHT_BROWSERS_PATH = "0"
   $env:NEXT_TELEMETRY_DISABLED = "1"
-  if ($PlaywrightArguments.Count -eq 0) {
+  if ($AllBrowserAcceptance) {
+    npm.cmd run test:browser:local -- tests/browser/00-local-escrow-recovery.spec.ts tests/browser/escrow-acceptance.spec.ts tests/browser/lifecycle-acceptance.spec.ts tests/browser/lifecycle-dispute-acceptance.spec.ts tests/browser/01-finalized-escrow-ui.spec.ts
+  } elseif ($PlaywrightArguments.Count -eq 0) {
     if ($DisputeOnly) {
       npm.cmd run test:browser:local -- tests/browser/lifecycle-dispute-acceptance.spec.ts
     } else {

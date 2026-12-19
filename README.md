@@ -4,11 +4,13 @@ ProofFlow is a local-first milestone workflow and escrow MVP for Solana. It incl
 
 ## Verified status
 
-- The seven-receipt local browser journey passed on synthetic users and a disposable Solana validator. It covered agreement open/accept, deposit, approved milestone release, mutual cancellation, Client refund, exact rent return, replay rejection and receipt reconciliation.
-- The pinned disposable local stack has all 13 SQL migrations applied; pgTAP passes 59/59. Application tests pass 65/65, Rust passes 10 unit and 2 program tests, and typecheck, lint and optimized build pass.
-- Dispute, 2-of-3 arbitration, inactivity escalation and signer governance exist in the isolated Anchor program. Appeal filing remains within seven days and is limited to one round; resolution requires unanimous three-arbiter quorum within 14 days. Failed quorum records `UNRESOLVED` without moving funds, so principal remains held pending a separate financial policy. Extended browser acceptance is still pending. This is not a production escrow and is not production security certification.
-- Real Phantom extension use and Devnet deployment are not verified. Phantom cannot connect to a custom local validator; local escrow acceptance uses the Playwright adapter. No public transaction or deployment was performed.
-- The offline deterministic checklist is advisory and is not an AI model. External AI requests remain disabled pending independent label review, private credentials and approval. AI cannot authorize financial actions.
+- The fresh disposable Supabase stack (`5ced1e0f`) is healthy on loopback API 56421, DB 56422 and functions inspector 28083. Its 16 repository migrations are applied and pgTAP passes 64/64. The stopped old stack and its data remain preserved; its credentials were not rotated.
+- `npm.cmd run validate` passes typecheck, ESLint, 75/75 application tests and optimized build. Rust passes 14 unit and 5 program tests; Anchor integration passes 29/29; the lifecycle harness passes.
+- Six browser tests pass across recovery, funded milestone approval/payment, finalized reconciliation, cancellation/refund, exact-rent closure, dispute response, replay protection and responsive layouts. They use synthetic users, Playwright test-wallet adapters and current program code on disposable loopback validator RPC 27997. This is not Phantom extension acceptance.
+- Delayed appeal/quorum, no-quorum, inactivity and governance-recovery browser scenarios remain unverified. Controlled-clock ProgramTest fixtures cover those transitions; a separate-ledger validator `--warp-slot` restart was not RPC-ready after four minutes and was stopped with its ledger preserved. No deadline bypass was added. This is not production security certification.
+- Mutual settlement requires both recorded participants to sign the exact allocation and participant destinations. If either refuses, unresolved principal remains held. No administrator or AI transfer authority exists.
+- External AI remains offline. The deterministic checklist is advisory and cannot approve work or authorize payment. Public Devnet deployment, public transactions and production database mutations were not performed.
+- Real Phantom extension behavior and authenticated read-only production schema reconciliation remain pending. The production-targeted `.env.local` is preserved; do not start local acceptance from it. Use the isolated runner and instructions in [DEMO_RUNBOOK.md](docs/ai/DEMO_RUNBOOK.md).
 
 The current user-facing demo is local-only. Illustrative dashboard balances and earnings are not chain accounting; only finalized, verified receipts count as escrow settlement.
 
@@ -30,10 +32,10 @@ Use Node.js 20.9 or newer and npm.
 npm install
 ```
 
-To enable authentication, add the Supabase project URL and publishable key to `.env.local` in the project root. The legacy anon key variable is also supported. These are public client configuration values; never put a Supabase secret or service-role key in this app. Without them, the login and signup pages remain available but disable auth actions. Configure Supabase Auth and install the profile migration as described below.
+To enable authentication for standalone development, use a dedicated disposable Supabase project and its public URL/publishable key. Keep any server-only secret outside client bundles and browser code. The shared repository `.env.local` is production-targeted: preserve it and do not use it for local acceptance. For the verified local environment, use the isolated runner in [DEMO_RUNBOOK.md](docs/ai/DEMO_RUNBOOK.md); it injects the fresh disposable runtime settings into its child process.
 
 ```bash
-npm run dev
+npm run dev  # only with an explicitly configured disposable development environment
 ```
 
 Open [http://localhost:3000](http://localhost:3000). The role dashboards are at `/client/dashboard`, `/freelancer/dashboard`, and `/admin/dashboard`. The original `/dashboard` preview is also retained.
@@ -53,13 +55,13 @@ The client, freelancer, and admin overview routes use the same `DashboardLayout`
 
 ## Supabase setup
 
-This section is for a disposable local stack only. The verified local stack already has all 13 repository migrations applied; do not replay them there. Do not apply these files or create migration history on a production/linked project. Production schema and migration history remain unverified and require authenticated read-only reconciliation before any proposed write. For the verified setup, use the pinned stack instructions in [DEMO_RUNBOOK.md](docs/ai/DEMO_RUNBOOK.md).
+This section is for a disposable local stack only. The verified local stack already has all 16 repository migrations applied; pgTAP passes 64/64. Do not replay them there. Do not apply these files or create migration history on a production/linked project. Production schema and migration history remain unverified and require authenticated read-only reconciliation before any proposed write. For the verified setup, use the pinned stack instructions in [DEMO_RUNBOOK.md](docs/ai/DEMO_RUNBOOK.md).
 
 1. Resume the pinned disposable local stack using [DEMO_RUNBOOK.md](docs/ai/DEMO_RUNBOOK.md). Verify loopback API/DB endpoints before starting the app.
-2. The existing local database already has all 13 ordered migrations through `202612180001`; there are no pending local migrations. Do not replay them.
+2. The existing fresh local database already has all 16 ordered migrations through `202612190002`; there are no pending local migrations. Do not replay them.
 3. Do not link a production project or apply any repository migration to production. Production schema and history reconciliation are pending authenticated read-only access and separate approval.
 4. Optional external Google OAuth/provider settings are not part of the verified demo. Keep service-role and Supabase secret keys server-side and out of source, browser bundles, logs and chat.
-5. Preserve `.env.local`; it targets production and must not be used for local acceptance. Do not start the app against that file. Local authenticated browser acceptance is paused until disposable Supabase runtime credential rotation is completed through a supported path. Keep test credentials process-only.
+5. Preserve `.env.local`; it targets production and must not be used for local acceptance. Do not start the app against that file. The isolated browser runner reads fresh disposable runtime settings into its child process only. The previous stopped stack's credentials remain unrotated in its preserved data.
 Public signup supports Client and Freelancer only. The profile trigger ignores any other requested role; Admin promotion is an operator-only action in Supabase SQL after verifying the user's auth ID, for example: `update public.profiles set role = 'admin', role_confirmed = true where id = '<verified-auth-user-uuid>';`. Never expose that operation through a public client endpoint. Authenticated users can read only their own profile and update only their own full name/avatar fields. Dashboard role layouts verify the Supabase user and profile on the server; middleware refreshes SSR cookies. OAuth callback role values are allow-listed to Client/Freelancer, and existing confirmed roles are preserved.
 
 Google OAuth and live account/session tests require the external Supabase and Google provider setup above. This repository does not contain credentials and does not claim those provider settings are configured.
@@ -95,4 +97,4 @@ npm run validate
 npm run build
 ```
 
-The Anchor workspace contains a local v2 lifecycle program and a legacy escrow path. The completed Phase 4 browser harness connects synthetic Supabase users and the local test wallet adapter to the v2 local validator flow for agreement open/accept, funding, approved release, mutual cancellation/refund, finalized receipt indexing, and close. Dispute, arbitration, inactivity, governance and appeal behavior have contract tests; extended browser acceptance remains pending. If appeal quorum fails, principal remains held until a separate policy is approved and implemented. The app deliberately fails closed outside its configured local lifecycle endpoint. The separate dashboard balance display remains read-only Devnet data and is not evidence of escrow settlement. Real Phantom and Devnet deployment have not been verified.
+The Anchor workspace contains a local v2 lifecycle program and a legacy escrow path. The local browser harness connects synthetic Supabase users and a Playwright test-wallet adapter to a disposable validator for agreement open/accept, funding, approved release, cancellation/refund, dispute response, finalized reconciliation and close. Appeal, failed-quorum, inactivity and governance recovery have controlled-clock contract tests but remain open for browser acceptance. If appeal quorum fails and either participant refuses mutual settlement, principal remains held. The app deliberately fails closed outside its configured local lifecycle endpoint. Dashboard balance display remains read-only Devnet data and is not evidence of escrow settlement. Real Phantom and Devnet deployment have not been verified.

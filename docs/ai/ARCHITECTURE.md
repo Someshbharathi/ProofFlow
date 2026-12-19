@@ -1,6 +1,12 @@
 # ProofFlow architecture
 
-Updated: 2026-12-18
+## Phase 5 local acceptance - 2026-12-19
+
+The current local design includes an unresolved-appeal bilateral settlement path. After one bounded appeal round, failed quorum marks principal `UNRESOLVED` without transfer. A recorded participant may offer or revise a split; the counterparty must sign the exact escrow, allocation, participant destinations and amounts. No administrator, arbiter or AI can unilaterally settle. Non-cooperation leaves funds held. The seven-day appeal window and unanimous three-arbiter resolution rule remain enforced.
+
+Verified local stack: 16 migrations, pgTAP 64/64, application 75/75, Rust 14 unit + 5 program tests, Anchor 29/29 and six browser acceptance tests. Time-delayed browser scenarios remain open; Rust ProgramTest uses controlled Clock fixtures. Local acceptance is not a production security certification.
+
+Updated: 2026-12-19
 
 ## Verified local application path
 
@@ -31,7 +37,7 @@ flowchart LR
 3. The Client, Freelancer or eligible arbiter signs with the connected wallet. The program independently checks the signer, account addresses, active lifecycle phase, amount, deadline, revision, epoch, short expiry, quorum, rent reserve and transfer destination.
 4. Only finalized RPC transaction data and matching post-state are reconciled into `lifecycle_receipts`. Retries index the same signature; stale revisions and duplicates fail closed.
 
-The current integrated acceptance path is strictly local and uses a Playwright test wallet adapter. It is not a Phantom extension or Devnet escrow deployment. Appeal review is bounded to one 14-day unanimous panel round after the seven-day filing window. If unanimous quorum fails, the allocation becomes `UNRESOLVED` and principal stays locked until a separately approved recovery policy is implemented; no automatic payout or administrator override exists. See [Phase 5 audit](PHASE5_SECURITY_AUDIT.md).
+The current integrated acceptance path is strictly local and uses a Playwright test-wallet adapter. It is not a Phantom extension or Devnet escrow deployment. Appeal review is bounded to one 14-day unanimous panel round after the seven-day filing window. If unanimous quorum fails, the allocation becomes `UNRESOLVED` with principal held. The approved fallback requires both participants to sign the same exact participant-only settlement; if either declines, funds remain held and closure stays unavailable. There is no automatic payout or administrator override. See [Phase 5 audit](PHASE5_SECURITY_AUDIT.md).
 
 ## Data and financial invariants
 
