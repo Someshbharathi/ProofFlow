@@ -2,7 +2,7 @@
 
 ## 2026-12-21 — dashboard accounting and local acceptance
 
-**Branch/ref:** `development/proofflow-mvp`, base `9e9b956`; changes below are local and not yet committed or pushed. Preserve untracked `scripts/ai/review.mjs` and do not stage it.
+**Branch/ref:** `development/proofflow-mvp`, local commit `c8e6d2a211d912403787d953ef724223f8f3234b` from `9e9b956`. The commit is local and awaiting push. `origin` is configured to the intended ProofFlow GitHub repository, but `git ls-remote origin refs/heads/development/proofflow-mvp refs/heads/main` failed because the host could not connect to GitHub on port 443; the remote ref could not be verified, so no push was attempted. Preserve untracked `scripts/ai/review.mjs` and do not stage it.
 
 **Implemented:** Client/Freelancer dashboard totals and recent transaction screens now use finalized lifecycle receipts plus finalized legacy transactions, under the existing participant RLS. Lifecycle revisions are deduplicated by latest project state, legacy rows are excluded for projects with lifecycle receipts, amounts use integer lamports, and history is paginated with a safe bound. Removed illustrative dashboard financial values/mock transaction rows and redirected `/dashboard` to role dashboards. Admin overview now shows authenticated confirmed-admin project counts. Added finance regression coverage. Fixed browser-runner parsing of the Supabase CLI update notice and moved the responsive finalized-receipt spec after lifecycle fixtures to avoid stale DB/validator pairs.
 
