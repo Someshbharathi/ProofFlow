@@ -1,5 +1,11 @@
 # Escrow lifecycle design (proposal)
 
+## Current implementation correction — 2026-12-21
+
+The proposal text below is historical design context. It no longer describes the entire current program: the isolated local Anchor program implements agreement acceptance, deposits, milestone release, cancellation/refund, disputes, inactivity escalation, arbitration, one appeal, failed-quorum hold, mutual participant settlement, signer governance and terminal vault closure. Current local browser acceptance verifies the standard milestone payment, cancellation/refund/closure and dispute-response paths; controlled-clock ProgramTest fixtures cover delayed arbitration, appeal, failed quorum, inactivity and governance constraints. The full browser suite passes 6/6, but those timed paths are not browser-accepted.
+
+Financial constraints remain: only recorded participant signatures and configured quorum paths can authorize transfers; failed quorum and participant non-cooperation leave principal held; only finalized chain evidence with matching state reconciles; rent return is limited to the recorded reserve; administrators and AI cannot transfer or resolve funds. The current frontend dashboard reports finalized, participant-visible receipt-backed totals. See the current [status](PROJECT_STATUS.md), [architecture](ARCHITECTURE.md) and [demo runbook](DEMO_RUNBOOK.md) for implemented behavior and test boundaries.
+
 The [Phase 3 implementation specification](PHASE3_LIFECYCLE_SPEC.md) is the current proposal. The earlier state sketches below are background. No new financial instructions have been authorized.
 
 This is a design proposal, not implemented behavior. Existing Anchor code supports initialization, Client deposits, and milestone releases requiring both the recorded Client signature and a backend attestation. It has no cancellation, refund, dispute, or close instruction. Do not move funds under this proposal until the supervisor approves an authority model and the program has been implemented and adversarially tested.

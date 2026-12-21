@@ -1,6 +1,15 @@
 ﻿# Blockers
 
-## Phase 6 outstanding gates — 2026-12-19
+## Current Phase 6 gates — 2026-12-21
+
+- **Local MVP validation:** clear for the documented synthetic demo. Current-code browser acceptance passes 6/6 on loopback RPC 28011; `npm.cmd run validate` passes 80/80 application tests; Rust passes 14 unit plus 5 program tests; Anchor passes 29/29; the local lifecycle harness passes. This is not Phantom or public-chain evidence.
+- **Timed financial browser paths:** still open. ProgramTest controls the clock and covers arbitration, appeal, failed quorum, inactivity and governance restrictions. Browser acceptance does not cover those deadlines or recovery paths. No production timeout or authority change is proposed.
+- **Supabase evidence:** stack `5ced1e0f` is active on API 56421, DB 56422, inspector 28083. All 16 migrations and pgTAP 64/64 were verified on 2026-12-19 and not rerun in this checkpoint. Keep the old stopped stack/data and all pre-existing validator ledgers preserved. The stalled 27997 ledger was not reset; acceptance used a separate new ledger on 28011.
+- **External integrations:** real Phantom interaction still needs an accessible browser and supervisor-provided access to a disposable wallet environment. Production schema/history comparison still needs an authenticated read-only Dashboard SQL Editor session or approved read-only connector. Devnet deployment/public transactions need separate operation-specific approval and an isolated program identity/database. AI remains offline pending independent label review and secure key injection; the approved cumulative budget remains ₹10 with an ₹8 notification threshold.
+- **Credential incident:** the old temporary validator phrase remains compromised and must not be reused or disclosed. Prior public loader scans found no active Buffer accounts, but attribution is unresolved without the public account address from the original sanitized output. No account or ledger was closed or deleted.
+- **Dependency review:** `npm.cmd audit --offline` completed with 0 reported vulnerabilities from locally cached audit metadata. The online `npm.cmd audit` request to registry.npmjs.org failed, so advisory freshness could not be verified. No independent security certification is claimed.
+
+## Earlier outstanding gates — 2026-12-19
 
 - **Validator incident attribution:** public loader scans of RPC 8999 and 27997 found zero active Buffer accounts, so no live buffer account was observed. The exact exposed key/account cannot be matched without the public account address from the sanitized original output. Do not retrieve or reuse the phrase. Preserve both ledgers; no closure/deletion occurred. If attribution matters, supervisor supplies the public address only.
 - **Timed browser lifecycle:** supported ProgramTest clock fixtures cover the underlying arbitration, appeal, failed quorum, mutual settlement, inactivity and governance paths. Browser acceptance is pending. The earlier isolated `--warp-slot` startup remained unavailable after four minutes, so do not retry without new evidence or weaken production deadlines.
@@ -9,7 +18,7 @@
 - **Production schema:** all 16 local migrations are inventoried; production read-only comparison waits on an authenticated Dashboard SQL Editor session shared read-only with this workspace or an approved read-only connector. Supervisor must not send credentials in chat. No production query or mutation occurred.
 - **Dashboard host availability:** current access attempt failed with Windows Computer Use `native pipe is unavailable` on two reads; browser inventory says `The browser access host is unavailable`. Make the authenticated SQL Editor accessible to the browser host or attach the approved read-only connector. Exact SELECT-only inventory and NO-GO migration plan are in `supabase/preflight/phase6_production_read_only_inventory.sql` and `docs/ai/PRODUCTION_MIGRATION_PLAN.md`.
 
-## Final local acceptance status - 2026-12-19
+## Historical final local acceptance status - 2026-12-19 (superseded above)
 
 - The fresh isolated stack is healthy: API 56421, DB 56422, functions inspector 28083; migration history is 16/16 and pgTAP is 64/64. Port 18083 failed because it falls in the reserved native-service range; the disposable generated config now uses 28083. The old stack and its volume remain stopped and preserved, with old credentials unrotated.
 - Six Playwright tests across five specs pass against current code and loopback validator 27997. Coverage includes signature recovery, explicit Client approval and finalized payment, seven-receipt refund/closure, dispute response, replay and responsive layouts. RPC 8999 remains untouched and runs an older deployed program; see the runbook for the fresh ledger setup.

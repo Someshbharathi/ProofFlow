@@ -1,6 +1,15 @@
 # Roadmap
 
-## Phase 6 current checkpoint — 2026-12-19
+## Current verified checkpoint — 2026-12-21
+
+- Client and Freelancer dashboard totals and transaction history now come from finalized, participant-visible lifecycle receipts and finalized legacy transaction records; mock financial rows/values were removed. Admin project counts require a confirmed admin profile and do not expose participant-private payouts.
+- Validation passes: TypeScript, ESLint, application tests 80/80 and optimized build; Rust workspace 19/19 (14 unit, 5 program); Anchor 29/29; lifecycle-local harness; and browser acceptance 6/6. Browser tests use synthetic accounts and a Playwright adapter, not Phantom.
+- The fresh disposable Supabase stack is active at 56421/56422/28083; 16 migrations and pgTAP 64/64 remain latest verified from 2026-12-19. The current program was built and loaded into a new upgradeable local validator on RPC 28011; no existing ledger was reset. A new fixture startup must include upgradeable program data and council setup before lifecycle browser tests.
+- Remaining critical path: add browser-level coverage for deadline-controlled arbitration, appeal, failed quorum, inactivity and governance recovery; keep any non-cooperation funds held. Complete independent security/dependency review, secure AI pilot prerequisites, real Phantom acceptance, authenticated production read-only reconciliation, and Devnet release preparation. Do not change financial authority or production deadlines to bypass these gates.
+
+Historical checkpoints below are retained as records and do not supersede these results.
+
+## Historical Phase 6 checkpoint — 2026-12-19
 
 - Temporary validator phrase is treated as compromised. Public loader inventory found zero active Buffer accounts on RPC 8999 and 27997; precise incident-account attribution is still open pending its public address. Ledgers/evidence remain preserved; no close or deletion was attempted.
 - ProgramTest's fixture slot warp plus `Clock` sysvar control is the supported local method for deadline transitions. Existing tests cover arbitration, appeal, no-quorum hold, mutual settlement, inactivity and governance. Browser acceptance for those timed scenarios remains technically unverified; the prior `--warp-slot` RPC failure was not repeated.
@@ -13,7 +22,7 @@
 
 The authenticated SQL Editor was not exposed to an accessible session: the native Computer Use helper failed twice and the browser host reported unavailable. No production query ran. The historical PRE1–PRE9 snapshot remains partial and is not treated as a migration-by-migration result. A SELECT-only inventory pack and an evidence-labelled 16-migration plan now record the prior snapshot, risks, backup gates, recovery steps, and **NO-GO** recommendation. Resume the actual reconciliation when the authenticated read-only session or connector is reachable.
 
-## Final local acceptance checkpoint - 2026-12-19
+## Historical final local acceptance checkpoint - 2026-12-19 (superseded above)
 
 Verified: isolated Supabase ports 56421/56422/28083; 16 migrations; pgTAP 64/64; application validation 75/75; Rust 14 unit + 5 program; Anchor 29/29; lifecycle harness; six Playwright tests across recovery, finalized payment, cancellation/refund/closure, dispute response and responsive layouts. Current-code browser tests use a new disposable validator ledger on loopback RPC 27997; RPC 8999 and its ledger remain unchanged. The old Supabase stack volume and records remain preserved and its credentials are not rotated.
 

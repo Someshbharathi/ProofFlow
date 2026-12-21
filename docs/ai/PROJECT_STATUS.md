@@ -1,6 +1,16 @@
 # Project status
 
-## Phase 6 readiness checkpoint — 2026-12-19
+## Current Phase 6 dashboard and acceptance checkpoint — 2026-12-21
+
+Client and Freelancer dashboards now derive SOL totals and recent transactions from participant-visible finalized lifecycle receipts and finalized legacy escrow transactions. Amounts use integer lamports, each lifecycle project is counted from its latest receipt, and legacy projects are excluded when lifecycle receipts exist to prevent double counting. Admin overview counts confirmed-admin-visible project records; it does not expose participant-private financial records or transfer controls. Illustrative financial amounts and mock dashboard transaction rows were removed. `/dashboard` now routes signed-in users to the role dashboard. Empty/error/loading handling remains explicit. New dashboard finance tests cover exact formatting, settlement splits, legacy rows and accounting rejection.
+
+Current validation: `npm.cmd run validate` passes TypeScript, ESLint, 80/80 application tests and optimized build. Locked Rust workspace tests pass 14 unit and 5 program tests; Anchor integration passes 29/29; `scripts/lifecycle-local.mjs` passes on a disposable loopback validator. The full browser acceptance run passes 6/6 across recovery, wallet origin checks, finalized milestone payment, refund/closure, dispute response and responsive receipt presentation. The Playwright test-wallet adapter is not Phantom. Browser suite order was corrected so the responsive receipt test runs after it creates the required closed receipt.
+
+The isolated Supabase stack is active at API 56421, DB 56422 and inspector 28083. Its 16 migrations and pgTAP 64/64 were last verified 2026-12-19; no database changes were made during this checkpoint. Current browser acceptance used a new upgradeable program fixture on loopback RPC 28011 with its own preserved ledger. The previously used 27997 ledger was observed stalled; it was preserved. No production database, public cluster, real funds or external AI were used. Timed arbitration/appeal/no-quorum and governance recovery have ProgramTest evidence but still lack browser acceptance. Phantom, production reconciliation and Devnet remain gated.
+
+The project is in local MVP integration and reliability work. A reproducible local synthetic demonstration is ready when the documented disposable services are available; public deployment and public hackathon operations are not ready. This checkpoint supersedes earlier infrastructure and test statements below where they conflict.
+
+## Historical Phase 6 readiness checkpoint — 2026-12-19 (superseded by the 2026-12-21 checkpoint above)
 
 Read-only upgradeable-loader scans of loopback RPC 8999 and 27997 found no active Buffer accounts. This does not conclusively identify the account created by the earlier exposed temporary validator phrase. No phrase was reused, no account or ledger was closed/deleted, and all existing evidence remains preserved. The remaining attribution step needs only the public account address from the original sanitized output; never retrieve or share the phrase.
 
@@ -10,7 +20,7 @@ AI remains offline and cumulative API spend is unchanged. Current official docs 
 
 Devnet and Phantom are preparation-only. Local program identity is not isolated for Devnet; the release manifest, separate authority/payer/attestor, exact current SOL estimate, isolated database and accessible browser are required before any separately approved public operation. Production read-only comparison was attempted but blocked: the Windows Computer Use helper had no native pipe and the browser host reported unavailable. No production query was run. A SELECT-only inventory pack and migration-specific NO-GO plan are in [production migration readiness](PRODUCTION_MIGRATION_PLAN.md) and [the SQL inventory](../../supabase/preflight/phase6_production_read_only_inventory.sql).
 
-## Final local acceptance checkpoint - 2026-12-19
+## Historical final local acceptance checkpoint - 2026-12-19 (superseded above)
 
 The isolated Supabase stack `5ced1e0f` is healthy on loopback API 56421 and DB 56422; its generated functions inspector uses 28083 after correcting the reserved 18083 port. All 16 repository migrations are applied and pgTAP passes 64/64. The old stopped stack, its volume and records, `.env.local`, and validator RPC 8999 are preserved; the old stack credentials were not rotated.
 
@@ -20,7 +30,7 @@ Current-code browser acceptance passes 6/6 tests across five specs using synthet
 
 External AI remains offline; the untracked `scripts/ai/review.mjs` is preserved. Phantom extension acceptance, authenticated read-only production reconciliation and public Devnet deployment remain blocked or unapproved. See the latest handoff, blockers and demo runbook for commands, limits and remaining gates.
 
-Last updated on 2026-12-19 (Asia/Kolkata)
+Last updated on 2026-12-21 (Asia/Kolkata)
 
 ## Current verified Phase 5 checkpoint — 2026-12-19
 

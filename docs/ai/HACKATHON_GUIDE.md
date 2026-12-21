@@ -1,6 +1,12 @@
 # ProofFlow hackathon guide
 
-Updated: 2026-12-19
+## Current demo status — 2026-12-21
+
+ProofFlow is ready for a reproducible **local synthetic demonstration**. The local browser suite passes 6/6; it exercises role onboarding, verified test wallets, project assignment, finalized escrow payment, cancellation/refund/closure, dispute response, replay protection and responsive receipts. Client/Freelancer dashboard SOL totals now come from finalized receipt-backed history, and admin project counts are live. The wallet is a Playwright test adapter, not Phantom; do not describe these local signatures as Devnet activity. Timed appeal/no-quorum/inactivity/governance recovery is supported by ProgramTest coverage but is not part of the browser demo. The application is not ready for public deployment or production funds.
+
+Latest code validation passes TypeScript, ESLint, 80/80 application tests, optimized build, Rust workspace 19/19, Anchor 29/29, and the local lifecycle harness. See the [runbook](DEMO_RUNBOOK.md) for the verified stack and validator ports. This is not independent security certification.
+
+Updated: 2026-12-21
 
 ## Product in one sentence
 
@@ -57,7 +63,7 @@ npm.cmd run validate
 
 For the currently verified local browser suite, run the isolated runner from PowerShell with the disposable stack and current-code validator described in the runbook. The runner loads fresh local Supabase runtime values only into its child process. Do not use the production-targeted `.env.local` for local acceptance. Do not reset or replace old ledgers or the stopped Supabase volume. The deterministic checklist does not make an external AI request.
 
-Current local evidence: 75/75 application tests, typecheck, ESLint, optimized build; Rust 14 unit + 5 program tests; Anchor 29/29; pgTAP 64/64; lifecycle harness; six Playwright tests. Delayed appeal/quorum, failed-quorum, inactivity and governance recovery still lack browser acceptance. ProgramTest uses controlled Clock fixtures; no production deadline bypass was added.
+Current local evidence: 80/80 application tests, typecheck, ESLint and optimized build; Rust 14 unit + 5 program tests; Anchor 29/29; pgTAP 64/64 (last run 2026-12-19); lifecycle harness; six Playwright tests. Delayed appeal/quorum, failed-quorum, inactivity and governance recovery still lack browser acceptance. ProgramTest uses controlled Clock fixtures; no production deadline bypass was added.
 
 ## Deployment preparation
 

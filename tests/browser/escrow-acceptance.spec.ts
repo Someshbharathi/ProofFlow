@@ -127,6 +127,20 @@ test("synthetic client and freelancer complete a finalized milestone payment", a
     expect(String(receipts.at(-1)?.refunded)).toBe("0");
     expect(String(receipts.at(-1)?.rent_returned)).toBe("0");
 
+    await client.goto(`${baseURL}/client/dashboard/transactions`);
+    await expect(client.getByRole("heading", { level: 1, name: "Finalized escrow transactions" })).toBeVisible();
+    await expect(client.getByText("Escrow deposit")).toBeVisible();
+    await expect(client.getByText("−0.02 SOL")).toBeVisible();
+    await expect(client.getByText("Milestone payment")).toBeVisible();
+    await expect(client.getByText("−0.01 SOL")).toBeVisible();
+    await expect(client.getByText("Finalized", { exact: true }).first()).toBeVisible();
+
+    await freelancer.goto(`${baseURL}/freelancer/dashboard/transactions`);
+    await expect(freelancer.getByRole("heading", { level: 1, name: "Finalized payments" })).toBeVisible();
+    await expect(freelancer.getByText("Milestone payment")).toBeVisible();
+    await expect(freelancer.getByText("+0.01 SOL")).toBeVisible();
+    await expect(freelancer.getByText("Finalized", { exact: true }).first()).toBeVisible();
+
     const { agreement } = addresses(projectUuidDigest(projectId));
     const account = await connection.getAccountInfo(agreement, "finalized");
     expect(account).toBeTruthy();

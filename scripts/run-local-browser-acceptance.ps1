@@ -50,8 +50,17 @@ $linuxRoot = "/mnt/$drive/" + $repoRoot.Substring(3).Replace("\", "/")
 $relativeProject = $SupabaseProjectPath.Replace("\", "/")
 $linuxProject = "$linuxRoot/$relativeProject"
 # Native stack names can repeat across branches. Pin the intended local volume by ID and its project config.
-$runtimeLines = & wsl.exe -d Ubuntu-24.04 -- bash -lc "cd -- '$linuxProject' && env SUPABASE_TELEMETRY_DISABLED=1 SUPABASE_EXPERIMENTAL_STACK_ENABLED=1 /home/somesh/.local/bin/supabase stack status --stack '$StackId' --env" 2>$null
-if ($LASTEXITCODE -ne 0) { throw "The isolated local Supabase runtime settings could not be read." }
+# Windows PowerShell treats the CLI's update notice on stderr as a terminating error under Stop mode.
+# Capture it with the process-only settings and expose only the expected keys below.
+$previousErrorAction = $ErrorActionPreference
+try {
+  $ErrorActionPreference = "Continue"
+  $runtimeLines = & wsl.exe -d Ubuntu-24.04 -- bash -lc "cd -- '$linuxProject' && env SUPABASE_TELEMETRY_DISABLED=1 SUPABASE_EXPERIMENTAL_STACK_ENABLED=1 /home/somesh/.local/bin/supabase stack status --stack '$StackId' --env" 2>&1
+  $stackStatusExit = $LASTEXITCODE
+} finally {
+  $ErrorActionPreference = $previousErrorAction
+}
+if ($stackStatusExit -ne 0) { throw "The isolated local Supabase runtime settings could not be read." }
 
 $runtimeValues = @{}
 foreach ($line in $runtimeLines) {
@@ -94,7 +103,7 @@ try {
   $env:PLAYWRIGHT_BROWSERS_PATH = "0"
   $env:NEXT_TELEMETRY_DISABLED = "1"
   if ($AllBrowserAcceptance) {
-    npm.cmd run test:browser:local -- tests/browser/00-local-escrow-recovery.spec.ts tests/browser/escrow-acceptance.spec.ts tests/browser/lifecycle-acceptance.spec.ts tests/browser/lifecycle-dispute-acceptance.spec.ts tests/browser/01-finalized-escrow-ui.spec.ts
+    npm.cmd run test:browser:local -- tests/browser/00-local-escrow-recovery.spec.ts tests/browser/escrow-acceptance.spec.ts tests/browser/lifecycle-acceptance.spec.ts tests/browser/lifecycle-dispute-acceptance.spec.ts tests/browser/zz-finalized-escrow-ui.spec.ts
   } elseif ($PlaywrightArguments.Count -eq 0) {
     if ($DisputeOnly) {
       npm.cmd run test:browser:local -- tests/browser/lifecycle-dispute-acceptance.spec.ts

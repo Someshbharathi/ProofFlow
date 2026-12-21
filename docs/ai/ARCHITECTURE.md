@@ -1,12 +1,18 @@
 # ProofFlow architecture
 
+## Dashboard accounting — 2026-12-21
+
+Client and Freelancer dashboard financial totals are server-loaded after session authentication. Reads use the session-bound Supabase client and participant RLS for `lifecycle_receipts`, `project_escrows` and `project_escrow_transactions`. Lifecycle rows are reduced to the latest revision per project; legacy finalized rows are included only for projects without lifecycle receipts. The loader pages within a fixed bound and fails closed if history exceeds that bound. Lamports stay as `bigint` through conservation checks and are formatted without floating-point arithmetic. Displayed events include finalized signatures/slots and derive from finalized receipt deltas. Admin overview requires a confirmed admin profile and reads project counts only; it has no participant-payout or transfer route.
+
+The visual charts now use live project/milestone data or have been removed when they previously implied mock financial history. These UI totals remain a projection of finalized evidence under participant RLS, not an independent chain reconciliation performed on each dashboard render. Transaction lifecycle API verification and indexed receipts remain the authority for recorded accounting.
+
 ## Phase 5 local acceptance - 2026-12-19
 
 The current local design includes an unresolved-appeal bilateral settlement path. After one bounded appeal round, failed quorum marks principal `UNRESOLVED` without transfer. A recorded participant may offer or revise a split; the counterparty must sign the exact escrow, allocation, participant destinations and amounts. No administrator, arbiter or AI can unilaterally settle. Non-cooperation leaves funds held. The seven-day appeal window and unanimous three-arbiter resolution rule remain enforced.
 
 Verified local stack: 16 migrations, pgTAP 64/64, application 75/75, Rust 14 unit + 5 program tests, Anchor 29/29 and six browser acceptance tests. Time-delayed browser scenarios remain open; Rust ProgramTest uses controlled Clock fixtures. Local acceptance is not a production security certification.
 
-Updated: 2026-12-19
+Updated: 2026-12-21
 
 ## Verified local application path
 

@@ -30,10 +30,12 @@ const projectSelection = "id,title,description,budget_amount,budget_currency,dea
 export async function loadClientDashboardProjects() {
   const supabase = await createClient();
   if (!supabase) return { activeCount: null, projects: null, error: "Supabase is not configured." };
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { activeCount: null, projects: null, error: "Sign in to view your projects." };
 
   const [countResult, projectsResult] = await Promise.all([
-    supabase.from("projects").select("id", { count: "exact", head: true }).in("status", ["open", "in_progress"]),
-    supabase.from("projects").select(projectSelection).order("created_at", { ascending: false }).limit(100),
+    supabase.from("projects").select("id", { count: "exact", head: true }).eq("client_id", user.id).in("status", ["open", "in_progress"]),
+    supabase.from("projects").select(projectSelection).eq("client_id", user.id).order("created_at", { ascending: false }).limit(100),
   ]);
 
   if (countResult.error || projectsResult.error) {

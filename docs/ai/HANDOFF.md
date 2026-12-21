@@ -1,5 +1,21 @@
 # Engineering handoff
 
+## 2026-12-21 — dashboard accounting and local acceptance
+
+**Branch/ref:** `development/proofflow-mvp`, base `9e9b956`; changes below are local and not yet committed or pushed. Preserve untracked `scripts/ai/review.mjs` and do not stage it.
+
+**Implemented:** Client/Freelancer dashboard totals and recent transaction screens now use finalized lifecycle receipts plus finalized legacy transactions, under the existing participant RLS. Lifecycle revisions are deduplicated by latest project state, legacy rows are excluded for projects with lifecycle receipts, amounts use integer lamports, and history is paginated with a safe bound. Removed illustrative dashboard financial values/mock transaction rows and redirected `/dashboard` to role dashboards. Admin overview now shows authenticated confirmed-admin project counts. Added finance regression coverage. Fixed browser-runner parsing of the Supabase CLI update notice and moved the responsive finalized-receipt spec after lifecycle fixtures to avoid stale DB/validator pairs.
+
+**Verified:** `npm.cmd run validate` — typecheck, ESLint, 80/80 tests, optimized build. `cargo test --locked --workspace` — 14 unit + 5 program tests. Anchor local integration — 29/29. `node --experimental-strip-types scripts/lifecycle-local.mjs` — pass on disposable loopback validator. Full Playwright run — 6/6. Local Supabase API health 200, DB ready, migration history 16; latest pgTAP result is 64/64 from 2026-12-19, not rerun because no database changes were made. New current program SBF artifact was built locally.
+
+After adding direct assertions for Client and Freelancer finalized transaction pages, the targeted `escrow-acceptance.spec.ts` rerun passed 2/2 and verified the finalized 0.02 SOL deposit, 0.01 SOL release and Freelancer receipt display.
+
+**Fixture/limits:** Supabase stack `5ced1e0f` is active at API 56421, DB 56422, inspector 28083. Acceptance used new local validator ledger `~/.cache/proofflow/phase6-acceptance-20261221-01` at loopback RPC 28011, with current upgradeable program and configured council. The old 27997 test ledger remains preserved and stalled; a separate incomplete plain-program ledger at 28001 is also preserved. Do not reset or delete any ledger. No production DB, public cluster or real funds were used. Timed appeal/quorum/inactivity/governance remains Rust-tested but not browser-accepted. Phantom, production read-only access, public Devnet operation and AI provider call remain blocked/gated.
+
+`npm.cmd audit --offline` reported 0 vulnerabilities from cached metadata. Online `npm.cmd audit` failed to reach the npm registry, so current advisory freshness remains unverified.
+
+**Next:** review the full local diff and secret scan; update runbook details for the current fixture; run `git diff --check`; then commit only the reviewed dashboard/runner/tests/docs files to the authorized development branch. Push only after verifying the remote ref/connectivity; do not include `scripts/ai/review.mjs`.
+
 ## Phase 6 production comparison attempt — 2026-12-19
 
 Continued from `bda705a` on `development/proofflow-mvp`. The supervisor reported that the authenticated production SQL Editor would be made available, but the Windows Computer Use helper failed twice with `native pipe is unavailable`; a separate browser inventory returned `The browser access host is unavailable`. No production SQL was executed. The only production evidence remains the historical, partial PRE1–PRE9 snapshot described in `MIGRATION_READINESS.md`; it found PostgreSQL 17.11, no migration history relation, expected base/wallet objects and no inspected escrow objects. That old snapshot is not a current migration-by-migration comparison.
