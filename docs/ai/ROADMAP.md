@@ -6,6 +6,7 @@
 - Validation passes: TypeScript, ESLint, application tests 80/80 and optimized build; Rust workspace 19/19 (14 unit, 5 program); Anchor 29/29; lifecycle-local harness; and browser acceptance 6/6. Browser tests use synthetic accounts and a Playwright adapter, not Phantom.
 - The fresh disposable Supabase stack is active at 56421/56422/28083; 16 migrations and pgTAP 64/64 remain latest verified from 2026-12-19. The current program was built and loaded into a new upgradeable local validator on RPC 28011; no existing ledger was reset. A new fixture startup must include upgradeable program data and council setup before lifecycle browser tests.
 - Remaining critical path: add browser-level coverage for deadline-controlled arbitration, appeal, failed quorum, inactivity and governance recovery; keep any non-cooperation funds held. Complete independent security/dependency review, secure AI pilot prerequisites, real Phantom acceptance, authenticated production read-only reconciliation, and Devnet release preparation. Do not change financial authority or production deadlines to bypass these gates.
+- Clock investigation: a separate disposable validator starts at the requested `--warp-slot 7776000`, but finalized block time stays at wall-clock time; its `warpSlot` JSON-RPC method is unavailable (`-32601`). Startup warp alone does not advance deadline windows. ProgramTest Clock fixtures remain the validated time-controlled route.
 
 Historical checkpoints below are retained as records and do not supersede these results.
 

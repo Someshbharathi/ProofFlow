@@ -2,7 +2,7 @@
 
 ## 2026-12-21 — dashboard accounting and local acceptance
 
-**Branch/ref:** `development/proofflow-mvp`, local commit `c8e6d2a211d912403787d953ef724223f8f3234b` from `9e9b956`. The commit is local and awaiting push. `origin` is configured to the intended ProofFlow GitHub repository, but `git ls-remote origin refs/heads/development/proofflow-mvp refs/heads/main` failed because the host could not connect to GitHub on port 443; the remote ref could not be verified, so no push was attempted. Preserve untracked `scripts/ai/review.mjs` and do not stage it.
+**Branch/ref:** `development/proofflow-mvp`, local commits `c8e6d2a` (dashboard accounting) and `0885a03` (handoff sync), from `9e9b956`. Both are local; the branch is ahead of its tracked remote by two commits. `origin` is configured to the intended ProofFlow GitHub repository, but `git ls-remote origin refs/heads/development/proofflow-mvp refs/heads/main` failed because the host could not connect to GitHub on port 443; the remote ref could not be verified, so no push was attempted. Preserve untracked `scripts/ai/review.mjs` and do not stage it.
 
 **Implemented:** Client/Freelancer dashboard totals and recent transaction screens now use finalized lifecycle receipts plus finalized legacy transactions, under the existing participant RLS. Lifecycle revisions are deduplicated by latest project state, legacy rows are excluded for projects with lifecycle receipts, amounts use integer lamports, and history is paginated with a safe bound. Removed illustrative dashboard financial values/mock transaction rows and redirected `/dashboard` to role dashboards. Admin overview now shows authenticated confirmed-admin project counts. Added finance regression coverage. Fixed browser-runner parsing of the Supabase CLI update notice and moved the responsive finalized-receipt spec after lifecycle fixtures to avoid stale DB/validator pairs.
 
@@ -14,7 +14,9 @@ After adding direct assertions for Client and Freelancer finalized transaction p
 
 `npm.cmd audit --offline` reported 0 vulnerabilities from cached metadata. Online `npm.cmd audit` failed to reach the npm registry, so current advisory freshness remains unverified.
 
-**Next:** review the full local diff and secret scan; update runbook details for the current fixture; run `git diff --check`; then commit only the reviewed dashboard/runner/tests/docs files to the authorized development branch. Push only after verifying the remote ref/connectivity; do not include `scripts/ai/review.mjs`.
+Clock probe: a separate disposable validator started successfully with `--warp-slot 7776000` and finalized slot 7,776,000+, but finalized `getBlockTime` remained at current wall-clock time. Runtime JSON-RPC `warpSlot` returned `-32601 Method not found`. These validator controls do not advance Unix deadline windows; `ProgramTest`'s controlled `Clock` remains the available deadline-test method. The probe used separate ledgers and did not change the accepted demo ledger.
+
+**Next:** the dashboard/runner/test milestone and its documentation are committed locally; clock-test limits are now recorded in the current status, roadmap, blockers and demo runbook. The remaining code task is reliable browser-level acceptance for deadline-controlled lifecycle cases using a supported local time-control mechanism. Do not change production deadlines or add a test-only bypass. Push the two local commits only after GitHub connectivity returns and the remote ref is verified; do not include `scripts/ai/review.mjs`.
 
 ## Phase 6 production comparison attempt — 2026-12-19
 

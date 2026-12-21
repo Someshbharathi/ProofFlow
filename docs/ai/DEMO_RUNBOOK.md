@@ -10,6 +10,10 @@ After adding direct receipt-page assertions, the targeted escrow browser spec pa
 
 Latest current-code checks: `npm.cmd run validate` passed typecheck, ESLint, 80/80 app tests and optimized build; locked Rust workspace passed 14 unit + 5 program tests; Anchor passed 29/29; lifecycle harness passed. Local Supabase migration history is 16; pgTAP 64/64 was last verified on 2026-12-19 and was not rerun because this checkpoint changed no DB code.
 
+### Clock-test boundary
+
+Do not use validator `--warp-slot` as deadline evidence. On a separate throwaway ledger it started at slot 7,776,000, while finalized block time stayed at wall-clock time. The RPC `warpSlot` method is not implemented. Unix deadline cases remain covered only by ProgramTest's explicit `Clock` fixture; the browser cannot advance those deadlines in the current validator setup.
+
 ## Phase 6 operation notes — 2026-12-19
 
 Use only the isolated ports above. The disposable generated Supabase project config must keep functions inspector on 28083 (port 18083 is reserved by native service backends). The original project root config is unchanged. Full instructions are under [local setup](#recreate-the-isolated-supabase-project-configuration).

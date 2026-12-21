@@ -8,6 +8,8 @@ Current validation: `npm.cmd run validate` passes TypeScript, ESLint, 80/80 appl
 
 The isolated Supabase stack is active at API 56421, DB 56422 and inspector 28083. Its 16 migrations and pgTAP 64/64 were last verified 2026-12-19; no database changes were made during this checkpoint. Current browser acceptance used a new upgradeable program fixture on loopback RPC 28011 with its own preserved ledger. The previously used 27997 ledger was observed stalled; it was preserved. No production database, public cluster, real funds or external AI were used. Timed arbitration/appeal/no-quorum and governance recovery have ProgramTest evidence but still lack browser acceptance. Phantom, production reconciliation and Devnet remain gated.
 
+The test-validator startup option `--warp-slot 7776000` was verified on a separate disposable ledger: the RPC started healthy and reached that slot, but finalized `getBlockTime` remained at current wall-clock time. The validator JSON-RPC `warpSlot` method returns `-32601 Method not found`. Neither method advances Unix deadline windows during a live browser journey. ProgramTest's explicit `Clock` fixture remains the confirmed method for delayed arbitration, appeal, no-quorum and inactivity coverage. No production deadline was bypassed.
+
 The project is in local MVP integration and reliability work. A reproducible local synthetic demonstration is ready when the documented disposable services are available; public deployment and public hackathon operations are not ready. This checkpoint supersedes earlier infrastructure and test statements below where they conflict.
 
 ## Historical Phase 6 readiness checkpoint — 2026-12-19 (superseded by the 2026-12-21 checkpoint above)
