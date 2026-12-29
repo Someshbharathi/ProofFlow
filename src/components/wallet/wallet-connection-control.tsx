@@ -340,7 +340,7 @@ export function WalletConnectionControl() {
         {!publicKey && <p role="status" className="mt-4 rounded-xl border border-white/[.08] bg-black/20 p-3 text-[10px] text-slate-300">{status === "checking" ? "Checking Phantom connection…" : "Disconnected · no wallet is currently connected."}</p>}
 
         <div className="mt-4 flex items-center justify-between rounded-xl border border-white/[.07] bg-black/20 px-3.5 py-3">
-          <div><p className="text-[9px] uppercase tracking-wide text-slate-500">ProofFlow network</p><p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-slate-100"><span className={`size-1.5 rounded-full ${devnetRpcStatus === "verified" ? "bg-emerald-400" : devnetRpcStatus === "error" ? "bg-rose-400" : "bg-amber-300"}`} /> {SOLANA_APP_NETWORK.label}</p></div>
+          <div><p className="text-[9px] uppercase tracking-wide text-slate-500">Read-only wallet balance network</p><p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-slate-100"><span className={`size-1.5 rounded-full ${devnetRpcStatus === "verified" ? "bg-emerald-400" : devnetRpcStatus === "error" ? "bg-rose-400" : "bg-amber-300"}`} /> {SOLANA_APP_NETWORK.label}</p></div>
           <span className="rounded-md border border-violet-300/10 bg-violet-300/[.06] px-2 py-1 text-[8px] font-medium uppercase tracking-wide text-violet-200">Devnet only</span>
         </div>
 

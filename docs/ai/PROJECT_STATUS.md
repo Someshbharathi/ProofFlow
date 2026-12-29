@@ -1,5 +1,9 @@
 # Project status
 
+## Dashboard role and network verification — 2026-12-29
+
+The generic role dashboard fallback now calls `requireRole` before rendering. Browser acceptance verified that anonymous users reach login, a Client cannot render the Freelancer fallback, and a Freelancer cannot render the Client fallback. It also followed each role's fallback link to its implemented finalized transaction screen. The dashboard network control identifies local escrow separately from the read-only Devnet wallet balance and states that finalized reconciled chain state is the payment evidence. The full isolated Playwright suite passed 7/7 on the pinned Supabase stack and fresh loopback validator. This is synthetic Playwright-wallet evidence, not Phantom or a public-chain result.
+
 ## Local recovery and browser acceptance — 2026-12-29
 
 Scoped WSL access resumed Ubuntu and pinned Supabase stack `5ced1e0f` without changing its volume or credentials. The generated inspector port remains 28083. Local Auth health returned HTTP 200, the migration ledger contains all 16 repository migrations, and pgTAP passed 64/64. The previously accepted validator ledger at RPC 28011 has a zero-byte latest snapshot and could not resume. A preserved recovery copy briefly served RPC but later failed validator discovery; neither ledger was reset or deleted. A new disposable ledger `~/.cache/proofflow/phase6-fresh-20261229-01` on loopback RPC 28011 loaded the existing upgradeable SBF with the local-only authority. Its council was initialized and `scripts/lifecycle-local.mjs` passed.

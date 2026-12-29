@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, Clock3 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Brand } from "@/components/brand";
+import { requireRole, type AppRole } from "@/lib/auth";
 
 const availableSections = {
   client: [
@@ -23,6 +24,7 @@ const availableSections = {
 export default async function DashboardPlaceholder({ params }: { params: Promise<{ role: string; section: string }> }) {
   const { role, section } = await params;
   if (!Object.hasOwn(availableSections, role)) notFound();
+  await requireRole(role as AppRole);
   const links = availableSections[role as keyof typeof availableSections];
   const title = section.replaceAll("-", " ").replace(/\b\w/g, char => char.toUpperCase());
 

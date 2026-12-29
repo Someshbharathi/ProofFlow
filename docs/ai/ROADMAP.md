@@ -1,5 +1,9 @@
 # Roadmap
 
+## Dashboard milestone — 2026-12-29
+
+Cross-role fallback authorization, implemented-section navigation and accurate local-escrow/Devnet-wallet labeling are implemented. The isolated browser suite passes 7/7. Next independently executable priority is to unify legacy escrow API loopback checks with the strict shared endpoint guard, then continue scoped security review. Timed browser cases and the external-access gates below are still open.
+
 ## Recovery checkpoint — 2026-12-29
 
 The pinned local Supabase stack is restored with 16 migrations and pgTAP 64/64. The old validator ledger's zero-byte snapshot is preserved; a new isolated upgradeable fixture on RPC 28011 passed the lifecycle harness and full browser suite 6/6. Application validation passes 80/80 plus typecheck, lint and build. Next executable work is cross-role and navigation acceptance, accurate local/Devnet wallet labels, and continued source-level security review. The timed-browser, Phantom, production read-only, Devnet and external-AI gates remain open.

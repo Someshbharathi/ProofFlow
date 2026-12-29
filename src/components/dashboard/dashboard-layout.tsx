@@ -14,6 +14,7 @@ import { NotificationsMenu } from "@/components/dashboard/notifications-menu";
 import { useWallet } from "@/components/wallet/wallet-provider";
 import { createClient } from "@/lib/supabase/client";
 import { useAuthIdentity } from "@/components/auth/auth-identity";
+import { isLoopbackHttpEndpoint } from "@/lib/escrow/local-network";
 
 export type DashboardNavItem = { label: string; href: string; icon: string };
 export type DashboardStat = { label: string; value: string; unit: string; delta: string; icon: string; tone?: string };
@@ -26,15 +27,21 @@ const navIcons = {
 function NetworkSelector() {
   const [open, setOpen] = useState(false);
   const { publicKey, devnetRpcStatus } = useWallet();
+  const localEscrow = isLoopbackHttpEndpoint(process.env.NEXT_PUBLIC_PROOFFLOW_ESCROW_RPC_URL);
   const rpcLabel = devnetRpcStatus === "verified" ? "Devnet RPC verified" : devnetRpcStatus === "checking" ? "Checking Devnet RPC…" : devnetRpcStatus === "error" ? "Devnet RPC unavailable" : "Devnet RPC not checked";
   const rpcColor = devnetRpcStatus === "verified" ? "bg-emerald-400" : devnetRpcStatus === "error" ? "bg-rose-400" : "bg-amber-300";
   return <div className="relative">
-    <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label="ProofFlow app network: Solana Devnet" className="flex h-7 items-center gap-1.5 rounded-lg border border-white/[.08] bg-white/[.025] px-2 text-[9px] transition hover:border-violet-300/20 hover:bg-white/[.05] sm:px-2.5">
-      <span aria-hidden="true" className={`size-1.5 rounded-full ${rpcColor}`} />
-      <span className="font-medium text-slate-200">Devnet</span>
+    <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={localEscrow ? "Local escrow and Devnet wallet status" : "Devnet wallet status"} className="flex h-7 items-center gap-1.5 rounded-lg border border-white/[.08] bg-white/[.025] px-2 text-[9px] transition hover:border-violet-300/20 hover:bg-white/[.05] sm:px-2.5">
+      <span aria-hidden="true" className={`size-1.5 rounded-full ${localEscrow ? "bg-violet-300" : rpcColor}`} />
+      <span className="font-medium text-slate-200">{localEscrow ? "Local escrow" : "Devnet wallet"}</span>
       <ChevronDown aria-hidden="true" size={12} className="hidden text-slate-500 sm:inline" />
     </button>
-    {open && <div className="absolute right-0 top-9 z-40 w-60 rounded-xl border border-white/10 bg-[#151827] p-3 shadow-2xl"><p className="text-[10px] font-medium text-slate-200">ProofFlow network: Solana Devnet</p><p role="status" className="mt-2 flex items-center gap-1.5 text-[9px] text-slate-300"><span className={`size-1.5 rounded-full ${rpcColor}`} />{rpcLabel}</p><p className="mt-2 text-[9px] leading-4 text-amber-200">{publicKey ? "Phantom’s selected cluster is not exposed to this app. Confirm Devnet in Phantom; the wallet network remains unverified." : "Connect Phantom to verify the Devnet RPC and read a test SOL balance."}</p></div>}
+    {open && <div className="absolute right-0 top-9 z-40 w-60 rounded-xl border border-white/10 bg-[#151827] p-3 shadow-2xl">
+      <p className="text-[10px] font-medium text-slate-200">{localEscrow ? "Local escrow demo" : "Read-only Devnet wallet"}</p>
+      {localEscrow && <p className="mt-2 text-[9px] leading-4 text-slate-300">Escrow actions use the configured loopback validator. Only finalized reconciled chain state counts as payment.</p>}
+      <p role="status" className="mt-2 flex items-center gap-1.5 text-[9px] text-slate-300"><span className={`size-1.5 rounded-full ${rpcColor}`} />{rpcLabel} for wallet balance</p>
+      <p className="mt-2 text-[9px] leading-4 text-amber-200">{publicKey ? "Phantom’s selected cluster is not exposed to this app. Its network remains unverified." : "Connect Phantom to read a Devnet test SOL balance. This does not select the escrow network."}</p>
+    </div>}
   </div>;
 }
 

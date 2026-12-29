@@ -1,5 +1,9 @@
 ﻿# Blockers
 
+## Dashboard acceptance update — 2026-12-29
+
+The new cross-role fallback and navigation browser case passed, bringing the full isolated suite to 7/7. The generic fallback now enforces the requested role. Local escrow and read-only Devnet wallet labels are distinct. Timed browser journeys, real Phantom, production read-only comparison, public Devnet operations, external AI review, GitHub connectivity and an online dependency audit remain open under the gates below.
+
 ## Local recovery update — 2026-12-29
 
 The pinned Supabase stack `5ced1e0f` is healthy again on loopback API 56421, DB 56422 and inspector 28083. Its 16 migrations and pgTAP 64/64 were verified today. The preserved 2026-12-21 validator ledger cannot resume because its latest snapshot is zero bytes; a separate copy with only that zero-byte snapshot excluded later failed discovery. A fresh ledger `phase6-fresh-20261229-01` now runs the current upgradeable program and council on RPC 28011. The local lifecycle harness and full browser acceptance pass 6/6. Keep the original, recovery copy, older ledgers and old stopped Supabase stack intact. GitHub still refuses a port-443 connection, so the three prior commits and this milestone remain local until a live remote-ref check succeeds. Online dependency audit remains unavailable.

@@ -1,5 +1,9 @@
 # End-to-end demonstration runbook
 
+## Dashboard and role acceptance — 2026-12-29
+
+The complete isolated browser command below passed 7/7 on stack `5ced1e0f` and fresh validator ledger `phase6-fresh-20261229-01` at loopback RPC 28011. The additional case checks anonymous and cross-role dashboard fallback redirects and links from each fallback to finalized transactions. The dashboard calls the signing route “Local escrow” when the configured RPC is loopback; the Devnet wallet balance is read-only and does not select the escrow network. Verify local endpoints and finalized validator progress before rerunning. Browser wallets in this command are the Playwright test adapter, not Phantom.
+
 ## Recovered local fixture — 2026-12-29
 
 The pinned Supabase stack `5ced1e0f` was resumed with its preserved volume and inspector port 28083. All 16 migrations and pgTAP 64/64 passed. The old `phase6-acceptance-20261221-01` ledger has a zero-byte latest snapshot and must stay preserved. A separate recovery copy later failed validator discovery and is also preserved. Current acceptance uses fresh ledger `~/.cache/proofflow/phase6-fresh-20261229-01` at loopback RPC 28011 with the existing upgradeable SBF, local-only authority and initialized council. The lifecycle harness and full browser suite passed 6/6. Before repeating, verify RPC health, advancing finalized slots, program and council accounts, and the pinned Supabase endpoints. Resume this fresh ledger without `--reset`; if it cannot resume, prepare another isolated fixture and retain the existing ledgers.

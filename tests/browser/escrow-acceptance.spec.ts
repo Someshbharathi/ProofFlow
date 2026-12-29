@@ -24,6 +24,44 @@ test("loopback same-origin wallet requests pass origin validation", async ({ pag
   expect(result.status, result.body.error ?? "same-origin request was rejected").toBe(401);
 });
 
+test("participants stay in their role and reach implemented sections from a fallback page", async ({ browser }) => {
+  test.setTimeout(3 * 60 * 1000);
+  const { client, freelancer, clientContext, freelancerContext } = await initializeBrowserProject(browser, false, true);
+  try {
+    const anonymous = await browser.newPage();
+    try {
+      await anonymous.goto(`${baseURL}/client/dashboard/settings`);
+      await expect(anonymous).toHaveURL(/\/login(?:\?|$)/);
+    } finally {
+      await anonymous.close();
+    }
+
+    await client.goto(`${baseURL}/freelancer/dashboard/settings`);
+    await expect(client).toHaveURL(`${baseURL}/client/dashboard`);
+    await freelancer.goto(`${baseURL}/client/dashboard/settings`);
+    await expect(freelancer).toHaveURL(`${baseURL}/freelancer/dashboard`);
+
+    const network = client.getByRole("button", { name: "Local escrow and Devnet wallet status" });
+    await network.click();
+    await expect(client.getByText("Local escrow demo")).toBeVisible();
+    await expect(client.getByText(/Only finalized reconciled chain state counts as payment/)).toBeVisible();
+
+    await client.goto(`${baseURL}/client/dashboard/settings`);
+    await expect(client.getByRole("heading", { name: "Settings" })).toBeVisible();
+    await client.getByRole("navigation", { name: "Available dashboard sections" })
+      .getByRole("link", { name: "Finalized transactions" }).click();
+    await expect(client.getByRole("heading", { level: 1, name: "Finalized escrow transactions" })).toBeVisible();
+
+    await freelancer.goto(`${baseURL}/freelancer/dashboard/ai-assistant`);
+    await expect(freelancer.getByRole("heading", { name: "Ai Assistant" })).toBeVisible();
+    await freelancer.getByRole("navigation", { name: "Available dashboard sections" })
+      .getByRole("link", { name: "Finalized transactions" }).click();
+    await expect(freelancer.getByRole("heading", { level: 1, name: "Finalized payments" })).toBeVisible();
+  } finally {
+    await Promise.all([clientContext.close(), freelancerContext.close()]);
+  }
+});
+
 test("synthetic client and freelancer complete a finalized milestone payment", async ({ browser }) => {
   test.setTimeout(10 * 60 * 1000);
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });

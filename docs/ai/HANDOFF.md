@@ -1,5 +1,11 @@
 # Engineering handoff
 
+## 2026-12-29 — dashboard role and network milestone
+
+The fallback route enforces `requireRole` for its validated role. A new browser case verified anonymous login redirect, Client/Freelancer cross-role redirects, fallback navigation to both finalized transaction screens, and the local escrow label. The dashboard network control distinguishes loopback escrow from read-only Devnet wallet status and explains finalized reconciliation. Full browser acceptance passed 7/7 in 9.3 minutes on pinned Supabase stack `5ced1e0f` and fresh validator ledger `phase6-fresh-20261229-01` at RPC 28011; Playwright's wallet adapter is not Phantom. `npm.cmd run validate` passed TypeScript, ESLint, 80/80 application tests and optimized build after the final source changes. `git diff --check` passed.
+
+The prior recovery milestone is local commit `8e94036265aa8df2638fde05db0696a43f03f85f`. GitHub remained unreachable on port 443, so it has not been pushed. The current branch is `development/proofflow-mvp`, four commits ahead of its cached tracking ref before this milestone. Preserve untracked `scripts/ai/review.mjs`. No production data, public chain, live funds or external AI were used.
+
 ## 2026-12-29 — pinned-stack recovery and current-code acceptance
 
 **Environment:** Scoped WSL access works. The existing Supabase stack `5ced1e0f` was resumed from its generated project copy with `--frozen --eager`; API/Auth health is 200, inspector stays at 28083, all 16 migrations are recorded, and local pgTAP passes 64/64. The original phase-6 validator ledger has a zero-byte latest snapshot. A separate copied ledger excluded only that zero-byte snapshot, briefly served RPC, then failed discovery; both are preserved. A new ledger `~/.cache/proofflow/phase6-fresh-20261229-01` runs the existing upgradeable program on loopback RPC 28011 with the project-scoped local authority and initialized council. The local lifecycle harness passed.
