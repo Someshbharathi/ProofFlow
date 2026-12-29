@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { LoaderCircle, RefreshCw, ShieldCheck } from "lucide-react";
 import { useWallet } from "@/components/wallet/wallet-provider";
 import { EscrowStatusCard } from "@/components/escrow/escrow-status-card";
+import { isLoopbackHttpEndpoint } from "@/lib/escrow/local-network";
 
 type Milestone = { title: string; status: string };
 type Snapshot = { state: "not_created" | "finalized" | "inconsistent"; clientWallet: string; escrow: null | { address: string; totalAllocatedLamports: string; totalDepositedLamports: string; totalReleasedLamports: string; lifecycleStatus: string }; milestones: Array<{ index: number; fundedLamports: string; releasedLamports: string; status: string }>; transactions: Array<{ signature: string; type: string; chainState: string }> };
@@ -21,9 +22,7 @@ export function LocalEscrowActions({ projectId, milestones }: { projectId: strin
   const [recoveryInput, setRecoveryInput] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const signatureStorageKey = `proofflow.local-escrow.signature.${projectId}`;
-  let configuredRpc: URL | null = null;
-  try { configuredRpc = new URL(process.env.NEXT_PUBLIC_PROOFFLOW_ESCROW_RPC_URL ?? ""); } catch { configuredRpc = null; }
-  const localRuntime = process.env.NODE_ENV !== "production" && configuredRpc?.protocol === "http:" && ["127.0.0.1", "localhost", "::1"].includes(configuredRpc.hostname);
+  const localRuntime = process.env.NODE_ENV !== "production" && isLoopbackHttpEndpoint(process.env.NEXT_PUBLIC_PROOFFLOW_ESCROW_RPC_URL);
 
   useEffect(() => {
     if (!localRuntime) return;

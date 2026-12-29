@@ -1,5 +1,11 @@
 # Engineering handoff
 
+## 2026-12-29 — shared local escrow endpoint guard
+
+All six `/api/escrow` handlers, `loadLocalEscrowAttestor`, the browser wallet signer and the legacy action panel now call the existing strict loopback HTTP endpoint helper. The legacy hostname-only predicates were removed. The helper tests reject remote hosts, non-HTTP schemes, credentials, paths, queries and fragments; a new attestor test confirms unsafe endpoints fail before key decoding. A first final `npm.cmd run validate` caught a TypeScript narrowing error in the browser signer; after correction it passed TypeScript, ESLint, 81/81 application tests and optimized build. `npm.cmd test` passed 81/81 again after a test-only fixture string change. The focused escrow browser spec passed 3/3 in 3.7 minutes on the pinned local stack and fresh validator after the final source edits, including finalized payment. The first focused runner invocation failed because sandboxed WSL could not read the stack; the next passed comma-separated PowerShell arguments as one pattern and found no tests. The corrected isolated invocations passed. No production or public-chain action occurred.
+
+Dashboard milestone `24a3ea9` is committed locally on `development/proofflow-mvp`. `git ls-remote origin refs/heads/development/proofflow-mvp refs/heads/main` failed to connect to the verified GitHub origin on port 443, so no push was attempted. It is five commits ahead of the cached tracking ref before this guard milestone. Preserve untracked `scripts/ai/review.mjs`.
+
 ## 2026-12-29 — dashboard role and network milestone
 
 The fallback route enforces `requireRole` for its validated role. A new browser case verified anonymous login redirect, Client/Freelancer cross-role redirects, fallback navigation to both finalized transaction screens, and the local escrow label. The dashboard network control distinguishes loopback escrow from read-only Devnet wallet status and explains finalized reconciliation. Full browser acceptance passed 7/7 in 9.3 minutes on pinned Supabase stack `5ced1e0f` and fresh validator ledger `phase6-fresh-20261229-01` at RPC 28011; Playwright's wallet adapter is not Phantom. `npm.cmd run validate` passed TypeScript, ESLint, 80/80 application tests and optimized build after the final source changes. `git diff --check` passed.

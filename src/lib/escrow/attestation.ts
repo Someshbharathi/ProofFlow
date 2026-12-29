@@ -3,6 +3,7 @@ import { Ed25519Program, Keypair, PublicKey, TransactionInstruction } from "@sol
 import nacl from "tweetnacl";
 import { ESCROW_PROGRAM_ID, deriveProjectEscrowAddress } from "./chain.ts";
 import { MAX_ESCROW_MILESTONES, SOLANA_U64_MAX } from "./amounts.ts";
+import { isLoopbackHttpEndpoint } from "./local-network.ts";
 
 const INITIALIZE_DOMAIN = Buffer.from("PROOFFLOW::ESCROW::INITIALIZE_V1\0", "utf8");
 const RELEASE_DOMAIN = Buffer.from("PROOFFLOW::ESCROW::RELEASE_MILESTONE::V1\0", "utf8");
@@ -91,8 +92,7 @@ export function loadLocalEscrowAttestor(): Keypair {
   const rpcUrl = process.env.PROOFFLOW_ESCROW_RPC_URL;
   const secret = process.env.PROOFFLOW_LOCAL_ESCROW_ATTESTOR_SECRET_BASE64;
   if (!supabaseUrl || !rpcUrl || !secret) throw new Error("Local escrow attestor configuration is unavailable.");
-  const localHost = (value: string) => ["127.0.0.1", "localhost", "::1"].includes(new URL(value).hostname);
-  if (!localHost(supabaseUrl) || !localHost(rpcUrl)) throw new Error("Local escrow attestation requires loopback Supabase and Solana endpoints.");
+  if (!isLoopbackHttpEndpoint(supabaseUrl) || !isLoopbackHttpEndpoint(rpcUrl)) throw new Error("Local escrow attestation requires loopback Supabase and Solana endpoints.");
   const secretKey = Buffer.from(secret, "base64");
   if (secretKey.length !== 64) throw new Error("Local attestor keypair must contain exactly 64 bytes.");
   return Keypair.fromSecretKey(secretKey);

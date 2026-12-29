@@ -1,5 +1,9 @@
 # Project status
 
+## Escrow endpoint guard review — 2026-12-29
+
+All six local escrow API handlers, the local attestor loader, browser wallet signer and legacy action panel now use the shared `isLoopbackHttpEndpoint` guard. It requires root-path HTTP loopback URLs without userinfo, query or fragment; the previous checks accepted more URL forms. The shared guard regression covers unsafe forms, and an attestor-loader test checks rejection before key decoding. `npm.cmd run validate` passed TypeScript, ESLint, 81/81 application tests and optimized build after the source edits; `npm.cmd test` passed 81/81 again after the fixture-only change. The focused escrow browser spec passed 3/3, including role navigation and a finalized milestone payment, on the isolated stack and validator. This narrows local configuration exposure; it does not certify production security or add live signing authority.
+
 ## Dashboard role and network verification — 2026-12-29
 
 The generic role dashboard fallback now calls `requireRole` before rendering. Browser acceptance verified that anonymous users reach login, a Client cannot render the Freelancer fallback, and a Freelancer cannot render the Client fallback. It also followed each role's fallback link to its implemented finalized transaction screen. The dashboard network control identifies local escrow separately from the read-only Devnet wallet balance and states that finalized reconciled chain state is the payment evidence. The full isolated Playwright suite passed 7/7 on the pinned Supabase stack and fresh loopback validator. This is synthetic Playwright-wallet evidence, not Phantom or a public-chain result.

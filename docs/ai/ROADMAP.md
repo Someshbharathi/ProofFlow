@@ -1,5 +1,9 @@
 # Roadmap
 
+## Endpoint guard milestone — 2026-12-29
+
+The local escrow handlers, attestor loader, browser wallet signer and legacy action panel now share the strict loopback HTTP endpoint helper. Focused browser acceptance passed 3/3 after all source edits; a full-suite 7/7 result predates this guard change. Application validation passed 81/81 plus typecheck, lint and build. Continue scoped security review and prepare the next unblocked local MVP acceptance. Timed browser cases and external-access gates remain open.
+
 ## Dashboard milestone — 2026-12-29
 
 Cross-role fallback authorization, implemented-section navigation and accurate local-escrow/Devnet-wallet labeling are implemented. The isolated browser suite passes 7/7. Next independently executable priority is to unify legacy escrow API loopback checks with the strict shared endpoint guard, then continue scoped security review. Timed browser cases and the external-access gates below are still open.

@@ -1,5 +1,9 @@
 # End-to-end demonstration runbook
 
+## Local escrow endpoint requirement — 2026-12-29
+
+The local escrow API routes, signer loader, browser wallet signer and legacy action panel require root-path `http://` loopback endpoints. Do not include userinfo, query strings or fragments. This matches the isolated browser runner's fail-closed endpoint check. After all source guard changes, the focused `tests/browser/escrow-acceptance.spec.ts` run passed 3/3 on stack `5ced1e0f` and fresh validator RPC 28011. The preceding full-suite 7/7 result belongs to the dashboard milestone before this guard change.
+
 ## Dashboard and role acceptance — 2026-12-29
 
 The complete isolated browser command below passed 7/7 on stack `5ced1e0f` and fresh validator ledger `phase6-fresh-20261229-01` at loopback RPC 28011. The additional case checks anonymous and cross-role dashboard fallback redirects and links from each fallback to finalized transactions. The dashboard calls the signing route “Local escrow” when the configured RPC is loopback; the Devnet wallet balance is read-only and does not select the escrow network. Verify local endpoints and finalized validator progress before rerunning. Browser wallets in this command are the Playwright test adapter, not Phantom.

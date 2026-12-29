@@ -5,17 +5,14 @@ import { buildDepositEscrowInstruction, decodeEscrowAccount, deriveProjectEscrow
 import { projectUuidDigest } from "@/lib/escrow/attestation";
 import { resolveEscrowIdentity } from "@/lib/escrow/server/identity";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isLoopbackHttpEndpoint } from "@/lib/escrow/local-network";
 
 export const runtime = "nodejs";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const LAMPORTS_PATTERN = /^[1-9][0-9]{0,19}$/;
 
-function isLocal(value: string | undefined): boolean {
-  try { return Boolean(value) && ["127.0.0.1", "localhost", "::1"].includes(new URL(value!).hostname); } catch { return false; }
-}
-
 export async function POST(request: NextRequest) {
-  if (process.env.NODE_ENV === "production" || !isLocal(process.env.NEXT_PUBLIC_SUPABASE_URL) || !isLocal(process.env.PROOFFLOW_ESCROW_RPC_URL)) {
+  if (process.env.NODE_ENV === "production" || !isLoopbackHttpEndpoint(process.env.NEXT_PUBLIC_SUPABASE_URL) || !isLoopbackHttpEndpoint(process.env.PROOFFLOW_ESCROW_RPC_URL)) {
     return NextResponse.json({ error: "Local escrow authorization is unavailable." }, { status: 404 });
   }
   try { if (!request.headers.get("origin") || new URL(request.headers.get("origin")!).origin !== request.nextUrl.origin) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 }); } catch { return NextResponse.json({ error: "Invalid request origin." }, { status: 403 }); }

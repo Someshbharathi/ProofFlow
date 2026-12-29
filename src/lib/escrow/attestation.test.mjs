@@ -3,9 +3,30 @@ import test from "node:test";
 import nacl from "tweetnacl";
 import { Keypair } from "@solana/web3.js";
 import { deriveProjectEscrowAddress } from "./chain.ts";
-import { buildEd25519AttestationInstruction, buildInitializationAuthorizationMessage, buildReleaseAuthorizationMessage, projectUuidDigest, signLocalAttestation } from "./attestation.ts";
+import { buildEd25519AttestationInstruction, buildInitializationAuthorizationMessage, buildReleaseAuthorizationMessage, loadLocalEscrowAttestor, projectUuidDigest, signLocalAttestation } from "./attestation.ts";
 
 const projectId = "89ab0123-4567-489a-8bcd-ef0123456789";
+
+test("local attestor rejects unsafe endpoints before decoding a signer", () => {
+  const names = ["NODE_ENV", "NEXT_PUBLIC_SUPABASE_URL", "PROOFFLOW_ESCROW_RPC_URL", "PROOFFLOW_LOCAL_ESCROW_ATTESTOR_SECRET_BASE64"];
+  const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
+  try {
+    process.env.NODE_ENV = "test";
+    process.env.PROOFFLOW_LOCAL_ESCROW_ATTESTOR_SECRET_BASE64 = "AA=="; // Deliberately invalid fixture, never a signing key.
+    for (const endpoint of ["https://127.0.0.1:8999", "http://127.0.0.1:8999/?x=1", "http://127.0.0.1:8999/rpc"]) {
+      process.env.NEXT_PUBLIC_SUPABASE_URL = "http://127.0.0.1:56421";
+      process.env.PROOFFLOW_ESCROW_RPC_URL = endpoint;
+      assert.throws(() => loadLocalEscrowAttestor(), /requires loopback/);
+    }
+    process.env.PROOFFLOW_ESCROW_RPC_URL = "http://127.0.0.1:8999";
+    assert.throws(() => loadLocalEscrowAttestor(), /exactly 64 bytes/);
+  } finally {
+    for (const name of names) {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name];
+    }
+  }
+});
 
 test("project UUID maps deterministically to a 32-byte raw UUID digest", () => {
   const first = projectUuidDigest(projectId);

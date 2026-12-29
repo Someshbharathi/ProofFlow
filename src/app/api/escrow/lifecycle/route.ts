@@ -11,24 +11,18 @@ import { availableActions } from "@/lib/escrow/lifecycle-options";
 import { verifyReceipt } from "@/lib/escrow/lifecycle-verification";
 import { validateEscrowIdentity } from "@/lib/escrow/server/identity-validation";
 import { decodeBase58 } from "@/lib/escrow/transaction-verification";
+import { isLoopbackHttpEndpoint } from "@/lib/escrow/local-network";
 
 export const runtime = "nodejs";
 const endpoint = process.env.PROOFFLOW_ESCROW_RPC_URL ?? "";
-const localHttp = (value: string) => {
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" && ["localhost","127.0.0.1","::1"].includes(url.hostname) &&
-      !url.username && !url.password && url.pathname === "/" && !url.search && !url.hash;
-  } catch { return false; }
-};
 const error = (status: number, message = "Local agreement could not be verified.") =>
   NextResponse.json({ error: message }, { status });
 const limits = new Map<string,number[]>();
 
 export async function POST(request: NextRequest) {
-  if (process.env.NODE_ENV === "production" || !localHttp(endpoint) ||
+  if (process.env.NODE_ENV === "production" || !isLoopbackHttpEndpoint(endpoint) ||
       process.env.NEXT_PUBLIC_PROOFFLOW_ESCROW_RPC_URL !== endpoint ||
-      !localHttp(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "")) return error(404);
+      !isLoopbackHttpEndpoint(process.env.NEXT_PUBLIC_SUPABASE_URL)) return error(404);
   if (request.headers.get("origin") !== request.nextUrl.origin ||
       !["localhost","127.0.0.1"].includes(request.nextUrl.hostname)) return error(403);
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return error(415);

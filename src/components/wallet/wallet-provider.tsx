@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Connection, PublicKey, Transaction } from "@solana/web3.js";
 import { getDevnetBalance, verifyDevnetRpc } from "@/lib/solana-rpc";
+import { isLoopbackHttpEndpoint } from "@/lib/escrow/local-network";
 
 type PhantomPublicKey = { toString: () => string };
 type PhantomEvent = "connect" | "disconnect" | "accountChanged";
@@ -234,10 +235,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const signAndSubmitLocalTransaction = useCallback(async (serializedTransaction: string, lastValidBlockHeight: number, onSubmitted: (signature: string) => void) => {
     if (process.env.NODE_ENV === "production") throw new Error("Local validator transactions are disabled in production.");
     const rpcUrl = process.env.NEXT_PUBLIC_PROOFFLOW_ESCROW_RPC_URL;
-    let parsedRpc: URL;
-    if (!rpcUrl) throw new Error("The configured validator RPC is not loopback-only.");
-    try { parsedRpc = new URL(rpcUrl); } catch { throw new Error("The configured validator RPC is not loopback-only."); }
-    if (parsedRpc.protocol !== "http:" || !["127.0.0.1", "localhost", "::1"].includes(parsedRpc.hostname)) throw new Error("The configured validator RPC is not loopback-only.");
+    if (!rpcUrl || !isLoopbackHttpEndpoint(rpcUrl)) throw new Error("The configured validator RPC is not loopback-only.");
     if (!publicKey || !Number.isSafeInteger(lastValidBlockHeight) || lastValidBlockHeight < 1) throw new Error("Connect the verified Client wallet before submitting this local transaction.");
     const wallet = provider ?? getPhantomProvider();
     if (!wallet?.signTransaction) throw new Error("This Phantom version does not support transaction signing.");

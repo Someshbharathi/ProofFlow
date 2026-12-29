@@ -1,5 +1,9 @@
 ﻿# Blockers
 
+## Local endpoint guard update — 2026-12-29
+
+The six local escrow handlers and the local attestor now share the strict loopback HTTP guard. A focused browser spec passed 3/3 after the change. This does not resolve the timed-browser, Phantom, production, Devnet, external AI, GitHub connectivity or online audit gates below. Local dashboard commit `24a3ea9` is awaiting push because the live GitHub ref check failed on port 443.
+
 ## Dashboard acceptance update — 2026-12-29
 
 The new cross-role fallback and navigation browser case passed, bringing the full isolated suite to 7/7. The generic fallback now enforces the requested role. Local escrow and read-only Devnet wallet labels are distinct. Timed browser journeys, real Phantom, production read-only comparison, public Devnet operations, external AI review, GitHub connectivity and an online dependency audit remain open under the gates below.
