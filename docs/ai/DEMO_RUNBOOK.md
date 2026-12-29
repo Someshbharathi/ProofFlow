@@ -1,5 +1,11 @@
 # End-to-end demonstration runbook
 
+## Recovered local fixture — 2026-12-29
+
+The pinned Supabase stack `5ced1e0f` was resumed with its preserved volume and inspector port 28083. All 16 migrations and pgTAP 64/64 passed. The old `phase6-acceptance-20261221-01` ledger has a zero-byte latest snapshot and must stay preserved. A separate recovery copy later failed validator discovery and is also preserved. Current acceptance uses fresh ledger `~/.cache/proofflow/phase6-fresh-20261229-01` at loopback RPC 28011 with the existing upgradeable SBF, local-only authority and initialized council. The lifecycle harness and full browser suite passed 6/6. Before repeating, verify RPC health, advancing finalized slots, program and council accounts, and the pinned Supabase endpoints. Resume this fresh ledger without `--reset`; if it cannot resume, prepare another isolated fixture and retain the existing ledgers.
+
+The browser command remains `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-local-browser-acceptance.ps1 -AllBrowserAcceptance -ValidatorRpcUrl http://127.0.0.1:28011`. It loads disposable credentials only into its child process. The Playwright wallet adapter is not Phantom. Timed appeal/quorum/inactivity/governance paths remain contract-tested only.
+
 ## Current verified setup — 2026-12-21
 
 The latest full local browser acceptance passed 6/6 with the isolated Supabase stack `5ced1e0f` (loopback API 56421, DB 56422, functions inspector 28083) and a new disposable validator ledger `~/.cache/proofflow/phase6-acceptance-20261221-01` on loopback RPC 28011. This validator loaded the current SBF as an upgradeable program and was initialized with the existing project-scoped local-only authority/attestor and council setup. `scripts/lifecycle-local.mjs` passed before browser acceptance. No prior ledger was reset; preserve the stalled 27997 ledger and the incomplete 28001 ledger too. Do not retrieve or reuse the compromised temporary phrase.

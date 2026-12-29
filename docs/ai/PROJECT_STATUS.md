@@ -1,5 +1,11 @@
 # Project status
 
+## Local recovery and browser acceptance — 2026-12-29
+
+Scoped WSL access resumed Ubuntu and pinned Supabase stack `5ced1e0f` without changing its volume or credentials. The generated inspector port remains 28083. Local Auth health returned HTTP 200, the migration ledger contains all 16 repository migrations, and pgTAP passed 64/64. The previously accepted validator ledger at RPC 28011 has a zero-byte latest snapshot and could not resume. A preserved recovery copy briefly served RPC but later failed validator discovery; neither ledger was reset or deleted. A new disposable ledger `~/.cache/proofflow/phase6-fresh-20261229-01` on loopback RPC 28011 loaded the existing upgradeable SBF with the local-only authority. Its council was initialized and `scripts/lifecycle-local.mjs` passed.
+
+`npm.cmd run validate` passed TypeScript, ESLint, 80/80 application tests and optimized build. The full Playwright suite then passed 6/6 on the pinned stack and fresh validator. It uses the Playwright test-wallet adapter, not Phantom. The generic dashboard fallback now links to working sections and accurately distinguishes available local escrow and finalized receipts from pending Phantom acceptance. Online `npm audit` did not return registry data. Timed appeal/quorum/inactivity/governance browser acceptance, real Phantom, production comparison and Devnet remain open. No production, public-chain or external AI operation occurred.
+
 ## Current Phase 6 dashboard and acceptance checkpoint — 2026-12-21
 
 Client and Freelancer dashboards now derive SOL totals and recent transactions from participant-visible finalized lifecycle receipts and finalized legacy escrow transactions. Amounts use integer lamports, each lifecycle project is counted from its latest receipt, and legacy projects are excluded when lifecycle receipts exist to prevent double counting. Admin overview counts confirmed-admin-visible project records; it does not expose participant-private financial records or transfer controls. Illustrative financial amounts and mock dashboard transaction rows were removed. `/dashboard` now routes signed-in users to the role dashboard. Empty/error/loading handling remains explicit. New dashboard finance tests cover exact formatting, settlement splits, legacy rows and accounting rejection.

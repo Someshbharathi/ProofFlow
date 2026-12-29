@@ -1,5 +1,9 @@
 # Roadmap
 
+## Recovery checkpoint — 2026-12-29
+
+The pinned local Supabase stack is restored with 16 migrations and pgTAP 64/64. The old validator ledger's zero-byte snapshot is preserved; a new isolated upgradeable fixture on RPC 28011 passed the lifecycle harness and full browser suite 6/6. Application validation passes 80/80 plus typecheck, lint and build. Next executable work is cross-role and navigation acceptance, accurate local/Devnet wallet labels, and continued source-level security review. The timed-browser, Phantom, production read-only, Devnet and external-AI gates remain open.
+
 ## Current verified checkpoint — 2026-12-21
 
 - Client and Freelancer dashboard totals and transaction history now come from finalized, participant-visible lifecycle receipts and finalized legacy transaction records; mock financial rows/values were removed. Admin project counts require a confirmed admin profile and do not expose participant-private payouts.

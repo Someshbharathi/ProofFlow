@@ -1,5 +1,11 @@
 ﻿# Blockers
 
+## Local recovery update — 2026-12-29
+
+The pinned Supabase stack `5ced1e0f` is healthy again on loopback API 56421, DB 56422 and inspector 28083. Its 16 migrations and pgTAP 64/64 were verified today. The preserved 2026-12-21 validator ledger cannot resume because its latest snapshot is zero bytes; a separate copy with only that zero-byte snapshot excluded later failed discovery. A fresh ledger `phase6-fresh-20261229-01` now runs the current upgradeable program and council on RPC 28011. The local lifecycle harness and full browser acceptance pass 6/6. Keep the original, recovery copy, older ledgers and old stopped Supabase stack intact. GitHub still refuses a port-443 connection, so the three prior commits and this milestone remain local until a live remote-ref check succeeds. Online dependency audit remains unavailable.
+
+Timed financial browser paths, real Phantom, production read-only access, Devnet authorization and external AI review remain gated as described below. The passing local suite does not resolve those gates.
+
 ## Current Phase 6 gates — 2026-12-21
 
 - **Local MVP validation:** clear for the documented synthetic demo. Current-code browser acceptance passes 6/6 on loopback RPC 28011; `npm.cmd run validate` passes 80/80 application tests; Rust passes 14 unit plus 5 program tests; Anchor passes 29/29; the local lifecycle harness passes. This is not Phantom or public-chain evidence.

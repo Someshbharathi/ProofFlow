@@ -1,5 +1,15 @@
 # Engineering handoff
 
+## 2026-12-29 — pinned-stack recovery and current-code acceptance
+
+**Environment:** Scoped WSL access works. The existing Supabase stack `5ced1e0f` was resumed from its generated project copy with `--frozen --eager`; API/Auth health is 200, inspector stays at 28083, all 16 migrations are recorded, and local pgTAP passes 64/64. The original phase-6 validator ledger has a zero-byte latest snapshot. A separate copied ledger excluded only that zero-byte snapshot, briefly served RPC, then failed discovery; both are preserved. A new ledger `~/.cache/proofflow/phase6-fresh-20261229-01` runs the existing upgradeable program on loopback RPC 28011 with the project-scoped local authority and initialized council. The local lifecycle harness passed.
+
+**Validation:** `npm.cmd run validate` passed typecheck, ESLint, 80/80 application tests and optimized build. The first browser attempt failed five tests at RPC connection after validator discovery failure; it made no successful journey assertions. Against the new fresh fixture, the complete Playwright suite passed 6/6 in 8.2 minutes. This is synthetic test-wallet acceptance, not Phantom. The online npm audit failed to return registry data. A dashboard fallback correction removes stale claims that escrow/payment are unavailable and links to implemented role sections. Full source review, diff check and secret scan are required before this milestone commit.
+
+**Git:** At recovery HEAD was `7235703`, with three commits ahead of cached `origin/development/proofflow-mvp`. `git ls-remote` still could not reach GitHub port 443. Preserve untracked `scripts/ai/review.mjs`; do not stage it. Record the new commit and push status below after final validation. No reset, migration, production operation, public transaction or external AI request occurred.
+
+**Next:** Add cross-role browser checks and clarify local escrow versus read-only Devnet wallet labels. Timed browser cases remain blocked by validator Unix-time control; ProgramTest evidence remains separate. Production read-only access and real Phantom still need the specified supervisor-provided environments.
+
 ## 2026-12-21 — dashboard accounting and local acceptance
 
 **Branch/ref:** `development/proofflow-mvp`, local commits `c8e6d2a` (dashboard accounting) and `0885a03` (handoff sync), from `9e9b956`. Both are local; the branch is ahead of its tracked remote by two commits. `origin` is configured to the intended ProofFlow GitHub repository, but `git ls-remote origin refs/heads/development/proofflow-mvp refs/heads/main` failed because the host could not connect to GitHub on port 443; the remote ref could not be verified, so no push was attempted. Preserve untracked `scripts/ai/review.mjs` and do not stage it.
