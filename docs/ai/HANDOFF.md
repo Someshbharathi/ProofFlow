@@ -4,6 +4,8 @@
 
 The Client and Freelancer dashboard workflow tabs now have tab/panel relationships, one tab stop per tablist, and ArrowLeft/ArrowRight/Home/End navigation. `npm.cmd run validate` passed TypeScript, ESLint, 83/83 application tests, and optimized build. `tests/browser/escrow-acceptance.spec.ts` now covers tab focus and relationships; browser execution is blocked while the local stack credential incident is unresolved.
 
+Implementation milestone `d1c0350` (`feat(dashboard): improve workflow tab accessibility`) is committed on `development/proofflow-mvp`. It is awaiting push because host TCP 443 fails and a live remote-ref check cannot complete. The browser regression assertions are included but have not run.
+
 Git recovery: `origin` is configured as `https://github.com/Someshbharathi/ProofFlow.git`; local Git configuration shows HTTPS Schannel and HTTP/1.1 with no URL rewrite. Windows DNS resolves `github.com`, while `Test-NetConnection github.com -Port 443` fails. `git ls-remote --heads origin refs/heads/development/proofflow-mvp refs/heads/main` returns `getaddrinfo() thread failed to start`. HEAD is `e49f3faa77309cff3627c62badfa46c520458e7f`; the cached tracking ref currently equals HEAD, but that is not live remote verification. No fetch or push succeeded, and no push was attempted after the failed live-ref probe.
 
 WSL recovery: ordinary `wsl.exe --list --verbose` returns `Wsl/E_ACCESSDENIED`. The previously successful narrowly scoped elevated invocation `wsl.exe -d Ubuntu-24.04 -- true` succeeded with exit 0. A scoped WSL inspection confirmed Ubuntu 24.04 and Podman 4.9.3. The denial is specific to the Codex execution boundary; no host WSL reinstall/reset is indicated.
