@@ -1,5 +1,17 @@
 # Engineering handoff
 
+## 2026-12-31 — dashboard keyboard access and infrastructure recovery
+
+The Client and Freelancer dashboard workflow tabs now have tab/panel relationships, one tab stop per tablist, and ArrowLeft/ArrowRight/Home/End navigation. `npm.cmd run validate` passed TypeScript, ESLint, 83/83 application tests, and optimized build. `tests/browser/escrow-acceptance.spec.ts` now covers tab focus and relationships; browser execution is blocked while the local stack credential incident is unresolved.
+
+Git recovery: `origin` is configured as `https://github.com/Someshbharathi/ProofFlow.git`; local Git configuration shows HTTPS Schannel and HTTP/1.1 with no URL rewrite. Windows DNS resolves `github.com`, while `Test-NetConnection github.com -Port 443` fails. `git ls-remote --heads origin refs/heads/development/proofflow-mvp refs/heads/main` returns `getaddrinfo() thread failed to start`. HEAD is `e49f3faa77309cff3627c62badfa46c520458e7f`; the cached tracking ref currently equals HEAD, but that is not live remote verification. No fetch or push succeeded, and no push was attempted after the failed live-ref probe.
+
+WSL recovery: ordinary `wsl.exe --list --verbose` returns `Wsl/E_ACCESSDENIED`. The previously successful narrowly scoped elevated invocation `wsl.exe -d Ubuntu-24.04 -- true` succeeded with exit 0. A scoped WSL inspection confirmed Ubuntu 24.04 and Podman 4.9.3. The denial is specific to the Codex execution boundary; no host WSL reinstall/reset is indicated.
+
+Credential incident and service gate: `supabase stack status --stack 5ced1e0f` unexpectedly included local authentication keys in its output. Their values are deliberately not recorded here and must be treated as compromised. Do not reuse them or invoke commands that emit them. The pinned stack reported unavailable; its database volume and all validator ledgers remain untouched. Browser acceptance, migration verification, finalized reconciliation, and the local demonstration were not run. Resume requires a supported rotation path that preserves the existing stack volume and credentials policy. No production or public-chain operation occurred. Preserve `scripts/ai/review.mjs` as untracked.
+
+Next actions: retry read-only live refs after Windows-host TCP 443 connectivity works; verify the intended refs before pushing normally. Obtain an approved local credential rotation path that preserves stack `5ced1e0f`, then verify services/migrations and the paired validator before running the documented demo. Continue offline source work meanwhile.
+
 ## 2026-12-29 — offline AI INR reservation work
 
 The synthetic pilot remains disabled (`approvedPilot = null`). `syntheticSession` now requires an approval-bound INR-per-USD ceiling and synchronous ₹8 notice callback. It reserves every attempt in USD and conservative INR paise before transport, denies a request that would exceed ₹10, reports the reserved INR amount and notice status, and permanently denies later transport if the notice fails. Recovery found and fixed an argument-order bug in `startPilot()` so an approved run passes its USD ceiling, clock, and INR controls in the expected positions. No key, provider or customer data was used. The pilot tests passed 8/8, `npm.cmd run validate` passed typecheck, ESLint, 83/83 application tests and optimized build, `git diff --check` passed, and the deterministic 20-case baseline matched 17 draft labels with zero provider requests. Node emitted existing experimental TypeScript stripping/module-type warnings.

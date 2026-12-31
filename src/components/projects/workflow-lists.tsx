@@ -1,15 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { ArrowRight, Users } from "lucide-react";
 import { EmptyState, StatusBadge } from "@/components/dashboard/dashboard-ui";
 import { ProjectCards, formatProjectDate, formatSol } from "@/components/projects/project-widgets";
 import { CancelInvitationButton, ClientApplicationDecision, RespondInvitationButton, WithdrawApplicationButton } from "@/components/projects/workflow-actions";
 import type { ClientApplication, ClientInvitation, ClientMembership, FreelancerApplication, FreelancerInvitation, FreelancerMembership } from "@/lib/workflows";
 
-function Tabs({ items, value, onChange }: { items: string[]; value: string; onChange: (value: string) => void }) {
-  return <div role="tablist" className="flex gap-1 border-b border-white/[.06] px-3 pt-2">{items.map(item => <button key={item} role="tab" aria-selected={value === item} onClick={() => onChange(item)} className={`rounded-t-lg border-b-2 px-2.5 py-2 text-[9px] transition ${value === item ? "border-violet-300 text-violet-100" : "border-transparent text-slate-500 hover:text-slate-200"}`}>{item}</button>)}</div>;
+function Tabs({ id, items, value, onChange }: { id: string; items: string[]; value: string; onChange: (value: string) => void }) {
+  function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    const currentIndex = items.indexOf(value);
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % items.length;
+    if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + items.length) % items.length;
+    if (event.key === "Home") nextIndex = 0;
+    if (event.key === "End") nextIndex = items.length - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    onChange(items[nextIndex]);
+    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
+  }
+  return <div role="tablist" aria-label="Dashboard workflow" onKeyDown={onKeyDown} className="flex gap-1 border-b border-white/[.06] px-3 pt-2">{items.map((item, index) => <button key={item} type="button" id={`${id}-tab-${index}`} role="tab" aria-selected={value === item} aria-controls={`${id}-panel`} tabIndex={value === item ? 0 : -1} onClick={() => onChange(item)} className={`rounded-t-lg border-b-2 px-2.5 py-2 text-[9px] transition ${value === item ? "border-violet-300 text-violet-100" : "border-transparent text-slate-500 hover:text-slate-200"}`}>{item}</button>)}</div>;
 }
 
 function ClientInvitationRows({ invitations }: { invitations: ClientInvitation[] }) {
@@ -30,9 +42,12 @@ export function ClientDashboardWorkflow({ projects, invitations, assignments, er
   error?: string | null;
 }) {
   const [tab, setTab] = useState("Projects");
+  const tabId = useId();
   if (error) return <p role="alert" className="p-4 text-[10px] leading-5 text-amber-100">{error}</p>;
-  return <><Tabs items={["Projects", "Invitations", "Assigned"]} value={tab} onChange={setTab} />
-    {tab === "Projects" ? <ProjectCards projects={projects.slice(0, 3)} detailBase="/client/dashboard/projects" emptyTitle="No projects yet" emptyCopy="Create a project to define work and milestones." /> : tab === "Invitations" ? <ClientInvitationRows invitations={invitations} /> : <ClientAssignmentRows assignments={assignments} />}
+  return <><Tabs id={tabId} items={["Projects", "Invitations", "Assigned"]} value={tab} onChange={setTab} />
+    <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-tab-${["Projects", "Invitations", "Assigned"].indexOf(tab)}`} tabIndex={0} className="outline-none focus-visible:ring-1 focus-visible:ring-violet-300/40">
+      {tab === "Projects" ? <ProjectCards projects={projects.slice(0, 3)} detailBase="/client/dashboard/projects" emptyTitle="No projects yet" emptyCopy="Create a project to define work and milestones." /> : tab === "Invitations" ? <ClientInvitationRows invitations={invitations} /> : <ClientAssignmentRows assignments={assignments} />}
+    </div>
     <div className="border-t border-white/[.05] px-4 py-2 text-right"><Link href={tab === "Invitations" ? "/client/dashboard/invitations" : tab === "Assigned" ? "/client/dashboard/my-projects" : "/client/dashboard/my-projects"} className="inline-flex items-center gap-1 text-[9px] text-violet-200 hover:text-white">{tab === "Invitations" ? "Manage invitations" : tab === "Assigned" ? "View assigned projects" : "View all projects"} <ArrowRight size={11} /></Link></div>
   </>;
 }
@@ -58,9 +73,12 @@ export function FreelancerDashboardWorkflow({ applications, invitations, error }
   applications: FreelancerApplication[]; invitations: FreelancerInvitation[]; error?: string | null;
 }) {
   const [tab, setTab] = useState("Applications");
+  const tabId = useId();
   if (error) return <p role="alert" className="p-4 text-[10px] leading-5 text-amber-100">{error}</p>;
-  return <><Tabs items={["Applications", "Invitations"]} value={tab} onChange={setTab} />
-    {tab === "Applications" ? <FreelancerApplicationRows applications={applications} /> : <FreelancerInvitationRows invitations={invitations} />}
+  return <><Tabs id={tabId} items={["Applications", "Invitations"]} value={tab} onChange={setTab} />
+    <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-tab-${["Applications", "Invitations"].indexOf(tab)}`} tabIndex={0} className="outline-none focus-visible:ring-1 focus-visible:ring-violet-300/40">
+      {tab === "Applications" ? <FreelancerApplicationRows applications={applications} /> : <FreelancerInvitationRows invitations={invitations} />}
+    </div>
     <div className="border-t border-white/[.05] px-4 py-2 text-right"><Link href={tab === "Invitations" ? "/freelancer/dashboard/invitations" : "/freelancer/dashboard/applications"} className="inline-flex items-center gap-1 text-[9px] text-violet-200 hover:text-white">Manage {tab.toLowerCase()} <ArrowRight size={11} /></Link></div>
   </>;
 }

@@ -38,8 +38,26 @@ test("participants stay in their role and reach implemented sections from a fall
 
     await client.goto(`${baseURL}/freelancer/dashboard/settings`);
     await expect(client).toHaveURL(`${baseURL}/client/dashboard`);
+    const clientTabs = client.getByRole("tablist", { name: "Dashboard workflow" });
+    const clientProjectsTab = clientTabs.getByRole("tab", { name: "Projects" });
+    await expect(clientProjectsTab).toHaveAttribute("aria-selected", "true");
+    await clientProjectsTab.focus();
+    await client.keyboard.press("ArrowRight");
+    const clientInvitationsTab = clientTabs.getByRole("tab", { name: "Invitations" });
+    await expect(clientInvitationsTab).toBeFocused();
+    await expect(clientInvitationsTab).toHaveAttribute("aria-selected", "true");
+    const clientInvitationsTabId = await clientInvitationsTab.getAttribute("id");
+    if (!clientInvitationsTabId) throw new Error("The selected workflow tab has no accessible ID.");
+    await expect(client.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", clientInvitationsTabId);
+    await client.keyboard.press("Home");
+    await expect(clientProjectsTab).toBeFocused();
     await freelancer.goto(`${baseURL}/client/dashboard/settings`);
     await expect(freelancer).toHaveURL(`${baseURL}/freelancer/dashboard`);
+    const freelancerTabs = freelancer.getByRole("tablist", { name: "Dashboard workflow" });
+    const freelancerApplicationsTab = freelancerTabs.getByRole("tab", { name: "Applications" });
+    await freelancerApplicationsTab.focus();
+    await freelancer.keyboard.press("End");
+    await expect(freelancerTabs.getByRole("tab", { name: "Invitations" })).toBeFocused();
 
     const network = client.getByRole("button", { name: "Local escrow and Devnet wallet status" });
     await network.click();

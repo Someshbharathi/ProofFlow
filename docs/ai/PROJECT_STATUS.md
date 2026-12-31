@@ -1,5 +1,11 @@
 # Project status
 
+## Dashboard workflow keyboard access and infrastructure recovery — 2026-12-31
+
+Client and Freelancer dashboard workflow tabs now expose linked tab/panel semantics, roving keyboard focus, and Arrow/Home/End navigation. TypeScript, ESLint, all 83 application tests, and optimized build pass. Browser regression assertions were added but could not run because local service credentials were unexpectedly emitted by a status command and are now treated as compromised.
+
+Recovery diagnosis: Windows DNS resolves GitHub, but a Windows TCP 443 probe fails; Git reports `getaddrinfo() thread failed to start`. The configured origin is the intended ProofFlow GitHub repository, and no URL rewrite or project Git override was found. The live remote refs remain unverified and no push was attempted. Ordinary Codex WSL access returns `Wsl/E_ACCESSDENIED`; the previously documented scoped call `wsl.exe -d Ubuntu-24.04 -- true` succeeds, confirming the denial is execution-environment-specific. Ubuntu 24.04 and rootless Podman 4.9.3 are available. The pinned stack currently reports unavailable. Do not use the exposed local keys or resume that stack until an approved rotation path that preserves its volume is available. No database, validator, production, or public-chain mutation was performed.
+
 ## Offline AI budget preparation — 2026-12-29
 
 The disabled synthetic pilot now requires a reviewed INR-per-USD ceiling embedded in its approval and reserves each possible request against both its $0.05 ceiling and the cumulative ₹10 limit before transport. It emits a one-time ₹8 notice; if notice delivery throws, subsequent requests are denied. Mock transport tests cover the threshold, cap, missing usage and failed notice. The local deterministic 20-case benchmark completed with 17 matching draft labels and zero provider requests. No external AI request was made. Independent label review, private process-only key injection, provider/data terms, a verified billing conversion ceiling and posted-INR reconciliation remain open; the `approvedPilot` gate remains `null`.

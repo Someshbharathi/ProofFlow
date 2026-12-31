@@ -1,5 +1,15 @@
 ﻿# Blockers
 
+## 2026-12-31 recovery gates
+
+- **GitHub:** `github.com` resolves on the Windows host, but TCP 443 fails. Git returns `getaddrinfo() thread failed to start`. `origin` is the intended ProofFlow repository. The live branch refs are unverified; do not push until a live `git ls-remote` succeeds and the development branch is confirmed safe.
+- **WSL:** ordinary WSL calls from Codex return `Wsl/E_ACCESSDENIED`; the previously documented scoped elevated check succeeds. Ubuntu 24.04 and rootless Podman 4.9.3 are available, so this is not evidence of a broken host WSL installation.
+- **Local services and credential containment:** stack `5ced1e0f` currently reports unavailable. A status command unexpectedly emitted its local auth keys; values are intentionally omitted and must not be reused. Browser tests, migration checks, validator pairing/reconciliation, and the demo are blocked until a supported local key rotation procedure that preserves the existing volume is supplied. No validator ledger or database was changed.
+
+## Dashboard workflow accessibility — 2026-12-31
+
+The Client and Freelancer overview workflow tabs now support keyboard navigation and explicit ARIA tab/panel relationships. Application validation passes 83/83 plus typecheck, lint, and optimized build. Browser regressions were authored but are not verified until service credentials are rotated and the isolated environment is restored.
+
 ## Offline AI pilot gate — 2026-12-29
 
 Offline tests now exercise a ₹10 conservative reservation stop and a ₹8 notice that blocks further transport on failure. The pilot remains disabled in code. Two independent label reviews, secure process-only key access, provider/data-use approval, a reviewed upper bound for billing conversion and posted-charge reconciliation are still required before any paid request. No external request or cost occurred. The escrow guard commit `2706559` and earlier local commits await GitHub connectivity.

@@ -1,5 +1,9 @@
 # End-to-end demonstration runbook
 
+## Recovery hold — 2026-12-31
+
+Do not run the browser demo against stack `5ced1e0f` until the local authentication keys have been rotated through a supported procedure that preserves its volume. A status command unexpectedly emitted those keys; their values are not recorded and must not be used. Once the supervisor supplies the approved rotation path, verify loopback API/Auth health, DB health and all 16 migrations, then resume only the paired `phase6-fresh-20261229-01` validator ledger without reset. Verify current program/council state and finalized reconciliation before launching the documented browser runner. No service or ledger mutation was performed during this recovery checkpoint.
+
 ## Local escrow endpoint requirement — 2026-12-29
 
 The local escrow API routes, signer loader, browser wallet signer and legacy action panel require root-path `http://` loopback endpoints. Do not include userinfo, query strings or fragments. This matches the isolated browser runner's fail-closed endpoint check. After all source guard changes, the focused `tests/browser/escrow-acceptance.spec.ts` run passed 3/3 on stack `5ced1e0f` and fresh validator RPC 28011. The preceding full-suite 7/7 result belongs to the dashboard milestone before this guard change.

@@ -1,5 +1,9 @@
 # Roadmap
 
+## Dashboard workflow accessibility and recovery — 2026-12-31
+
+Client and Freelancer overview workflow tabs now support keyboard navigation and ARIA tab/panel semantics; TypeScript, ESLint, 83/83 tests and optimized build pass. Browser regressions are authored but await restored isolated services. GitHub is blocked by failed Windows TCP 443 despite DNS resolution, and WSL requires the previously documented scoped access. A local Supabase status command emitted authentication keys, so treat them as compromised and do not use them; obtain a supported rotation path that preserves the existing stack volume before service/demo recovery. Continue independent application work while these infrastructure gates remain.
+
 ## Offline AI spending guard — 2026-12-29
 
 The disabled synthetic pilot now has conservative ₹10 reservation and ₹8 notice gates with mock transport coverage. It needs a reviewed billing-conversion ceiling and posted-charge reconciliation before an approved paid run. Independent label and provider/privacy decisions remain external gates. Continue the local MVP and scoped security review while those are pending.
