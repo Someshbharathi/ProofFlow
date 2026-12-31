@@ -1,5 +1,9 @@
 # Project status
 
+## Offline AI budget preparation — 2026-12-29
+
+The disabled synthetic pilot now requires a reviewed INR-per-USD ceiling embedded in its approval and reserves each possible request against both its $0.05 ceiling and the cumulative ₹10 limit before transport. It emits a one-time ₹8 notice; if notice delivery throws, subsequent requests are denied. Mock transport tests cover the threshold, cap, missing usage and failed notice. The local deterministic 20-case benchmark completed with 17 matching draft labels and zero provider requests. No external AI request was made. Independent label review, private process-only key injection, provider/data terms, a verified billing conversion ceiling and posted-INR reconciliation remain open; the `approvedPilot` gate remains `null`.
+
 ## Escrow endpoint guard review — 2026-12-29
 
 All six local escrow API handlers, the local attestor loader, browser wallet signer and legacy action panel now use the shared `isLoopbackHttpEndpoint` guard. It requires root-path HTTP loopback URLs without userinfo, query or fragment; the previous checks accepted more URL forms. The shared guard regression covers unsafe forms, and an attestor-loader test checks rejection before key decoding. `npm.cmd run validate` passed TypeScript, ESLint, 81/81 application tests and optimized build after the source edits; `npm.cmd test` passed 81/81 again after the fixture-only change. The focused escrow browser spec passed 3/3, including role navigation and a finalized milestone payment, on the isolated stack and validator. This narrows local configuration exposure; it does not certify production security or add live signing authority.

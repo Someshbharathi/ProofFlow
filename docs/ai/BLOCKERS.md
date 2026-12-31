@@ -1,5 +1,9 @@
 ﻿# Blockers
 
+## Offline AI pilot gate — 2026-12-29
+
+Offline tests now exercise a ₹10 conservative reservation stop and a ₹8 notice that blocks further transport on failure. The pilot remains disabled in code. Two independent label reviews, secure process-only key access, provider/data-use approval, a reviewed upper bound for billing conversion and posted-charge reconciliation are still required before any paid request. No external request or cost occurred. The escrow guard commit `2706559` and earlier local commits await GitHub connectivity.
+
 ## Local endpoint guard update — 2026-12-29
 
 The six local escrow handlers and the local attestor now share the strict loopback HTTP guard. A focused browser spec passed 3/3 after the change. This does not resolve the timed-browser, Phantom, production, Devnet, external AI, GitHub connectivity or online audit gates below. Local dashboard commit `24a3ea9` is awaiting push because the live GitHub ref check failed on port 443.

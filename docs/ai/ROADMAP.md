@@ -1,5 +1,9 @@
 # Roadmap
 
+## Offline AI spending guard — 2026-12-29
+
+The disabled synthetic pilot now has conservative ₹10 reservation and ₹8 notice gates with mock transport coverage. It needs a reviewed billing-conversion ceiling and posted-charge reconciliation before an approved paid run. Independent label and provider/privacy decisions remain external gates. Continue the local MVP and scoped security review while those are pending.
+
 ## Endpoint guard milestone — 2026-12-29
 
 The local escrow handlers, attestor loader, browser wallet signer and legacy action panel now share the strict loopback HTTP endpoint helper. Focused browser acceptance passed 3/3 after all source edits; a full-suite 7/7 result predates this guard change. Application validation passed 81/81 plus typecheck, lint and build. Continue scoped security review and prepare the next unblocked local MVP acceptance. Timed browser cases and external-access gates remain open.

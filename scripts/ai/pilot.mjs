@@ -22,27 +22,44 @@ export async function parseResponse(response) {
 }
 
 // One session per approved benchmark. The per-run reservation is consumed even on failure.
-export function syntheticSession(send, ceilingMicros, now = Date.now) {
+export function syntheticSession(send, ceilingMicros, now = Date.now, billing) {
   if (!Number.isSafeInteger(ceilingMicros) || ceilingMicros < 2500 || ceilingMicros > 50000) {
     throw new Error("Invalid spending ceiling.");
   }
+  const fxCeiling = billing?.inrPaisePerUSD;
+  if (!Number.isSafeInteger(fxCeiling) || fxCeiling < 1 ||
+      !Number.isSafeInteger(ceilingMicros * fxCeiling) ||
+      typeof billing.onINR8 !== "function") throw new Error("INR budget controls are unavailable.");
   let reserved = 0;
   let measured = 0;
   let unknown = 0;
   let availableAt = 0;
+  let notifiedINR8 = false;
+  let noticeFailed = false;
   const sent = new Set();
+  const reservedINRPaise = micros => Math.ceil(micros * fxCeiling / 1e6);
   const provider = createPilotProvider(async (body, signal) => {
     const payload = body.messages[1].content;
     const serialized = JSON.stringify(body);
-    if (signal.aborted || !allowedPayloads.has(payload) || sent.has(payload) ||
+    if (signal.aborted || noticeFailed || !allowedPayloads.has(payload) || sent.has(payload) ||
         body.messages[0].content !== buildEvaluationPrompt(cases[0].input).systemPrompt ||
         Buffer.byteLength(serialized) > 4096 || body.model !== model || body.store !== false ||
-        body.max_completion_tokens !== 500 || now() < availableAt || reserved + 2500 > ceilingMicros) {
+        body.max_completion_tokens !== 500 || now() < availableAt || reserved + 2500 > ceilingMicros ||
+        reservedINRPaise(reserved + 2500) > 1000) {
       throw new Error("Pilot request denied.");
     }
-    sent.add(payload);
     reserved += 2500;
     availableAt = now() + 12100;
+    if (!notifiedINR8 && reservedINRPaise(reserved) >= 800) {
+      try {
+        billing.onINR8();
+        notifiedINR8 = true;
+      } catch {
+        noticeFailed = true;
+        throw new Error("Budget notice unavailable.");
+      }
+    }
+    sent.add(payload);
     unknown++;
     const response = await send(serialized, signal);
     const { prompt_tokens: input, completion_tokens: output } = response?.usage ?? {};
@@ -58,13 +75,16 @@ export function syntheticSession(send, ceilingMicros, now = Date.now) {
     provider,
     wait: () => delay(Math.max(0, availableAt - now())),
     usage: () => ({ requests: sent.size, reservedUSD: reserved / 1e6,
-      estimatedUSDWithUsage: measured / 1e7, missingUsage: unknown }),
+      reservedINRPaise: reservedINRPaise(reserved), inrNoticeSent: notifiedINR8,
+      inrNoticeFailed: noticeFailed,
+      fxCeilingPaisePerUSD: fxCeiling, estimatedUSDWithUsage: measured / 1e7, missingUsage: unknown }),
   };
 }
 
 export async function startPilot(env = process.env) {
   if (!approvedPilot || approvedPilot.model !== model || approvedPilot.scope !== "synthetic-v1" ||
-      approvedPilot.privacyAccepted !== true || approvedPilot.maxMicros !== 50000) {
+      approvedPilot.privacyAccepted !== true || approvedPilot.maxMicros !== 50000 ||
+      !Number.isSafeInteger(approvedPilot.inrPaisePerUSD) || approvedPilot.inrPaisePerUSD < 1) {
     throw new Error("Synthetic pilot is awaiting approval.");
   }
   const key = env.OPENAI_API_KEY;
@@ -84,5 +104,7 @@ export async function startPilot(env = process.env) {
   // Exclusive, persistent ticket across process restarts. No participant data or key on disk.
   const ticket = await open(new URL("./.synthetic-v1.reserved", import.meta.url), "wx", 0o600);
   await ticket.close();
-  return syntheticSession((body, signal) => request("/chat/completions", signal, body), approvedPilot.maxMicros);
+  return syntheticSession((body, signal) => request("/chat/completions", signal, body),
+    approvedPilot.maxMicros, Date.now, { inrPaisePerUSD: approvedPilot.inrPaisePerUSD,
+      onINR8: () => console.warn("Synthetic AI pilot reserved spend reached INR 8; the INR 10 hard stop remains active.") });
 }
