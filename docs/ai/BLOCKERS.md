@@ -17,6 +17,12 @@
 - Existing validator ledger directories were enumerated by name only; no ledger contents or recovery phrases were read. The old validator recovery phrase remains separately compromised. Do not reuse it or pair an unverified ledger with the application.
 - WSL access now succeeds with `wsl.exe -d Ubuntu-24.04 -- true`; rootless Podman 4.9.3 is available. The CLI has no documented supported in-place key rotation path. Do not resume stack `5ced1e0f` using the exposed values. Browser acceptance awaits a fresh, verified local-only runtime using new credentials and a paired disposable validator, while preserving this volume and all ledgers.
 
+## Fresh stack and validator toolchain — 2027-01-02
+
+- Fresh Supabase experimental stack `proofflow-isolated-20270102-a` is ready under `/home/somesh/.cache/proofflow-runtime/`, using Supabase CLI 3.6.0 and rootless Podman. CLI status was parsed in memory; no credential fields or URLs were emitted. All reported service endpoints use `127.0.0.1` and dynamic ports. Migration history matches all 16 repository migrations and pgTAP passes 64/64.
+- Current source built to the isolated artifacts directory with installed platform-tools v1.43. Fresh validator ledger `validator-ledger` runs at 127.0.0.1:28100 and has the program loaded at its configured public ID. The genesis-loaded ProgramData has no usable upgrade authority, so council initialization failed. Do not reuse old program keypairs. Resolve a fresh local program identity/authority pairing before escrow acceptance.
+- The browser runner now supports validated external WSL cache project and attestor paths. A focused payment test started Next.js with fresh process-only Supabase values but failed during fixture setup waiting for finalized lifecycle status; it did not reach payment or notification assertions. No old runtime was contacted.
+
 ## 2026-12-31 recovery gates
 
 - **GitHub:** `github.com` resolves on the Windows host, but TCP 443 fails. Git returns `getaddrinfo() thread failed to start`. `origin` is the intended ProofFlow repository. The live branch refs are unverified; do not push until a live `git ls-remote` succeeds and the development branch is confirmed safe.

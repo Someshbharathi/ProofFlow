@@ -4,13 +4,31 @@ param(
   [string]$ExpectedApiUrl = "http://127.0.0.1:56421",
   [string]$ValidatorRpcUrl = "http://127.0.0.1:8999",
   [string]$SupabaseProjectPath = "supabase/.temp/phase5-fresh-20261219/project",
+  [string]$LocalAttestorPath = "supabase/.temp/flow-mvp/keys/attestor.json",
   [switch]$DisputeOnly,
   [switch]$AllBrowserAcceptance
 )
 
 $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$attestorPath = Join-Path $repoRoot "supabase/.temp/flow-mvp/keys/attestor.json"
+$attestorPath = $null
+$attestorJson = $null
+$wslCacheRoot = "/home/somesh/.cache/proofflow-runtime/"
+if ($LocalAttestorPath.StartsWith($wslCacheRoot, [StringComparison]::Ordinal)) {
+  if ($LocalAttestorPath -notmatch '^/home/somesh/\.cache/proofflow-runtime/[A-Za-z0-9._/-]+$' -or $LocalAttestorPath -match '(^|/)\.\.?(/|$)') {
+    throw "The isolated WSL attestor path is invalid."
+  }
+  $attestorJson = & wsl.exe -d Ubuntu-24.04 -- cat -- $LocalAttestorPath 2>$null
+  if ($LASTEXITCODE -ne 0) { throw "The isolated local attestor is unavailable." }
+} else {
+  $attestorPath = [IO.Path]::GetFullPath((Join-Path $repoRoot $LocalAttestorPath))
+  $rootPrefixForAttestor = $repoRoot.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+  if (-not $attestorPath.StartsWith($rootPrefixForAttestor, [StringComparison]::OrdinalIgnoreCase)) {
+    throw "The local attestor must be inside the repository or isolated WSL cache."
+  }
+  if (-not (Test-Path -LiteralPath $attestorPath)) { throw "The isolated local attestor is unavailable." }
+  $attestorJson = Get-Content -LiteralPath $attestorPath -Raw
+}
 $dotenvNames = @()
 $dotenvPath = Join-Path $repoRoot ".env.local"
 if (Test-Path -LiteralPath $dotenvPath) {
@@ -29,26 +47,27 @@ function Assert-LoopbackHttp([string]$value, [string]$label) {
   }
 }
 
-if (-not (Test-Path -LiteralPath $attestorPath)) {
-  throw "The isolated local Supabase runtime or local-only attestor is unavailable."
-}
 if (-not (Test-Path -LiteralPath (Join-Path $repoRoot "node_modules/playwright-core/.local-browsers/chromium-1259"))) {
   throw "Project-local Playwright Chromium is not installed."
 }
 
-$supabaseProject = (Resolve-Path -LiteralPath (Join-Path $repoRoot $SupabaseProjectPath)).Path
-$rootPrefix = $repoRoot.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
-if (-not $supabaseProject.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase)) {
-  throw "The isolated Supabase project must remain inside the repository workspace."
-}
-if ($StackId -notmatch '^(?:[a-f0-9]{8}|[a-f0-9]{64})$' -or
-    $SupabaseProjectPath -notmatch '^[A-Za-z0-9._\\/-]+$' -or $SupabaseProjectPath -match '(^|[\\/])\.\.([\\/]|$)') {
+$isWslCacheProject = $SupabaseProjectPath.StartsWith($wslCacheRoot, [StringComparison]::Ordinal)
+if ($StackId -notmatch '^(?:[A-Za-z0-9][A-Za-z0-9_-]{2,63}|[a-f0-9]{64})$' -or
+    $SupabaseProjectPath -match '(^|[\\/])\.\.([\\/]|$)') {
   throw "The isolated Supabase stack or project path is invalid."
 }
-$drive = $repoRoot.Substring(0,1).ToLowerInvariant()
-$linuxRoot = "/mnt/$drive/" + $repoRoot.Substring(3).Replace("\", "/")
-$relativeProject = $SupabaseProjectPath.Replace("\", "/")
-$linuxProject = "$linuxRoot/$relativeProject"
+if ($isWslCacheProject) {
+  if ($SupabaseProjectPath -notmatch '^/home/somesh/\.cache/proofflow-runtime/[A-Za-z0-9._/-]+$') { throw "The isolated WSL Supabase project path is invalid." }
+  $linuxProject = $SupabaseProjectPath
+} else {
+  if ($SupabaseProjectPath -notmatch '^[A-Za-z0-9._\\/-]+$') { throw "The isolated Supabase project path is invalid." }
+  $supabaseProject = (Resolve-Path -LiteralPath (Join-Path $repoRoot $SupabaseProjectPath)).Path
+  $rootPrefix = $repoRoot.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+  if (-not $supabaseProject.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase)) { throw "The isolated Supabase project must remain inside the repository workspace." }
+  $drive = $repoRoot.Substring(0,1).ToLowerInvariant()
+  $linuxRoot = "/mnt/$drive/" + $repoRoot.Substring(3).Replace("\", "/")
+  $linuxProject = "$linuxRoot/$($SupabaseProjectPath.Replace("\", "/"))"
+}
 # Native stack names can repeat across branches. Pin the intended local volume by ID and its project config.
 # Windows PowerShell treats the CLI's update notice on stderr as a terminating error under Stop mode.
 # Capture it with the process-only settings and expose only the expected keys below.
@@ -74,7 +93,7 @@ Assert-LoopbackHttp $runtimeValues.API_URL "Supabase API URL"
 if ($runtimeValues.API_URL.TrimEnd('/') -ne $ExpectedApiUrl.TrimEnd('/')) { throw "Unexpected local stack endpoint." }
 Assert-LoopbackHttp $ValidatorRpcUrl "Solana validator URL"
 
-$attestorBytes = [byte[]](Get-Content -LiteralPath $attestorPath -Raw | ConvertFrom-Json)
+$attestorBytes = [byte[]]($attestorJson -join "" | ConvertFrom-Json)
 if ($attestorBytes.Length -ne 64) { throw "The local-only attestor key is invalid." }
 
 Push-Location $repoRoot

@@ -1,5 +1,13 @@
 # Engineering handoff
 
+## 2027-01-02 — fresh local Supabase stack
+
+Created experimental Supabase stack `proofflow-isolated-20270102-a` at `/home/somesh/.cache/proofflow-runtime/proofflow-isolated-20270102-a` using CLI 3.6.0, process-scoped `--experimental`, Podman runtime and dynamic ports. CLI output was suppressed at creation; status JSON was held in memory and only health plus endpoint protocol/address/port were emitted. Stack reports ready/running, unchanged config and every endpoint at `127.0.0.1`. It has fresh generated authentication credentials; they remain in CLI-managed local state and have not been copied into repo files or `.env.local`. All 16 migrations match local history; pgTAP passes 64/64. Preserved `supabase_db_ProofFlow` and all old ledgers remain untouched/stopped.
+
+Current source built to isolated artifacts using installed platform-tools v1.43. New ledger `validator-ledger` is running at `http://127.0.0.1:28100`; program ID is loaded and `solana program show` reports 505,984 bytes. It was genesis-loaded without an upgrade signer, so council setup failed. The first focused payment browser attempt stopped before lifecycle acceptance at “Finalized status loaded”; no payment or notification assertion ran. Existing signer files and old ledgers were not used. A fresh program identity/upgrade authority is needed before retrying.
+
+The browser child runner now accepts validated external WSL cache project and attestor paths while preserving existing defaults. A fresh attestor is stored under the isolated cache with mode 0600. New stack credentials were passed process-only; `.env.local` remained untouched. Next.js served from localhost during the attempted test.
+
 ## 2027-01-02 — notification regression coverage and tool discovery
 
 Added browser assertions for notification list retry/empty state, mark-read failure feedback, successful retry, and request counts. They are authored but not run because the browser fixture requires local credentials that are currently treated as compromised and a paired isolated runtime. `npm.cmd run validate` passed (typecheck, ESLint, 83/83 tests, optimized build). Graphify was incrementally updated locally to 1,145 nodes / 3,035 edges with provider backend disabled. Scoped `wsl.exe -d Ubuntu-24.04 -- true` succeeded; Podman reports rootless `true`, version 4.9.3. Eleven selected Addy skills are visible in this session's skill catalog. Ponytail did not inject session context; verify only after `/hooks` trust and a fresh VS Code Codex thread. No service, database, validator, or chain state was changed.
