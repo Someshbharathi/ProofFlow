@@ -10,6 +10,13 @@
 
 - Focused browser assertions now exercise list-load retry, empty state, failed mark-read feedback, and successful retry while checking request counts. The browser runtime requires the isolated Supabase/validator fixture and secret environment variables; the prior status command exposed local auth keys, so do not load or reuse those values. Run this acceptance only after a supported volume-preserving credential rotation path and paired disposable runtime are restored. Current app validation (typecheck, ESLint, 83/83 tests, optimized build) passes; browser assertions remain unexecuted.
 
+## Sanitized runtime inventory — 2027-01-02
+
+- The only local Supabase credential exposure established by retained evidence is generated authentication material printed by `supabase stack status --stack 5ced1e0f`; the exact field/value inventory is not retained and must not be reconstructed by rerunning that command. Treat all auth credentials from that output and any copies in `.env.local` as compromised. Do not use them. No production configuration was accessed or changed.
+- Rootless Podman shows the ProofFlow Postgres container stopped, with the preserved `supabase_db_ProofFlow` volume still mounted. It has a stale `0.0.0.0:54322` port mapping in its container configuration. Other Supabase remnants are `Created` containers with loopback mappings. No container was started, removed, or changed.
+- Existing validator ledger directories were enumerated by name only; no ledger contents or recovery phrases were read. The old validator recovery phrase remains separately compromised. Do not reuse it or pair an unverified ledger with the application.
+- WSL access now succeeds with `wsl.exe -d Ubuntu-24.04 -- true`; rootless Podman 4.9.3 is available. The CLI has no documented supported in-place key rotation path. Do not resume stack `5ced1e0f` using the exposed values. Browser acceptance awaits a fresh, verified local-only runtime using new credentials and a paired disposable validator, while preserving this volume and all ledgers.
+
 ## 2026-12-31 recovery gates
 
 - **GitHub:** `github.com` resolves on the Windows host, but TCP 443 fails. Git returns `getaddrinfo() thread failed to start`. `origin` is the intended ProofFlow repository. The live branch refs are unverified; do not push until a live `git ls-remote` succeeds and the development branch is confirmed safe.
