@@ -2,7 +2,7 @@
 
 ## 2027-01-01 — notification retry and tooling validation
 
-The notification dropdown now exposes an inline retry action for a failed list load; failed mark-read calls have distinct feedback and leave the unread item available for another attempt. `npm.cmd run validate` passed typecheck, ESLint, 83/83 app tests, and optimized build. No browser run was possible/needed for the isolated UI change, and no database or chain state was touched. Tooling details and safe usage are in `DEVELOPER_TOOLING.md`; local Graphify graph creation/query/incremental checks passed. Ponytail activation and selected skill auto-discovery still require a trusted fresh Codex session.
+The notification dropdown now exposes an inline retry action for a failed list load; failed mark-read calls have distinct feedback and leave the unread item available for another attempt. `npm.cmd run validate` passed typecheck, ESLint, 83/83 app tests, and optimized build. No database or chain state was touched. Tooling details and safe usage are in `DEVELOPER_TOOLING.md`; local Graphify graph creation/query/incremental checks passed. Ponytail activation and selected skill auto-discovery still require a trusted fresh Codex session. Commit `b249ad2d396851a5a0db044ed34d0122e5aced30` is pushed to `origin/development/proofflow-mvp`; live remote verification matched that commit and `main` remains `feaace6`.
 
 ## 2027-01-01 — developer tooling
 
