@@ -141,8 +141,45 @@ test("synthetic client and freelancer complete a finalized milestone payment", a
     await client.getByRole("button", { name: "Clear draft" }).click();
     await expect(note).toHaveValue("");
     const bell = client.getByRole("button", { name: /^Notifications/ });
+    let listAttempts = 0;
+    let readAttempts = 0;
+    let returnNotification = false;
+    await client.route("**/rest/v1/notifications**", async route => {
+      if (route.request().method() === "HEAD") {
+        await route.fulfill({ status: 200, headers: { "content-range": "*/0" } });
+        return;
+      }
+      listAttempts += 1;
+      if (listAttempts === 1) {
+        await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ message: "temporary test failure" }) });
+      } else {
+        const rows = returnNotification ? [{ id: "00000000-0000-4000-8000-000000000001", title: "Test update", body: "Test only", kind: "test", created_at: "2027-01-01T00:00:00.000Z", read_at: null }] : [];
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(rows) });
+      }
+    });
+    await client.route("**/rest/v1/rpc/mark_notification_read", async route => {
+      readAttempts += 1;
+      await route.fulfill(readAttempts === 1
+        ? { status: 503, contentType: "application/json", body: JSON.stringify({ message: "temporary test failure" }) }
+        : { status: 204 });
+    });
     await bell.click();
     await expect(client.getByRole("region", { name: "Notifications" })).toBeVisible();
+    await expect(client.getByRole("alert")).toContainText("could not be loaded");
+    await client.getByRole("button", { name: "Retry loading notifications" }).click();
+    await expect(client.getByText("No notifications yet.")).toBeVisible();
+    expect(listAttempts).toBe(2);
+    returnNotification = true;
+    await bell.click();
+    await bell.click();
+    const markRead = client.getByRole("button", { name: "Mark Test update as read" });
+    await markRead.click();
+    await expect(client.getByRole("alert")).toContainText("could not be updated");
+    await expect(markRead).toBeEnabled();
+    await markRead.click();
+    await expect(client.getByRole("button", { name: "Mark Test update as read" })).toHaveCount(0);
+    expect(readAttempts).toBe(2);
+    await client.unrouteAll({ behavior: "wait" });
     await client.keyboard.press("Escape");
     await expect(bell).toBeFocused();
 

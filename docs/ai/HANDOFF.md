@@ -1,5 +1,9 @@
 # Engineering handoff
 
+## 2027-01-02 — notification regression coverage and tool discovery
+
+Added browser assertions for notification list retry/empty state, mark-read failure feedback, successful retry, and request counts. They are authored but not run because the browser fixture requires local credentials that are currently treated as compromised and a paired isolated runtime. `npm.cmd run validate` passed (typecheck, ESLint, 83/83 tests, optimized build). Graphify was incrementally updated locally to 1,145 nodes / 3,035 edges with provider backend disabled. Scoped `wsl.exe -d Ubuntu-24.04 -- true` succeeded; Podman reports rootless `true`, version 4.9.3. Eleven selected Addy skills are visible in this session's skill catalog. Ponytail did not inject session context; verify only after `/hooks` trust and a fresh VS Code Codex thread. No service, database, validator, or chain state was changed.
+
 ## 2027-01-01 — notification retry and tooling validation
 
 The notification dropdown now exposes an inline retry action for a failed list load; failed mark-read calls have distinct feedback and leave the unread item available for another attempt. `npm.cmd run validate` passed typecheck, ESLint, 83/83 app tests, and optimized build. No database or chain state was touched. Tooling details and safe usage are in `DEVELOPER_TOOLING.md`; local Graphify graph creation/query/incremental checks passed. Ponytail activation and selected skill auto-discovery still require a trusted fresh Codex session. Commit `b249ad2d396851a5a0db044ed34d0122e5aced30` is pushed to `origin/development/proofflow-mvp`; live remote verification matched that commit and `main` remains `feaace6`.

@@ -3,8 +3,12 @@
 ## 2027-01-01 developer-tool activation
 
 - Ponytail 5.4.0 is installed and all three hook scripts passed standalone tests. This current session did not receive Ponytail hook context. Its official trust step requires the normal VS Code Codex `/hooks` screen, unavailable to this execution environment; trust the reviewed hooks and start a fresh thread before claiming activation.
-- The selected Addy Osmani skills are installed at `.agents/skills` using Codex's project skill layout. Automatic discovery was not observable in this already-running session; verify it in a fresh Codex thread.
+- The eleven selected Addy Osmani skills are installed at `.agents/skills` using Codex's project skill layout and are present in this session's available skill catalog.
 - Graphify 0.9.140 is verified and usable. Its code-only graph, ProofFlow queries, and incremental add/remove checks passed. No supervisor or host-system intervention is needed for Graphify.
+
+## Notification browser acceptance — 2027-01-02
+
+- Focused browser assertions now exercise list-load retry, empty state, failed mark-read feedback, and successful retry while checking request counts. The browser runtime requires the isolated Supabase/validator fixture and secret environment variables; the prior status command exposed local auth keys, so do not load or reuse those values. Run this acceptance only after a supported volume-preserving credential rotation path and paired disposable runtime are restored. Current app validation (typecheck, ESLint, 83/83 tests, optimized build) passes; browser assertions remain unexecuted.
 
 ## 2026-12-31 recovery gates
 

@@ -2,7 +2,7 @@
 
 ## Notification retry and developer tooling — 2027-01-01
 
-The dashboard notification menu now offers an in-place retry when loading the list fails and reports read-state failures separately, so users can retry without closing the menu. Repository validation passes TypeScript, ESLint, 83/83 application tests, and optimized build. Graphify and the selected Addy Osmani skills are installed and documented; Ponytail hook activation still needs a trusted fresh Codex session. No database or chain state changed.
+The dashboard notification menu now offers an in-place retry when loading the list fails and reports read-state failures separately. Browser regressions now cover list retry to empty state, read-update failure, recovery, and exactly one request per retry; they are authored but browser-unverified while the isolated runtime is blocked by the prior credential incident. TypeScript, ESLint, 83/83 application tests, and optimized build pass. Graphify incrementally updated to 1,145 nodes and 3,035 edges. The eleven selected skills are discovered in this Codex session; Ponytail hooks remain inactive/unverified here pending trust through VS Code `/hooks` and a fresh thread. Scoped WSL access and rootless Podman 4.9.3 are available. No database or chain state changed.
 
 ## Local developer tooling — 2027-01-01
 
