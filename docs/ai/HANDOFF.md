@@ -6,7 +6,7 @@ Created experimental Supabase stack `proofflow-isolated-20270102-a` at `/home/so
 
 Current source built to isolated artifacts using installed platform-tools v1.43. New ledger `validator-ledger` is running at `http://127.0.0.1:28100`; program ID is loaded and `solana program show` reports 505,984 bytes. It was genesis-loaded without an upgrade signer, so council setup failed. The first focused payment browser attempt stopped before lifecycle acceptance at “Finalized status loaded”; no payment or notification assertion ran. Existing signer files and old ledgers were not used. A fresh program identity/upgrade authority is needed before retrying.
 
-The browser child runner now accepts validated external WSL cache project and attestor paths while preserving existing defaults. A fresh attestor is stored under the isolated cache with mode 0600. New stack credentials were passed process-only; `.env.local` remained untouched. Next.js served from localhost during the attempted test.
+The browser child runner now accepts validated external WSL cache project and attestor paths while preserving existing defaults. A fresh attestor is stored under the isolated cache with mode 0600. New stack credentials were passed process-only; `.env.local` remained untouched. Next.js served from localhost during the attempted test. The fixture created synthetic users, one project and an invitation in the new database before failing at lifecycle status initialization; these are disposable records in the new isolated volume.
 
 ## 2027-01-02 — notification regression coverage and tool discovery
 
