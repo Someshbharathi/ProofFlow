@@ -1,5 +1,9 @@
 # Roadmap
 
+## Notification retry and local developer tooling — 2027-01-01
+
+The in-app notification menu now has a direct retry for list-load failures and distinct feedback for a failed read update. TypeScript, ESLint, all 83 application tests, and optimized build pass. Graphify 0.9.140 is verified in local-only code mode, and eleven vetted Addy Osmani skills are installed under `.agents/skills`. Ponytail 5.4.0 is installed with standalone-tested hooks; current-session activation requires trust in the normal Codex `/hooks` UI and a fresh thread. Next resume the scoped security/application review while GitHub and infrastructure gates remain unresolved.
+
 ## Dashboard workflow accessibility and recovery — 2026-12-31
 
 Client and Freelancer overview workflow tabs now support keyboard navigation and ARIA tab/panel semantics; TypeScript, ESLint, 83/83 tests and optimized build pass. Browser regressions are authored but await restored isolated services. GitHub is blocked by failed Windows TCP 443 despite DNS resolution, and WSL requires the previously documented scoped access. A local Supabase status command emitted authentication keys, so treat them as compromised and do not use them; obtain a supported rotation path that preserves the existing stack volume before service/demo recovery. Continue independent application work while these infrastructure gates remain.

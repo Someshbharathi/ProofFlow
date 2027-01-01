@@ -1,5 +1,11 @@
 ﻿# Blockers
 
+## 2027-01-01 developer-tool activation
+
+- Ponytail 5.4.0 is installed and all three hook scripts passed standalone tests. This current session did not receive Ponytail hook context. Its official trust step requires the normal VS Code Codex `/hooks` screen, unavailable to this execution environment; trust the reviewed hooks and start a fresh thread before claiming activation.
+- The selected Addy Osmani skills are installed at `.agents/skills` using Codex's project skill layout. Automatic discovery was not observable in this already-running session; verify it in a fresh Codex thread.
+- Graphify 0.9.140 is verified and usable. Its code-only graph, ProofFlow queries, and incremental add/remove checks passed. No supervisor or host-system intervention is needed for Graphify.
+
 ## 2026-12-31 recovery gates
 
 - **GitHub:** `github.com` resolves on the Windows host, but TCP 443 fails. Git returns `getaddrinfo() thread failed to start`. `origin` is the intended ProofFlow repository. The live branch refs are unverified; do not push until a live `git ls-remote` succeeds and the development branch is confirmed safe.

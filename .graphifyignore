@@ -1,0 +1,34 @@
+# Keep the first local graph scoped to ProofFlow's TypeScript/JavaScript UI,
+# Rust/Anchor programs, and SQL migrations. Graphify's default code-only scan
+# also reads languages outside this initial scope.
+*
+!**/
+!*.js
+!*.jsx
+!*.mjs
+!*.cjs
+!*.ts
+!*.tsx
+!*.mts
+!*.cts
+!*.rs
+!*.sql
+
+# Never walk generated, dependency, credential, or local validator artifacts.
+.git/
+**/node_modules/
+.next/
+coverage/
+test-results/
+playwright-report/
+target/
+**/target/
+.anchor/
+**/.anchor/
+build/
+dist/
+graphify-out/
+**/test-ledger/
+**/.env
+**/.env.*
+**/*.log

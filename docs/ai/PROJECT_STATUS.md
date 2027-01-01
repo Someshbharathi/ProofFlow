@@ -1,5 +1,13 @@
 # Project status
 
+## Notification retry and developer tooling — 2027-01-01
+
+The dashboard notification menu now offers an in-place retry when loading the list fails and reports read-state failures separately, so users can retry without closing the menu. Repository validation passes TypeScript, ESLint, 83/83 application tests, and optimized build. Graphify and the selected Addy Osmani skills are installed and documented; Ponytail hook activation still needs a trusted fresh Codex session. No database or chain state changed.
+
+## Local developer tooling — 2027-01-01
+
+Graphify 0.9.140 is installed in a dedicated Python 3.12.7 venv and builds the ProofFlow graph entirely locally from 153 code files: 1,144 nodes, 3,033 edges, and 21 SQL source paths, with JavaScript, TypeScript, Rust/Anchor, and SQL in scope. Graphify query and disposable add/remove incremental-update checks passed. Dependencies, generated builds, environment files, logs, docs, and validator ledgers are excluded. Eleven relevant Addy Osmani skills were installed from a verified upstream commit into project `.agents/skills`; `AGENTS.md` explicitly keeps its ProofFlow safeguards authoritative. Ponytail 5.4.0 is installed and its standalone hooks pass, but activation in this current session is still unverified pending trust in the normal VS Code Codex `/hooks` screen and a new thread. See `DEVELOPER_TOOLING.md` and `BLOCKERS.md`.
+
 ## Dashboard workflow keyboard access and infrastructure recovery — 2026-12-31
 
 Client and Freelancer dashboard workflow tabs now expose linked tab/panel semantics, roving keyboard focus, and Arrow/Home/End navigation. TypeScript, ESLint, all 83 application tests, and optimized build pass. Browser regression assertions were added but could not run because local service credentials were unexpectedly emitted by a status command and are now treated as compromised.

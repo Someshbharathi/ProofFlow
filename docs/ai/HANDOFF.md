@@ -1,5 +1,17 @@
 # Engineering handoff
 
+## 2027-01-01 — notification retry and tooling validation
+
+The notification dropdown now exposes an inline retry action for a failed list load; failed mark-read calls have distinct feedback and leave the unread item available for another attempt. `npm.cmd run validate` passed typecheck, ESLint, 83/83 app tests, and optimized build. No browser run was possible/needed for the isolated UI change, and no database or chain state was touched. Tooling details and safe usage are in `DEVELOPER_TOOLING.md`; local Graphify graph creation/query/incremental checks passed. Ponytail activation and selected skill auto-discovery still require a trusted fresh Codex session.
+
+## 2027-01-01 — developer tooling
+
+Graphify 0.9.140 is installed under `%LOCALAPPDATA%\ProofFlow\tools\graphify-0.9.140` in an isolated Python 3.12.7 environment with `[sql]`. The verified local graph at ignored `graphify-out/` contains 1,144 nodes and 3,033 edges from 153 code files; its source types are JS/MJS, TS/TSX, Rust/Anchor, and SQL. Query and incremental add/remove checks passed. `.graphifyignore` limits scope and prunes validator ledgers, `.env` files, dependencies, builds, and logs. Keep provider backend `none` and query logging disabled.
+
+Eleven Addy Osmani skills from commit `abeb209c43eb9fff62ab078d48c16d8d11d6257c` are installed in `.agents/skills`: planning-and-task-breakdown, api-and-interface-design, incremental-implementation, test-driven-development, debugging-and-error-recovery, performance-optimization, security-and-hardening, code-review-and-quality, git-workflow-and-versioning, shipping-and-launch, and source-driven-development. Their generic reset, push, production-release, and subagent examples are subordinate to the root `AGENTS.md`.
+
+Ponytail 5.4.0 remains installed in the user Codex plugin cache. Standalone tests passed, but the current session did not receive hook context. Trust the hooks through the normal VS Code Codex `/hooks` UI and start a fresh thread to verify activation; the interactive CLI and UI bridge are unavailable in this execution environment. Also verify the selected project skills appear in that fresh session. External AI stays disabled; OmniRoute stays uninstalled.
+
 ## 2026-12-31 — dashboard keyboard access and infrastructure recovery
 
 The Client and Freelancer dashboard workflow tabs now have tab/panel relationships, one tab stop per tablist, and ArrowLeft/ArrowRight/Home/End navigation. `npm.cmd run validate` passed TypeScript, ESLint, 83/83 application tests, and optimized build. `tests/browser/escrow-acceptance.spec.ts` now covers tab focus and relationships; browser execution is blocked while the local stack credential incident is unresolved.
